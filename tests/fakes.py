@@ -3,7 +3,8 @@
 LocalSandbox runs commands as host subprocesses in the workspace, so graph and runner tests
 get real pytest results on the trusted fixture repos without Docker; its reset() and diff() run
 git on the host as DockerSandbox does in the container. ScriptedSandbox returns
-pre-set results and records every command, for unit tests of run_tests. The spectree-64
+pre-set results and records every command, for unit tests of run_tests. FakeGitHub is an
+in-memory GitHub REST API behind httpx.MockTransport (comments, PRs, permissions). The spectree-64
 fixture constants, make_task and mark_valid build task directories; has_image gates the
 Docker tests.
 """
@@ -11,10 +12,13 @@ Docker tests.
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import subprocess
 import sys
 from pathlib import Path
+
+import httpx
 
 from mergewright.oracle import VALIDATION_FILE, fingerprint
 from mergewright.sandbox import Canary, CanaryLeakError, ExecResult, SandboxError
@@ -142,3 +146,64 @@ class ScriptedSandbox:
 def local_start(**kwargs) -> LocalSandbox:
     """Stands in for DockerSandbox.start in environments: a LocalSandbox on the workspace."""
     return LocalSandbox(Path(kwargs["workspace"]))
+
+
+class FakeGitHub:
+    """The GitHub endpoints the demo uses, in memory. client() gives an httpx.Client on it."""
+
+    API = "https://api.github.test"
+
+    def __init__(self, permissions: dict[str, str] | None = None, page_size: int = 100) -> None:
+        self.comments: dict[int, dict] = {}  # id -> {"id", "issue", "body"}
+        self.pulls: list[dict] = []
+        self.permissions = permissions or {}
+        self.page_size = page_size  # small values exercise pagination
+        self.requests: list[httpx.Request] = []
+        self._next_id = 100
+
+    def client(self) -> httpx.Client:
+        return httpx.Client(transport=httpx.MockTransport(self._handle))
+
+    def issue_comments(self, issue: int) -> list[dict]:
+        return [c for c in self.comments.values() if c["issue"] == issue]
+
+    def _new_id(self) -> int:
+        self._next_id += 1
+        return self._next_id
+
+    def _page(self, request: httpx.Request, items: list[dict]) -> httpx.Response:
+        page = int(request.url.params.get("page", "1"))
+        start = (page - 1) * self.page_size
+        headers = {}
+        if start + self.page_size < len(items):
+            headers["Link"] = f'<{request.url.copy_merge_params({"page": page + 1})}>; rel="next"'
+        return httpx.Response(200, json=items[start : start + self.page_size], headers=headers)
+
+    def _handle(self, request: httpx.Request) -> httpx.Response:
+        self.requests.append(request)
+        path, method = request.url.path, request.method
+        body = json.loads(request.content) if request.content else {}
+        if m := re.fullmatch(r"/repos/[^/]+/[^/]+/issues/(\d+)/comments", path):
+            issue = int(m[1])
+            if method == "GET":
+                return self._page(request, self.issue_comments(issue))
+            comment = {"id": self._new_id(), "issue": issue, "body": body["body"]}
+            self.comments[comment["id"]] = comment
+            return httpx.Response(201, json=comment)
+        if m := re.fullmatch(r"/repos/[^/]+/[^/]+/issues/comments/(\d+)", path):
+            self.comments[int(m[1])]["body"] = body["body"]
+            return httpx.Response(200, json=self.comments[int(m[1])])
+        if m := re.fullmatch(r"/repos/([^/]+)/[^/]+/pulls", path):
+            if method == "GET":
+                head = request.url.params["head"]
+                found = [p for p in self.pulls if f"{m[1]}:{p['head']}" == head]
+                return self._page(request, found)
+            number = len(self.pulls) + 1
+            pr = {**body, "number": number, "html_url": f"https://github.test/pull/{number}"}
+            self.pulls.append(pr)
+            return httpx.Response(201, json=pr)
+        if m := re.fullmatch(r"/repos/[^/]+/[^/]+/collaborators/([^/]+)/permission", path):
+            if m[1] not in self.permissions:
+                return httpx.Response(404, json={"message": "Not Found"})
+            return httpx.Response(200, json={"role_name": self.permissions[m[1]]})
+        return httpx.Response(404, json={"message": "Not Found"})

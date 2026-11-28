@@ -152,3 +152,15 @@ def test_eval_checks_its_inputs_before_any_run(tmp_path: Path, capsys):
     assert "--k and --jobs must be at least 1" in err
     assert "not in split dev: org__r-9" in err
     assert not (tmp_path / "results").exists()
+
+
+def test_serve_without_github_settings_fails_fast(tmp_path: Path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)  # no .env here
+    for key in ("GITHUB_TOKEN", "GITHUB_WEBHOOK_SECRET", "MERGEWRIGHT_APPROVERS"):
+        monkeypatch.delenv(key, raising=False)
+    monkeypatch.setenv("GITHUB_TOKEN", "placeholder")
+
+    code = main(["serve", "--llm", "replay"])
+
+    assert code == EXIT_CONFIG
+    assert "GITHUB_WEBHOOK_SECRET, MERGEWRIGHT_APPROVERS" in capsys.readouterr().err

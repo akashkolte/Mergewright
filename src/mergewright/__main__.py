@@ -1,7 +1,7 @@
 """Command line: `mergewright run ...` runs the agent; `mergewright eval ...` runs it on a split
 and judges it; `mergewright report ...` turns eval results into Markdown tables;
-`mergewright tasks ...` selects, imports, validates and lists eval tasks; `mergewright graph`
-prints the graph."""
+`mergewright tasks ...` selects, imports, validates and lists eval tasks; `mergewright serve`
+runs the GitHub issue-to-PR demo server; `mergewright graph` prints the graph."""
 
 from __future__ import annotations
 
@@ -17,11 +17,13 @@ from mergewright.config import (
     Limits,
     Price,
     load_dotenv,
+    load_github_settings,
     load_live_settings,
     load_price,
 )
 from mergewright.environments import DEFAULT_IMAGE, LocalRepo
 from mergewright.evaluation import SYSTEMS, EvalRefused, EvalSpec, run_eval
+from mergewright.github import GitHub
 from mergewright.graph import (
     assemble_graph,
     next_after_coder,
@@ -34,6 +36,7 @@ from mergewright.report import ReportError, load_eval, render
 from mergewright.runner import run_agent
 from mergewright.sandbox import SandboxError
 from mergewright.selection import DEV_WHERE, dev_candidates
+from mergewright.service import DemoService, make_server, run_git
 from mergewright.stats import RESAMPLES
 from mergewright.tasks import (
     REPLAY_FILE,
@@ -119,6 +122,21 @@ def _parser() -> argparse.ArgumentParser:
     sel = tasks_sub.add_parser("select", help="dev candidates from SWE-rebench, in rule order")
     sel.add_argument("--count", type=int, default=30)
     sel.add_argument("--per-repo", type=int, default=1)
+
+    srv = sub.add_parser(
+        "serve", help="demo: GitHub webhooks to approved PRs (run state in memory)"
+    )
+    srv.add_argument("--llm", choices=["live", "replay"], required=True)
+    srv.add_argument(
+        "--replay-file",
+        type=Path,
+        default=Path("examples/inputs/buggy_calc_replay.json"),
+        help="recorded model responses for --llm replay (a fresh copy per run)",
+    )
+    srv.add_argument("--host", default="127.0.0.1")
+    srv.add_argument("--port", type=int, default=8080)
+    srv.add_argument("--image", default=DEFAULT_IMAGE, help="Docker image the tests run in")
+    srv.add_argument("--runs-dir", type=Path, default=Path("runs/github"))
 
     sub.add_parser("graph", help="print the workflow graph as Mermaid")
     return parser
@@ -291,6 +309,41 @@ def _validation_status(task: Task) -> str:
     return f"{state} ({record['validated_at']})" if record else state
 
 
+def _serve(args: argparse.Namespace) -> int:
+    limits = Limits()
+    load_dotenv(Path(".env"), os.environ)
+    try:
+        github = load_github_settings()
+        if args.llm == "replay":
+            if not args.replay_file.is_file():
+                raise ConfigError(f"replay file not found: {args.replay_file}")
+            replay_file = args.replay_file.resolve()
+
+            def make_llm() -> LLMClient:  # a fresh script per run
+                return ScriptedLLM.from_file(replay_file)
+        else:
+            settings = load_live_settings()
+
+            def make_llm() -> LLMClient:  # one client per run: parallel runs share no state
+                return live_client(settings, timeout_s=limits.llm_timeout_s)
+    except ConfigError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return EXIT_CONFIG
+    service = DemoService(
+        GitHub(github.token), run_git, args.runs_dir.resolve(), github.approvers, github.token,
+        make_llm, image=args.image, log=lambda line: print(line, flush=True),
+    )  # fmt: skip
+    server = make_server(service, github.webhook_secret.encode(), args.host, args.port)
+    print(f"listening on http://{args.host}:{server.server_port}/webhooks/github (Ctrl-C stops)")
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
+    return EXIT_DONE
+
+
 def _graph() -> int:
     # The graph's shape does not depend on the node bodies, so no-op nodes are enough to draw it.
     def noop(state):
@@ -316,6 +369,8 @@ def main(argv: list[str] | None = None) -> int:
         return _eval(args)
     if args.command == "report":
         return _report(args)
+    if args.command == "serve":
+        return _serve(args)
     return _run(args) if args.command == "run" else _graph()
 
 
