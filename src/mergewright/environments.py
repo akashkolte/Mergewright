@@ -30,7 +30,7 @@ from mergewright.sandbox import (
 )
 from mergewright.sandbox.docker import GIT, Docker
 from mergewright.sandbox.process import docker_cli
-from mergewright.tools import DEFAULT_TEST_COMMAND, SKIP_DIRS
+from mergewright.testing import DEFAULT_TEST_COMMAND, SKIP_DIRS
 
 DEFAULT_IMAGE = "mergewright-python:1"  # docker/python/Dockerfile
 CONDA_ACTIVATE = "source /opt/conda/etc/profile.d/conda.sh && conda activate testbed"
