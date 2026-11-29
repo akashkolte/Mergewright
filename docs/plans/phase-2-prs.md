@@ -261,7 +261,8 @@ order contradicts this list, this list wins.
   code never imports `tools.py`.
 - **L18 · Replay files.** Base reads `replay.json`. Another system reads `replay.<system>.json`.
   `oracle.fingerprint()` hashes every `replay*.json` of a task, so all task files follow one rule.
-  A PR that adds a replay file re-validates that smoke task (about 1 minute).
+  `oracle.py` is verdict code, so this change lands in the PR that adds the first
+  `replay.<system>.json` (PR 9), and that PR re-validates the smoke tasks (about 1 minute).
 
 ---
 
@@ -427,8 +428,10 @@ order contradicts this list, this list wins.
     - `runner.run_agent` gets a `build` parameter, default `graph.build_graph`.
     - The CLI `--system` choices come from the registry.
   - Per-system replay files (L18): `_eval_llm` (in `__main__.py`) reads `replay.json` for `base`,
-    and `replay.<system>.json` for any other system. `oracle.fingerprint()` hashes every
-    `replay*.json` of the task. No new replay file exists yet, so no record goes stale.
+    and `replay.<system>.json` for any other system. The `fingerprint()` change waits for the first
+    new replay file (PR 9): `oracle.py` is verdict code, and editing it now would make every record
+    stale for nothing.
+  - The role step caps (L7) are added with the Tester (PR 8), their first user.
   - New end states:
     - Add `NOT_REPRODUCED`, `PLAN_ONLY` and `TEST_DISPUTED` to `graph.Status`.
     - Map them in `evaluation.failure_category` to `not_reproduced`, `plan_only` and
