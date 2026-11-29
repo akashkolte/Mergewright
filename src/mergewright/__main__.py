@@ -25,7 +25,7 @@ from mergewright.evaluation import SYSTEMS, EvalRefused, EvalSpec, run_eval
 from mergewright.graph import (
     assemble_graph,
     next_after_coder,
-    next_after_tester,
+    next_after_gate,
     next_after_tools,
 )
 from mergewright.llm import LLMClient, RecordingLLM, ScriptedLLM, live_client
@@ -299,10 +299,10 @@ def _graph() -> int:
     graph = assemble_graph(
         coder=noop,
         tools=noop,
-        tester=noop,
+        gate=noop,
         after_coder=next_after_coder,
         after_tools=next_after_tools,
-        after_tester=next_after_tester,
+        after_gate=next_after_gate,
     )
     print(graph.compile().get_graph().draw_mermaid())
     return EXIT_DONE

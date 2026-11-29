@@ -301,7 +301,7 @@ Issue text, repo files, tool output and human feedback are untrusted data. Agent
 
 | ID | System | Question | Priority |
 |---|---|---|---|
-| Base | The Milestone 2 Coder ⇄ Tester loop with the Phase 1 pilot fixes (`edit_file` whitespace hint, 1800 s wall-clock safety stop, `finish` tool, focused `run_tests(test_ids)` in the loop; `docs/plans/phase-1.md`, step 14), config frozen | Reference for every Phase 2 comparison | P0 |
+| Base | The Milestone 2 Coder ⇄ gate loop with the Phase 1 pilot fixes (`edit_file` whitespace hint, 1800 s wall-clock safety stop, `finish` tool, focused `run_tests(test_ids)` in the loop; `docs/plans/phase-1.md`, step 14), config frozen | Reference for every Phase 2 comparison | P0 |
 | S0 | Planner + one patch, no execution feedback | What does iteration buy? | P0 |
 | S1 | Single loop, `run_tests` as a normal tool, no gate or checks | What do the gate and checks buy? | P0 |
 | S2 | Mergewright with the Phase 2 features kept, fixed router, N = 1 | The system | P0 |
