@@ -4,7 +4,7 @@ Step-by-step build order for [mergewright-spec.md](mergewright-spec.md) (v6). On
 
 **Order (decided 2026-11-15):** eval core and a frozen baseline first, then agent features measured against it, then the reliability layer (Temporal) around the finished agent, then throughput, then test-time compute and the held-out run. Build only as much harness as the next decision needs.
 
-**No custom UI.** Use the Temporal UI, one Grafana dashboard, the `mergewright` CLI, generated Markdown reports, and `mergewright approve` or an `/approve` GitHub comment.
+**No custom UI.** Use the Temporal UI, one Grafana dashboard, the `mergewright` CLI, generated Markdown reports, and GitHub PR review: the draft PR is the only human gate (Phase 2 design review, 2026-11-29).
 
 **Runtime:** the LangGraph graph runs on Temporal's LangGraph plugin, each node an activity (spec Section 4.2). Node functions stay plain functions with no Temporal imports, so agent work in Phases 1–2 moves onto Temporal in Phase 3 without rework.
 
@@ -31,16 +31,18 @@ Step-by-step build order for [mergewright-spec.md](mergewright-spec.md) (v6). On
 
 **Exit:** Base dev table with task-level intervals, generated from manifests.
 
-## Phase 2: agent features (spec Section 4.4, Section 6.1, Section 9.2)
+## Phase 2: agent features (spec Section 4.3, Section 4.4, Section 6.1, Section 9.2; plan and diagrams in `docs/plans/phase-2.html`)
 
-16. Error analysis of Base failure traces → ranked failure categories. Each next feature comes from the top category.
-17. Before each comparison, write its decision rule (default: keep if the paired 95 % interval of the resolve-rate delta is above 0, or if tokens per resolved task drop and the delta's lower bound is above −5 points).
-18. Localizer node (schema-validated output).
-19. Checks: ruff, diff size, tamper detector (protected tests, pytest config, `.git`, `.github`; allows the Reproducer's own `tests/test_mergewright_repro_*.py`), built together with the adversarial split (≥ 20).
-20. Candidates, in the order the failure categories give: parse-checked `edit_file`; context policy; Reproducer. (Focused `run_tests(test_ids)` moved into Base in step 14.)
-21. Stop after 2–3 features with a measured gain, or when the candidates are tried. Grow dev to 40 if the intervals are too wide to decide. Run S0, S1, S2 at k = 3.
+**Design review (2026-11-29, decisions D1–D10 in the plan):** bug fixes only. One run is Tester → reproduction check → Planner → scope check → Coder → Validator → Reviewer. Only the Tester, Planner, Coder and Reviewer use an LLM; checks and routing are code. The Reviewer writes comments only. The draft PR, from a branch on Mergewright's fork, is the only human gate. Every role uses the Base model.
 
-**Exit:** ablation table (each feature vs Base, paired intervals); adversarial results (tamper attempts blocked, 0 canary leaks).
+16. Error analysis of Base failure traces → ranked failure categories (spec Section 9.7). Re-validate the stale dev records. Grow dev to 40 (at most 3 per repo) and run Base on the new tasks; the image pulls need approval. Parse-checked `edit_file` and the context policy stay candidates: build one only if its category ranks above what the next step targets.
+17. Before each comparison, write its decision rule (default: keep if the paired 95 % interval of the resolve-rate delta is above 0, or if tokens per resolved task drop and the delta's lower bound is above −5 points). The Tester gate is policy: its run reports wrong `DONE` runs prevented and correct fixes lost instead of a keep/drop rule.
+18. Tester + reproduction check: the Tester writes `tests/test_mergewright_repro_*.py` from the issue and the repo, never from the plan or a patch; the check (code) requires each test to fail on base 3 of 3 with an assertion failure. (a) Alone, no Coder: reproduction rate and validity (fails on base, passes with the gold patch). (b) As the gate: tests frozen, the Coder cannot edit them, the Validator requires them to pass; end states `NOT_REPRODUCED` and `TEST_DISPUTED`. Measured against Base.
+19. Planner + scope check (replaces the Localizer): repo map (file tree + classes and functions from `ast`, per `base_sha`, no LLM), the repo's rules files (`AGENTS.md`, `CONTRIBUTING.md`, lint and type config) and the failing test → schema-validated plan. The scope check (code) ends a too-big plan as `PLAN_ONLY` (limit set from dev gold-patch sizes). The Coder gets the plan and a `plan_wrong(reason)` tool; one replan with evidence.
+20. Checks in the Validator: ruff and the repo's own lint and type config as new problems on changed lines, diff size and files outside the plan, new dependencies, tamper detector (protected tests, pytest config, `.git`, `.github`; allows the Tester's own `tests/test_mergewright_repro_*.py`), built together with the adversarial split (≥ 20).
+21. Reviewer, comments only: find → verify each finding → rank by severity; sees the issue, plan, diff and rules files, not the Coder's reasoning. Calibration set: gold patches, copies with one planted flaw each, about 20 human-labelled Coder diffs; thresholds for a later blocking round written before the run. Then S0, S1, S2 at k = 3 on dev.
+
+**Exit:** ablation table in build order vs Base (paired intervals); Tester validity table; Reviewer calibration table; adversarial results (tamper attempts blocked, 0 canary leaks).
 
 ## Phase 3: durable core (spec Section 4, Section 9.5)
 
@@ -48,10 +50,10 @@ Step-by-step build order for [mergewright-spec.md](mergewright-spec.md) (v6). On
 23. Node functions read and write messages by hash; no Temporal imports in them. Make `ScriptedLLM` answer by turn (count assistant messages), as the removed `TurnReplayLLM` did (`git show f828614:src/mergewright/llm.py`), so a retried activity gets the same reply.
 24. `mergewright/runtime/temporal_graph.py`: plugin setup, node metadata (`execute_in`, queues, timeouts, retries). Pin `temporalio` and `temporalio-langgraph`. The spike code it replaces is in git history at `f828614` (`spikes/runtime/`).
 25. Candidate workflow: runs the graph; continue-as-new after each test attempt.
-26. Parent workflow: starts candidates, runs checks, `post_comment` (diff), diff gate (signal + 72 h timer), `open_pr`.
+26. Parent workflow: starts candidates, runs the Reviewer (comments only) on the chosen patch, `open_pr` (draft PR from the fork), `post_comment` (status and PR link, or why no PR). No diff gate (removed 2026-11-29).
 27. Budget ledger: reservation before each LLM call, settle after, unsettled counted as spent.
-28. `mergewright approve <run>` and `/approve` or `/reject` GitHub comments → decision signal.
-29. `post_comment` and `open_pr`: idempotent via run marker; fake GitHub server for tests; one real PR on your own repo.
+28. Fork setup: Mergewright's fork of each opted-in repo; push `mergewright/<run-id>` there; the token writes only the fork's branches and the repo's PRs and issue comments.
+29. `post_comment` and `open_pr`: idempotent via run marker; fake GitHub server for tests; one real draft PR on your own repo.
 30. Workflow-history replay tests in CI.
 31. R1 baseline: same graph + `PostgresSaver` + restart supervisor. R0 is the current `runner.py`.
 32. K1–K7 and K10: 10 trials × R0/R1/R2; durability table generated in CI.
@@ -91,8 +93,8 @@ Step-by-step build order for [mergewright-spec.md](mergewright-spec.md) (v6). On
 
 ## Phase 7: validation (spec Section 13)
 
-49. GitHub App + webhook flow (spec Section 7.1: install, label trigger, HMAC, dedupe) + gVisor; run on your own and opt-in repos.
-50. Production-readiness checklist (spec Section 13.1): separate image builder, approver allow-list + audit log, backups, alerts, online metrics, cost per merged PR.
+49. GitHub App + webhook flow (spec Section 7.1: install, label trigger, HMAC, dedupe) + gVisor; intake agent (bug, feature, unclear, not actionable: only bugs run); run on your own and opt-in repos.
+50. Production-readiness checklist (spec Section 13.1): separate image builder, audit log (run → PR → commit), backups, alerts, online metrics, cost per merged PR.
 51. README rewrite with generated tables; smoke and durability suites reproducible in < 15 minutes.
 52. 2–3 blog posts with data; demo video; upstream issues or PRs for bugs found in dependencies.
 53. Optional: L7 (self-hosted Temporal vs Temporal Cloud).

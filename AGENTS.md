@@ -37,7 +37,7 @@ Each `docs/agenda.md` step must stay small enough to review and explain line by 
 
 - About 300–500 changed `src/` lines per step; tests about the same. Split a bigger step into
   separately reviewable commits.
-- One plan file per phase (`docs/plans/phase-<n>.md`), one short section per step.
+- One plan file per phase (`docs/plans/phase-<n>.md`; Phase 2's is `phase-2.html`, for its diagrams), one short section per step.
 - Test each behavior once: fakes for logic, one real end-to-end (Docker) test per feature.
 - Merge steps that share code. Delete spike code as soon as `src/` absorbs it. Count deletions
   as progress; prefer consolidation over new code.
