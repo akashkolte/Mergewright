@@ -9,7 +9,13 @@ from pathlib import Path
 
 from mergewright.config import Limits
 from mergewright.environments import Environment
-from mergewright.graph import AgentDeps, build_graph, initial_state, recursion_limit
+from mergewright.graph import (
+    AgentDeps,
+    GraphBuilder,
+    build_graph,
+    initial_state,
+    recursion_limit,
+)
 from mergewright.llm import LLMClient
 from mergewright.runlog import RunLog
 from mergewright.sandbox import CanaryLeakError
@@ -36,7 +42,9 @@ def run_agent(
     limits: Limits | None = None,
     run_id: str | None = None,
     echo: Callable[[str], None] | None = print,
+    build: GraphBuilder = build_graph,
 ) -> RunResult:
+    """Run one system's graph on the issue. build makes the graph; Base's is the default."""
     limits = limits or Limits()
     run_id = run_id or uuid.uuid4().hex[:8]
     run_dir = runs_dir / run_id
@@ -67,7 +75,7 @@ def run_agent(
             test_command=env.test_command,
             known_failing=frozenset(baseline.failures + baseline.errors),
         )
-        final = build_graph(deps).invoke(
+        final = build(deps).invoke(
             initial_state(issue), config={"recursion_limit": recursion_limit(limits)}
         )
         status, reason = final["status"], final["reason"]

@@ -218,8 +218,12 @@ def assemble_graph(
     return graph
 
 
+# Builds and compiles one run's graph from its dependencies. Each system names one (evaluation.py).
+GraphBuilder = Callable[[AgentDeps], Any]
+
+
 def build_graph(deps: AgentDeps):
-    """Build and compile the in-process graph for one run."""
+    """Build and compile the in-process graph for one run: the Base system's graph."""
     started = deps.clock()
     return assemble_graph(
         coder=lambda state: coder_step(state, deps, started),
