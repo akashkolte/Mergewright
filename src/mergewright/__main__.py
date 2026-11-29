@@ -25,8 +25,8 @@ from mergewright.evaluation import SYSTEMS, EvalRefused, EvalSpec, run_eval
 from mergewright.graph import (
     assemble_graph,
     next_after_coder,
-    next_after_gate,
     next_after_tools,
+    next_after_validator,
 )
 from mergewright.llm import LLMClient, RecordingLLM, ScriptedLLM, live_client
 from mergewright.oracle import validate_task, validation_state
@@ -299,10 +299,10 @@ def _graph() -> int:
     graph = assemble_graph(
         coder=noop,
         tools=noop,
-        gate=noop,
+        validator=noop,
         after_coder=next_after_coder,
         after_tools=next_after_tools,
-        after_gate=next_after_gate,
+        after_validator=next_after_validator,
     )
     print(graph.compile().get_graph().draw_mermaid())
     return EXIT_DONE
