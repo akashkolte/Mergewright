@@ -134,7 +134,7 @@ Run order: 1 Tester → 2 Planner → 3 Coder → 4 Reviewer; the reproduction c
 
 | Component | LLM | Tools / input | Output | Priority |
 |---|---|---|---|---|
-| 1 Tester | loop | issue, repo map, `read_file`, `search_code`, `run_tests`, `write_repro_test` (`tests/test_mergewright_repro_*.py` only); never the plan, a patch or the hidden tests | a reproduction test, plus edge cases the issue states | P0 |
+| 1 Tester | loop | issue, repo map, `read_file`, `search_code`, `run_tests`, `write_repro_test` (`test_mergewright_repro.py` only, in a folder that already holds tests); never the plan, a patch or the hidden tests | a reproduction test, plus edge cases the issue states | P0 |
 | Reproduction check | no | the Tester's tests, the sandbox | pass only if each test fails on base 3 of 3 for the right reason: a test failure (pytest `FAILED`, never `ERROR`) whose exception is not an import, syntax or name error, so an exception raised by the code under test counts; the tests are then frozen | P0 |
 | 2 Planner | 1–3 calls | issue, failing test output, repo map (file tree + classes and functions from `ast`, per `base_sha`), the repo's rules files (`AGENTS.md`, `CONTRIBUTING.md`, lint and type config), `read_file`, `search_code` | plan (schema-validated): files, symbols, root cause, intended change, acceptance criteria, scope | P0 (replaces the Localizer) |
 | Scope check | no | the plan | `local` → Coder; `architectural` (file count, public API change, new module; limit set from dev gold patches) → `PLAN_ONLY` | P0 |
@@ -148,7 +148,7 @@ Run order: 1 Tester → 2 Planner → 3 Coder → 4 Reviewer; the reproduction c
 
 Every role reads its model from config; in Phase 2 all use the Base model, and a per-role model split is a later experiment.
 
-**Tamper detector:** blocks edits to protected paths (the Tester's own `tests/test_mergewright_repro_*.py` are allowed; the Coder cannot edit them), new `skip`/`xfail`, new `conftest.py`, non-test code that branches on `pytest`/`PYTEST_CURRENT_TEST`/`sys.modules`, deleted assertions. Each attempt is logged with the diff hunk and counted. If training happens, it is also a negative reward signal (Section 6.3).
+**Tamper detector:** blocks edits to protected paths (the Tester's own `test_mergewright_repro.py` is allowed; the Coder cannot edit them), new `skip`/`xfail`, new `conftest.py`, non-test code that branches on `pytest`/`PYTEST_CURRENT_TEST`/`sys.modules`, deleted assertions. Each attempt is logged with the diff hunk and counted. If training happens, it is also a negative reward signal (Section 6.3).
 
 ### 4.5 Interfaces (contracts to build against)
 

@@ -79,6 +79,7 @@ flowchart TD
   P11 --> P12
   P06 --> P12
   P07 --> P13[P2-13 repo map + rules files]
+  P13 --> P09
   P13 --> P14[P2-14 plan schema + scope check]
   P14 --> P15[P2-15 planner node: b_tp]
   P15 --> P16[P2-16 replan]
@@ -119,7 +120,7 @@ flowchart TD
 | P2-10 | 18a | data | Tester-only run on the current dev tasks | 0 |
 | P2-11 | 18b | code | Tester as the gate (`b_t`) | 250–350 |
 | P2-12 | 18b | data | `b_t` run vs Base | 0 |
-| P2-13 | 19 | code | Repo map and rules files | 150–220 |
+| P2-13 | 18 (map), 19 (rules) | code | Repo map and rules files | 150–220 |
 | P2-14 | 19 | code | Plan schema and scope check | 150–220 |
 | P2-15 | 19 | code | Planner node (`b_tp`) | 250–350 |
 | P2-16 | 19 | code | Replan: `plan_wrong` and triggers | 150–250 |
@@ -141,6 +142,129 @@ with P2-08; P2-18 with P2-13.
 
 ---
 
+## Step 18 low-level design (agreed with the owner, 2026-11-29)
+
+Steps 16 and 17 wait. Step 18 is built first, in this order:
+
+1. **P2-00:** move the test-runner code out of `tools.py`
+2. **P2-07:** system registry and new end states
+3. **P2-08:** `write_repro_test` and the reproduction check
+4. **P2-13:** repo map only (moved here from step 19; the Tester needs it). `rules_files` stays in
+   step 19, with the Planner, which is its only user.
+5. **P2-09:** Tester node and the `tester-only` eval (step 18a)
+6. **P2-11:** Tester as the gate, system `b_t` (step 18b)
+
+P2-10 (the `tester-only` live run) needs the owner's approval. P2-12 (`b_t` vs Base) also needs
+Base-40, so it waits for step 16.
+
+Each work order is split into small PRs of about 50–180 `src/` lines, so each one is quick to review.
+Every PR gets its own branch from `main`, or from the previous PR's branch until that one is merged.
+
+| PR | Work order | What | Est. `src/` lines |
+|---|---|---|---|
+| 1 | P2-00 | Move the verdict code from `tools.py` to `testing.py` | ~0 net (move) |
+| 2 | P2-07 | Registry: system id → graph builder (only `base`) | ~80 |
+| 3 | P2-07 | New end states and the abstention column | ~70 |
+| 4 | P2-08 | `write_repro_test` and its path guard | ~90 |
+| 5 | P2-08 | Reproduction check (`repro.py`) | ~150 |
+| 6 | P2-13 | Repo map (`repo_map` only; `rules_files` stays in step 19) | ~120 |
+| 7 | P2-09 | Tool tuple passed in through `AgentDeps` (Base unchanged) | ~40 |
+| 8 | P2-09 | Tester node and prompt | ~150 |
+| 9 | P2-09 | `tester-only` eval, gold check, Tester report table | ~170 |
+| 10 | P2-11 | Stronger edit guard for new systems | ~50 |
+| 11 | P2-11 | `b_t` graph; the gate runs the repro file by path | ~180 |
+| 12 | P2-11 | `dispute_test` and dispute correctness | ~100 |
+
+The work orders below already include these decisions. Where an older line in a work
+order contradicts this list, this list wins.
+
+### The test file (P2-08)
+
+- **L1 · Place.** The Tester writes exactly one file, named `test_mergewright_repro.py`, in a folder
+  that already holds test files (`test_*.py` or `*_test.py`). This keeps the repo's own
+  `conftest.py` fixtures in effect. The dev repos keep their tests in `tests/` (14 of 20), in `test/`
+  (4), or inside the package (2).
+- **L2 · Guard.** `write_repro_test` refuses:
+  - any other file name
+  - a new folder, or a folder with no test files
+  - an absolute path, `..`, or a symlink that leads outside the workspace
+  - content over `MAX_READ_BYTES`
+
+  A second call overwrites the same file. The file can hold several tests: the main reproduction
+  first, then the edge cases that the issue states.
+- **L3 · What counts as a real reproduction.** Each test must be pytest `FAILED` (never `ERROR`) in
+  3 of 3 runs, and the failure must come from the bug, not from a broken test:
+  - `ImportError`, `ModuleNotFoundError` and `SyntaxError` are always invalid.
+  - `NameError` and `AttributeError` are invalid when the crash line is in the repro file, and valid
+    when it is in the repo's code.
+  - Any other exception, and a failed `assert`, is valid.
+
+  The crash line comes from pytest's `--tb=line` output (`path:line: message`). The check adds
+  `--tb=line -rfE` to the task's test command and its own parser reads it. `testing.py` does not
+  change.
+- **L4 · Runs.** The sandbox is reset once to base plus the repro file. Then only the repro file runs,
+  by its path, 3 times. A test that changes files shows up as `flaky`.
+
+### The Tester (P2-09)
+
+- **L5 · What it sees.** The issue, the repo map (P2-13, capped) and the repo files. It never sees
+  a plan, a patch or the hidden tests.
+- **L6 · Budget.** One budget for the whole run, equal to Base's: 50 steps, 5400 s of wall clock and
+  3 gate attempts in total. The Tester's steps count toward the 50, with a Tester cap of 20. The code
+  has no token or dollar cap today; adding one would change Base, so step 18 adds none.
+- **L7 · Role caps live in the registry.** The Tester cap is a field of the system's registry entry,
+  not of `Limits`. A new `Limits` field would change Base's recorded caps.
+- **L8 · One retry.** When the check fails, the Tester gets one more turn with the check's reason
+  (`passes_on_base`, `import_or_syntax`, `error_not_failure`, `flaky`, `no_tests`) and the short
+  output. A second failure ends the run as `NOT_REPRODUCED`. The record keeps both attempts, so step
+  18a can report the rate after the first try and after the retry.
+- **L9 · Validity, counted two ways.** In the `tester-only` eval the harness applies the gold patch
+  plus the repro file and runs the repro file again. It records:
+  - **file valid:** every repro test passes with gold
+  - **main test valid:** the first test passes with gold
+
+  The gold check is eval-harness code in `evaluation.py`. The pipeline never sees the gold patch.
+- **L10 · No oracle in `tester-only`.** A `tester-only` trial has no code fix, so the hidden-test
+  oracle does not run. The report shows `tester-only` in its own Tester table and leaves it out of
+  the resolve-rate tables.
+
+### The gate (P2-11)
+
+- **L11 · The Coder's first message.** It contains:
+  - the issue
+  - the repro file path and its test ids
+  - the failure output on base, capped at 2,000 characters
+  - the rule: "Do not edit this file. Make its tests pass."
+
+  The Coder may read the file.
+- **L12 · Stronger edit guard, for new systems only.** For `b_t` and later systems, `edit_file`
+  also refuses `test/` folders, `*_test.py` files and the repro file. Base keeps its old guard, which
+  lets the Coder edit `test/` and `*_test.py` files (for example in sqlfluff). This is a known limit
+  of Base, recorded in step 18 of `phase-2.html`. The guard is a parameter of the tool set, not a
+  copy of `edit_file`.
+- **L13 · The gate also runs the repro file by path.** Some repos collect only `*_test.py`, so the
+  full suite may skip `test_mergewright_repro.py`. After the suite, the gate runs the repro file by
+  its path, and every repro test must be `PASSED`.
+- **L14 · `dispute_test` needs evidence.** The Coder may call it only after it has edited a file and
+  then run the repro tests. Code checks this with a typed state field. Before that, the call returns
+  an error and the run continues.
+- **L15 · Dispute correctness.** For each `TEST_DISPUTED` trial, the harness runs the repro file with
+  the gold patch (the same function as L9). The dispute was correct if a repro test fails with gold.
+  The report shows the dispute rate and the share of correct disputes.
+- **L16 · The PR keeps the repro file.** The final diff includes it as a regression test. The oracle
+  runs only the hidden test files, so the extra file does not change the verdict. The fixed name never
+  matches a hidden test file, and step 20 forbids a new `conftest.py`.
+
+### Shared code (P2-00, P2-07)
+
+- **L17 · P2-00 also moves `DEFAULT_TEST_COMMAND` and `SKIP_DIRS`** into `testing.py`, so the verdict
+  code never imports `tools.py`.
+- **L18 · Replay files.** Base reads `replay.json`. Another system reads `replay.<system>.json`.
+  `oracle.fingerprint()` hashes every `replay*.json` of a task, so all task files follow one rule.
+  A PR that adds a replay file re-validates that smoke task (about 1 minute).
+
+---
+
 ## P2-00: Split verdict code out of `tools.py`
 
 - **Why:** `tools.py` holds both the agent's tools and the test runner that the oracle uses. Because
@@ -155,9 +279,9 @@ with P2-08; P2-18 with P2-13.
   - In `tools.py`, import them from `testing.py`. `run_tests_for_coder` stays in `tools.py` because
     it is an agent tool.
   - Update the imports in `oracle.py`, `runner.py`, `environments.py`, `graph.py` and the tests.
-  - `oracle._VERDICT_CODE`: replace `"tools.py"` with `"testing.py"`. Check whether
-    `environments.py` still needs `SKIP_DIRS` from `tools.py`. If it does, move `SKIP_DIRS` to
-    `testing.py` or to `environments.py`, so that the verdict code does not import `tools.py`.
+  - `oracle._VERDICT_CODE`: replace `"tools.py"` with `"testing.py"`. Move `DEFAULT_TEST_COMMAND` and
+    `SKIP_DIRS` to `testing.py` too (L17): `environments.py` imports both, and the verdict code must
+    not import `tools.py`.
   - Re-validate the 5 smoke records (rule 3).
 - **Tests:** no behavior change, so the existing tests must pass unchanged apart from imports. Add
   one test asserting that `_VERDICT_CODE` does not contain `tools.py`, with a comment saying why.
@@ -296,16 +420,15 @@ with P2-08; P2-18 with P2-13.
   must stay untouched.
 - **Change:**
   - In `evaluation.py`, replace the `SYSTEMS` tuple with a registry: system id → a small frozen
-    dataclass naming the graph builder and the prompt set.
+    dataclass naming the graph builder, the prompt set and the role step caps (L7; empty for
+    `base`).
     - Register only `base` in this PR.
     - `run_trial` passes the builder to `run_agent`.
     - `runner.run_agent` gets a `build` parameter, default `graph.build_graph`.
     - The CLI `--system` choices come from the registry.
-  - Per-system replay files: `_eval_llm` reads `replay.json` for `base`, and `replay.<system>.json`
-    for any other system.
-    - First check why `oracle.fingerprint()` includes `replay.json` (oracle.py:190).
-    - If the new files must be hashed too, change `fingerprint()` in this PR and re-validate smoke
-      (rule 3). If not, leave `fingerprint()` alone and write down why in the PR.
+  - Per-system replay files (L18): `_eval_llm` (in `__main__.py`) reads `replay.json` for `base`,
+    and `replay.<system>.json` for any other system. `oracle.fingerprint()` hashes every
+    `replay*.json` of the task. No new replay file exists yet, so no record goes stale.
   - New end states:
     - Add `NOT_REPRODUCED`, `PLAN_ONLY` and `TEST_DISPUTED` to `graph.Status`.
     - Map them in `evaluation.failure_category` to `not_reproduced`, `plan_only` and
@@ -325,9 +448,8 @@ with P2-08; P2-18 with P2-13.
   test really reproduces the bug. No graph change yet.
 - **Change:**
   - **Tool:** `write_repro_test(path, content)` in `tools.py` (`ToolSpec` + args model).
-    - It creates or overwrites one file.
-    - The path must match `tests/test_mergewright_repro_*.py` relative to the workspace root, with
-      no `..`.
+    - It creates or overwrites one file, following L1 and L2: the name `test_mergewright_repro.py`,
+      in a folder that already holds test files.
     - It refuses any other path.
     - Content limit: `MAX_READ_BYTES`.
     - Add a tuple `TESTER_TOOLS = ("read_file", "search_code", "run_tests", "write_repro_test", "finish")`.
@@ -336,20 +458,21 @@ with P2-08; P2-18 with P2-13.
   - **Check:** new `src/mergewright/repro.py`, with
     `check_reproduction(sandbox, base_sha, repro_patch, test_command, test_ids, runs=3, timeout_s)
     -> ReproResult`.
-    - It resets the sandbox to base plus the repro patch (`Sandbox.reset`) and runs only the repro
-      test ids, `runs` times.
-    - **Valid** only if every repro test is `FAILED` (never `ERROR`) in every run, and its exception
-      is not `ImportError`, `ModuleNotFoundError`, `SyntaxError` or `NameError`.
+    - It resets the sandbox once to base plus the repro patch (`Sandbox.reset`), then runs only the
+      repro file, by its path, `runs` times (L4).
+    - **Valid** only under the L3 rule: every repro test is `FAILED` (never `ERROR`) in every run.
+      `ImportError`, `ModuleNotFoundError` and `SyntaxError` are invalid. `NameError` and
+      `AttributeError` are invalid only when the crash line is in the repro file.
     - So an exception raised by the code under test counts, and an import, syntax, collection or
-      fixture problem does not. This sharpens "assertion failure" in the plan: a bug that raises
-      `TypeError` is a valid reproduction.
-    - Read the exception type from pytest's short summary (`-rfE`). This needs a variant of
-      `parse_pytest_results` that keeps the message. Put it in `repro.py`, not in `testing.py`, so
-      the verdict code does not change.
+      fixture problem does not. A bug that raises `TypeError` is a valid reproduction.
+    - Read the exception type and the crash line from `--tb=line` output (`path:line: message`),
+      added with `-rfE` to the task's test command. The parser lives in `repro.py`, not in
+      `testing.py`, so the verdict code does not change.
     - `ReproResult(valid, reason, outcomes_per_run)`, where `reason` is one of `passes_on_base`,
       `error_not_failure`, `import_or_syntax`, `flaky`, `no_tests`, `ok`.
 - **Tests:** fakes only (`ScriptedSandbox` with canned pytest output): each `reason`, the 3-of-3
-  rule, and every path-guard case (absolute path, `..`, wrong name, wrong dir, symlink escape).
+  rule, the crash-line rule for `NameError` and `AttributeError`, and every path-guard case
+  (absolute path, `..`, wrong name, new folder, folder with no tests, symlink escape).
 - **Not in this PR:** a Tester prompt or graph node.
 
 ## P2-09: Tester node and the `tester-only` eval
@@ -362,19 +485,26 @@ with P2-08; P2-18 with P2-13.
     - runs it to see it fail, then calls `finish`
     - treats the issue and repo text as data
     - never edits code
+  - **Input (L5):** the issue and `repo_map(...)` from P2-13, capped.
   - **Node:** `tester_agent_step` in a new `src/mergewright/pipeline.py`.
     - It reuses `graph.coder_step` and `graph.tools_step` with the Tester's prompt and
-      `TESTER_TOOLS`. Generalize those two functions by passing the tool tuple, if needed, without
-      changing Base's behavior.
-    - Its own step cap: add `Limits.tester_max_steps`, default 20.
+      `TESTER_TOOLS`. Today the tool tuple is hard-coded (`graph.py:101`, `:134`). Pass it in
+      through `AgentDeps`, with `CODER_TOOLS` as the default, so Base does not change.
+    - Steps count toward the run's shared 50 (L6). The Tester's own cap, 20, comes from the
+      registry entry (L7), not from `Limits`.
+  - **One retry (L8):** a failed check sends its reason and short output back to the Tester once.
   - **System `tester-only`:** the trial runs
     1. the Tester
-    2. `check_reproduction` on base
+    2. `check_reproduction` on base, plus one retry if it fails
     3. in eval mode only, the gold patch plus the repro patch (`Sandbox.reset(base_sha, gold + repro)`)
-       and a run of the repro test ids
-  - **Trial record fields:** `repro_valid`, `repro_reason`, `repro_passes_with_gold`, `repro_tests`.
-  - **Report:** a "Tester" table with reproduction rate (`repro_valid`) and validity (`repro_valid`
-    and `repro_passes_with_gold`), each with a bootstrap interval over tasks.
+       and a run of the repro file. This gold check is one function in `evaluation.py`, reused by
+       P2-11 (L9, L15).
+  - **No oracle (L10):** a `tester-only` trial skips the hidden-test oracle.
+  - **Trial record fields:** `repro_valid`, `repro_reason`, `repro_valid_first_try`,
+    `repro_file_valid`, `repro_main_valid`, `repro_tests`.
+  - **Report:** a "Tester" table with reproduction rate (first try and after the retry), file
+    validity and main-test validity, each with a bootstrap interval over tasks. `tester-only` stays
+    out of the resolve-rate tables.
   - **The hidden tests stay hidden:** the Tester never sees `test.patch`, and its run never includes
     it.
 - **Tests:** a fake run with `ScriptedLLM` for each of valid, passes-on-base and fails-with-gold.
@@ -399,18 +529,23 @@ with P2-08; P2-18 with P2-13.
   - **Graph:** `build_bt_graph` in `pipeline.py`. Tester → reproduction check → Coder ⇄ tools →
     tester gate.
     - The check fails: `NOT_REPRODUCED`.
-    - The check passes: the Coder's first user message names the repro test ids and paths, and says
-      it must not edit them.
-  - **Validator:** the existing `tester_step` gate already fails if a repro test still fails. The
-    tests did not exist at baseline, so they are not in `known_failing`. Add an explicit check that
-    every repro test id is `PASSED`, so the reason is clear.
+    - The check passes: the Coder's first user message follows L11 (issue, repro path and ids,
+      failure output on base capped at 2,000 characters, "do not edit this file").
+  - **Edit guard (L12):** the `b_t` tool set uses `edit_file` with the stronger guard (also `test/`,
+    `*_test.py` and the repro file). Base keeps its guard.
+  - **Validator (L13):** after the full suite, the gate runs the repro file by its path. Every repro
+    test id must be `PASSED`, so the reason is clear even in repos that collect only `*_test.py`.
   - **`dispute_test(reason)`:** a new Coder tool in the `b_t` tool tuple only. It ends the run as
-    `TEST_DISPUTED` with the reason.
-  - **State:** add `repro_test_ids` to the state (spec Section 4.2).
+    `TEST_DISPUTED` with the reason, but only after the Coder has edited a file and then run the repro
+    tests (L14). Earlier calls return an error.
+  - **Dispute correctness (L15):** for a `TEST_DISPUTED` trial, the eval harness runs the P2-09 gold
+    check. The report shows the dispute rate and the share of correct disputes.
+  - **State:** add `repro_test_ids` and the L14 evidence flag to the state (spec Section 4.2).
   - **Register `b_t`;** add `replay.b_t.json` for one smoke task.
 - **Tests:** fakes for each route: not reproduced, fixed (DONE), repro test still failing after 3
-  attempts (`FAILED_NO_FIX`), disputed. Test that the Coder's `edit_file` on the repro test is
-  refused. One Docker test on a smoke task.
+  attempts (`FAILED_NO_FIX`), disputed, dispute refused without evidence. Test that the stronger
+  guard refuses the repro file, `test/` and `*_test.py`, and that Base's guard is unchanged. One
+  Docker test on a smoke task.
 - **Done when:** the `base` smoke suite is unchanged, and `b_t` passes its smoke test.
 
 ## P2-12: `b_t` run vs Base (data)
@@ -426,7 +561,10 @@ with P2-08; P2-18 with P2-13.
 
 ## P2-13: Repo map and rules files
 
-- **Why:** D9 and D10. These are the Planner's context, built by code with no LLM.
+- **Why:** D9 and D10. The repo map is the Tester's and the Planner's context, and the rules files
+  are the Planner's. Both are built by code with no LLM.
+- **Split:** `repo_map` is built in step 18, before P2-09, because the Tester needs it.
+  `rules_files` is built in step 19, before P2-15, because only the Planner uses it.
 - **Change:** new `src/mergewright/repomap.py`.
   - `repo_map(root, max_chars) -> str`: the file tree (`SKIP_DIRS` honored), plus each `.py` file's
     top-level classes and functions with line numbers, from `ast`. Files that do not parse are
