@@ -37,7 +37,10 @@ revert.
 7. **PR body:** what and why, the work order id, files changed with line counts, the checks and
    their results, risks, and how to revert. Open it as a draft. A human merges.
 8. **Approvals the owner must give first:** any download (task images, about 5 GB each), any new
-   dependency, and any live model run (it costs gateway budget and time). A live run uses the same
+   dependency, any live model run (it costs gateway budget and time), and **any run on the dev
+   tasks or any other non-smoke task**: `mergewright eval`, `scripts/eval-tasks.sh` or
+   `tasks validate` on dev ids. Ask for each run; an approval does not carry over to the next one.
+   `pytest`, the smoke tasks and replay runs need no approval. A live run uses the same
    endpoint and `.env` as Base. The UB gateway is VPN-only, so the owner decides where the run
    happens.
 9. **Data PRs** (results, task records, labels) contain no code. Code PRs contain no results.
