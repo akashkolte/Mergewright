@@ -4,9 +4,9 @@
   "problems": [],
   "flaky": [],
   "image": "mergewright-python:1",
-  "fingerprint": "sha256:0afbfd0e5235f6ea3898d8961026d6db0af851a1500552959b6a72f82dcd1920",
-  "validated_at": "2026-11-27T21:27:30Z",
-  "seconds": 7.52,
+  "fingerprint": "sha256:0ee762470ba3c80acf78a7bc753aa3abaa66e8762f35852543bd23f1bb98c6c4",
+  "validated_at": "2026-11-29T16:10:53Z",
+  "seconds": 9.31,
   "runs": [
     {
       "run": 1,
@@ -26,7 +26,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 1.14
+        "seconds": 1.57
       },
       "gold": {
         "resolved": true,
@@ -42,7 +42,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 1.21
+        "seconds": 1.7
       }
     },
     {
@@ -63,7 +63,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 1.14
+        "seconds": 1.54
       },
       "gold": {
         "resolved": true,
@@ -79,7 +79,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 1.15
+        "seconds": 1.34
       }
     },
     {
@@ -100,7 +100,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 1.19
+        "seconds": 1.52
       },
       "gold": {
         "resolved": true,
@@ -116,7 +116,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 1.69
+        "seconds": 1.64
       }
     }
   ]
