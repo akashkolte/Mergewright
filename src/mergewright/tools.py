@@ -41,6 +41,9 @@ DENIED_EDIT_FILES = {
 }
 
 
+REPRO_TEST_FILE = "test_mergewright_repro.py"  # the Tester's one test file (Phase 2, LLD L1)
+
+
 class ToolError(Exception):
     """A tool could not do what was asked. The message goes back to the model."""
 
@@ -163,6 +166,42 @@ def _whitespace_hint(source: str, old: str) -> str:
     )
 
 
+def write_repro_test(ws: Workspace, path: str, content: str) -> str:
+    """Create or overwrite the Tester's reproduction test file.
+
+    The Tester may write one file only, named REPRO_TEST_FILE, in a folder that already holds
+    the repository's tests. The repo's conftest.py fixtures then apply to it, as to any of its
+    tests. It cannot create folders or touch any other file.
+    """
+    if ".." in Path(path).parts:
+        raise ToolError(f"path must not contain '..': {path!r}")
+    target = ws.resolve(path)  # refuses absolute paths and symlinks that lead outside
+    if target.name != REPRO_TEST_FILE:
+        raise ToolError(f"the test file must be named {REPRO_TEST_FILE}, not {target.name!r}")
+    if not _holds_tests(target.parent):
+        raise ToolError(
+            f"{ws.relative(target.parent)} holds no test files; put {REPRO_TEST_FILE} in a "
+            "folder that already holds the repository's tests"
+        )
+    if len(content.encode("utf-8")) > MAX_READ_BYTES:
+        raise ToolError(f"the test file is larger than {MAX_READ_BYTES} bytes")
+    target.write_text(content, encoding="utf-8")
+    return f"wrote {ws.relative(target)} ({len(content.splitlines())} lines)"
+
+
+def _holds_tests(folder: Path) -> bool:
+    """True if the folder exists and holds a pytest file (test_*.py or *_test.py) of the repo."""
+    if not folder.is_dir():
+        return False
+    return any(
+        file.is_file()
+        and file.name != REPRO_TEST_FILE
+        and file.suffix == ".py"
+        and (file.name.startswith("test_") or file.name.endswith("_test.py"))
+        for file in folder.iterdir()
+    )
+
+
 # --- Registry ------------------------------------------------------------------------------
 
 
@@ -181,6 +220,16 @@ class EditFileArgs(BaseModel):
     path: str = Field(description="File path relative to the repository root")
     old: str = Field(description="Exact text to replace; must occur exactly once")
     new: str = Field(description="Replacement text")
+
+
+class WriteReproTestArgs(BaseModel):
+    path: str = Field(
+        description=f"Where to write {REPRO_TEST_FILE}, relative to the repository root, in a "
+        f"folder that already holds tests, for example tests/{REPRO_TEST_FILE}"
+    )
+    content: str = Field(
+        description="The whole file: pytest tests that fail now, because of the bug"
+    )
 
 
 class RunTestsArgs(BaseModel):
@@ -292,6 +341,13 @@ TOOLS: dict[str, ToolSpec] = {
             edit_file,
         ),
         ToolSpec(
+            "write_repro_test",
+            f"Create or overwrite your reproduction test file. Only {REPRO_TEST_FILE}, in a "
+            "folder that already holds the repository's tests.",
+            WriteReproTestArgs,
+            write_repro_test,
+        ),
+        ToolSpec(
             "run_tests",
             "Run existing tests (chosen files or node ids, or the whole suite) on your change "
             "and get the pass/fail counts, the failing ids and the output tail.",
@@ -309,6 +365,8 @@ TOOLS: dict[str, ToolSpec] = {
 }
 
 CODER_TOOLS = ("read_file", "search_code", "edit_file", "run_tests", "finish")
+# The Tester writes its one test file but never edits the repository's code (Phase 2).
+TESTER_TOOLS = ("read_file", "search_code", "run_tests", "write_repro_test", "finish")
 
 
 @dataclass
