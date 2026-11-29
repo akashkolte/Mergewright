@@ -244,11 +244,14 @@ def test_a_record_without_a_fingerprint_is_stale(task: Task):
 def test_the_fingerprint_covers_the_verdict_code_and_the_replay_file(task: Task, tmp_path: Path):
     package = tmp_path / "pkg"
     (package / "sandbox").mkdir(parents=True)
-    for name in ("oracle.py", "tools.py", "sandbox/docker.py", "graph.py"):
+    for name in ("oracle.py", "testing.py", "sandbox/docker.py", "graph.py", "tools.py"):
         (package / name).write_text("# v1\n")
     first = fingerprint(task, package)
 
     (package / "graph.py").write_text("# not verdict code\n")
+    # tools.py holds the agent's tools, which change often; hashing it would make every
+    # validation record stale whenever a tool is added (Phase 2, work order P2-00).
+    (package / "tools.py").write_text("# a new agent tool\n")
     assert fingerprint(task, package) == first
     (package / "sandbox" / "docker.py").write_text("# v2\n")
     second = fingerprint(task, package)

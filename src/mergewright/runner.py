@@ -13,7 +13,8 @@ from mergewright.graph import AgentDeps, build_graph, initial_state, recursion_l
 from mergewright.llm import LLMClient
 from mergewright.runlog import RunLog
 from mergewright.sandbox import CanaryLeakError
-from mergewright.tools import Workspace, run_tests
+from mergewright.testing import run_tests
+from mergewright.tools import Workspace
 
 
 @dataclass

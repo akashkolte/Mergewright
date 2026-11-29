@@ -26,12 +26,12 @@ from typing import Any
 from mergewright.environments import Environment
 from mergewright.sandbox import SandboxError
 from mergewright.tasks import REPLAY_FILE, TASK_FILE, Task, utc_stamp
-from mergewright.tools import run_tests
+from mergewright.testing import run_tests
 
 VALIDATION_FILE = "validation.json"
 _PACKAGE = Path(__file__).resolve().parent
-# The code that decides a verdict; the pytest parser is in tools.py.
-_VERDICT_CODE = ("environments.py", "oracle.py", "tasks.py", "tools.py", "sandbox/*.py")
+# The code that decides a verdict; the pytest runner and parser are in testing.py.
+_VERDICT_CODE = ("environments.py", "oracle.py", "tasks.py", "testing.py", "sandbox/*.py")
 _SECTION = re.compile(r"^diff --git ", re.MULTILINE)
 _TOUCHED = re.compile(r"^(?:diff --git a/(\S+) b/(\S+)|--- a/(\S+)|\+\+\+ b/(\S+))", re.MULTILINE)
 _ADDED_OR_CHANGED = re.compile(r"^\+\+\+ b/(\S+)$", re.MULTILINE)

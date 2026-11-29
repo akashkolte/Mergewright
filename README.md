@@ -161,7 +161,7 @@ Each run writes `runs/<run_id>/run.jsonl`, one JSON object per line. Events: `ru
 
 | Path | Contents |
 |---|---|
-| `src/mergewright/` | The agent (`graph.py`, `tools.py`, `llm.py`, `prompts.py`, `runner.py`), the sandbox (`sandbox/`, `environments.py`), tasks and oracle (`tasks.py`, `oracle.py`, `selection.py`), evaluation and reports (`evaluation.py`, `report.py`, `stats.py`) and the command line (`__main__.py`) |
+| `src/mergewright/` | The agent (`graph.py`, `tools.py`, `llm.py`, `prompts.py`, `runner.py`), the sandbox (`sandbox/`, `environments.py`), tasks and oracle (`tasks.py`, `oracle.py`, `testing.py`, `selection.py`), evaluation and reports (`evaluation.py`, `report.py`, `stats.py`) and the command line (`__main__.py`) |
 | `tests/` | The project's tests; shared fakes and fixtures in `tests/fakes.py` |
 | `eval/` | Tasks (`eval/tasks/`) and the eval plan (`eval/PLAN.md`) |
 | `results/` | Committed eval results cited in the plans |
