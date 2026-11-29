@@ -200,8 +200,8 @@ order contradicts this list, this list wins.
   - Any other exception, and a failed `assert`, is valid.
 
   The crash line comes from pytest's `--tb=line` output (`path:line: message`). The check adds
-  `--tb=line -rfE` to the task's test command and its own parser reads it. `testing.py` does not
-  change.
+  `--tb=line -rA` to the task's test command (`-rA` lists every outcome, so a passing test is
+  seen too) and its own parser reads it. `testing.py` does not change.
 - **L4 · Runs.** The sandbox is reset once to base plus the repro file. Then only the repro file runs,
   by its path, 3 times. A test that changes files shows up as `flaky`.
 
@@ -215,8 +215,8 @@ order contradicts this list, this list wins.
 - **L7 · Role caps live in the registry.** The Tester cap is a field of the system's registry entry,
   not of `Limits`. A new `Limits` field would change Base's recorded caps.
 - **L8 · One retry.** When the check fails, the Tester gets one more turn with the check's reason
-  (`passes_on_base`, `import_or_syntax`, `error_not_failure`, `flaky`, `no_tests`) and the short
-  output. A second failure ends the run as `NOT_REPRODUCED`. The record keeps both attempts, so step
+  (`passes_on_base`, `error_not_failure`, `import_or_syntax`, `broken_test`, `flaky`, `no_tests`,
+  `timed_out`, `unclear_output`) and the short output. A second failure ends the run as `NOT_REPRODUCED`. The record keeps both attempts, so step
   18a can report the rate after the first try and after the retry.
 - **L9 · Validity, counted two ways.** In the `tester-only` eval the harness applies the gold patch
   plus the repro file and runs the repro file again. It records:
