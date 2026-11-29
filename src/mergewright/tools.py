@@ -178,6 +178,11 @@ def write_repro_test(ws: Workspace, path: str, content: str) -> str:
     target = ws.resolve(path)  # refuses absolute paths and symlinks that lead outside
     if target.name != REPRO_TEST_FILE:
         raise ToolError(f"the test file must be named {REPRO_TEST_FILE}, not {target.name!r}")
+    elsewhere = [
+        ws.relative(file) for file in ws.root.rglob(REPRO_TEST_FILE) if file.resolve() != target
+    ]
+    if elsewhere:
+        raise ToolError(f"you already wrote {elsewhere[0]}; overwrite that file, not a second one")
     if not _holds_tests(target.parent):
         raise ToolError(
             f"{ws.relative(target.parent)} holds no test files; put {REPRO_TEST_FILE} in a "
@@ -307,6 +312,15 @@ def finish(ws: Workspace, summary: str = "") -> str:
     return "finished; the test suite runs now"
 
 
+class SubmitTestArgs(BaseModel):
+    summary: str = Field(default="", description="One sentence: what your test checks")
+
+
+def submit_test(ws: Workspace, summary: str = "") -> str:
+    """End the Tester's turn. The graph then runs the reproduction check on the test file."""
+    return "submitted; the reproduction check runs now"
+
+
 @dataclass(frozen=True)
 class ToolSpec:
     name: str
@@ -355,6 +369,13 @@ TOOLS: dict[str, ToolSpec] = {
             None,  # runs in the sandbox: the graph calls run_tests_for_coder
         ),
         ToolSpec(
+            "submit_test",
+            "Call when your test file is ready: every test in it fails now, because of the "
+            "bug. The test file is then run 3 times on the current code to check it.",
+            SubmitTestArgs,
+            submit_test,
+        ),
+        ToolSpec(
             "finish",
             "Call when the fix is complete. The repository's full test suite then runs as the "
             "final check; if tests fail, you get the failures.",
@@ -366,7 +387,7 @@ TOOLS: dict[str, ToolSpec] = {
 
 CODER_TOOLS = ("read_file", "search_code", "edit_file", "run_tests", "finish")
 # The Tester writes its one test file but never edits the repository's code (Phase 2).
-TESTER_TOOLS = ("read_file", "search_code", "run_tests", "write_repro_test", "finish")
+TESTER_TOOLS = ("read_file", "search_code", "run_tests", "write_repro_test", "submit_test")
 
 
 @dataclass

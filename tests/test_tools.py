@@ -211,6 +211,13 @@ def test_write_repro_test_refuses_a_symlink_that_leads_outside(repo: Workspace, 
         write_repro_test(repo, f"linked/{REPRO_TEST_FILE}", TEST_BODY)
 
 
+def test_the_tester_writes_one_test_file_not_two(repo: Workspace):
+    write_repro_test(repo, f"tests/{REPRO_TEST_FILE}", TEST_BODY)
+
+    with pytest.raises(ToolError, match=f"already wrote tests/{REPRO_TEST_FILE}"):
+        write_repro_test(repo, f"pkg/tests/{REPRO_TEST_FILE}", TEST_BODY)
+
+
 def test_write_repro_test_refuses_a_file_that_is_too_large(repo: Workspace):
     with pytest.raises(ToolError, match="larger than"):
         write_repro_test(repo, f"tests/{REPRO_TEST_FILE}", "x" * (MAX_READ_BYTES + 1))
