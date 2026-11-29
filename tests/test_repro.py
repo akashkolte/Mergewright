@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from mergewright.repro import check_reproduction, crash_lines, judge_run
+from mergewright.repro import check_reproduction, crash_lines, judge_run, repro_section
 from mergewright.sandbox import ExecResult
 from mergewright.tools import REPRO_TEST_FILE
 from tests.fakes import LocalSandbox, ScriptedSandbox
@@ -175,3 +175,14 @@ def test_crash_lines_are_read_only_from_the_failures_section():
         ("/work/pkg/mod.py", "HTTPError"),  # a dotted name: the last part is the type
         ("/work/tests/test_r.py", ""),  # a failed assert has no exception type
     ]
+
+
+def test_repro_section_keeps_only_the_test_files_part_of_a_diff():
+    test_part = (
+        f"diff --git a/{REPRO_PATH} b/{REPRO_PATH}\nnew file mode 100644\n"
+        f"--- /dev/null\n+++ b/{REPRO_PATH}\n@@ -0,0 +1 @@\n+def test_x(): pass\n"
+    )
+    other = "diff --git a/out.txt b/out.txt\nnew file mode 100644\n--- /dev/null\n+++ b/out.txt\n"
+
+    assert repro_section(other + test_part) == (REPRO_PATH, test_part)
+    assert repro_section(other) == ("", "")

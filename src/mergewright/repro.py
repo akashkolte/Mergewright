@@ -21,6 +21,7 @@ from dataclasses import dataclass
 
 from mergewright.sandbox import Sandbox
 from mergewright.testing import parse_pytest_results
+from mergewright.tools import REPRO_TEST_FILE
 
 RUNS = 3  # a flaky test must not become the target, so the test must fail every time
 
@@ -33,6 +34,9 @@ _TYPO_ERRORS = ("NameError", "AttributeError")
 _CRASH_LINE = re.compile(r"^(?P<path>\S+\.py):(?P<line>\d+): (?P<message>.*)$")
 # The exception type at the start of a message. A failed assert ("assert 2 == 3") has none.
 _EXCEPTION_TYPE = re.compile(r"^(?:[A-Za-z_]\w*\.)*(?P<name>[A-Za-z_]\w*): ")
+# A git diff is one section per file, each starting "diff --git a/<path> b/<path>".
+_SECTION = re.compile(r"^diff --git ", re.MULTILINE)
+_SECTION_PATH = re.compile(r"a/(?P<path>\S+) b/")
 
 
 @dataclass(frozen=True)
@@ -55,6 +59,7 @@ class ReproResult:
     valid: bool
     reason: str
     outcomes_per_run: list[dict[str, str]]  # test id -> PASSED, FAILED, ERROR, ... per run
+    output: str = ""  # the last lines of the last run's output, to show the Tester on a retry
 
 
 def check_reproduction(
@@ -87,8 +92,26 @@ def check_reproduction(
         reason = "timed_out" if result.timed_out else judge_run(result.output, repro_path)
         if reason != "ok":
             # Correct in an earlier run, wrong now: the test does not fail the same way twice.
-            return ReproResult(False, "flaky" if run > 0 else reason, outcomes_per_run)
-    return ReproResult(True, "ok", outcomes_per_run)
+            reason = "flaky" if run > 0 else reason
+            return ReproResult(False, reason, outcomes_per_run, _tail(result.output))
+    return ReproResult(True, "ok", outcomes_per_run, _tail(result.output))
+
+
+def repro_section(diff: str) -> tuple[str, str]:
+    """(path, patch) of the Tester's test file in a diff of the workspace; ("", "") if absent.
+
+    Only the test file's part of the diff is kept. Anything else a test run left behind in
+    the workspace is not part of the reproduction.
+    """
+    for section in _SECTION.split(diff):
+        match = _SECTION_PATH.match(section)
+        if match and match["path"].split("/")[-1] == REPRO_TEST_FILE:
+            return match["path"], f"diff --git {section}"
+    return "", ""
+
+
+def _tail(output: str, lines: int = 40) -> str:
+    return "\n".join(output.splitlines()[-lines:])
 
 
 def judge_run(output: str, repro_path: str) -> str:
