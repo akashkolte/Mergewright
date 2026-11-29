@@ -61,6 +61,35 @@ def test_happy_path_fixes_the_bug_and_reaches_done(buggy_calc: Path):
     assert tools_called == ["search_code", "edit_file", "run_tests"]
 
 
+class RecordingLLM(ScriptedLLM):
+    """A ScriptedLLM that also records the tool names it was offered on each call."""
+
+    def __init__(self, responses: list[LLMResponse]) -> None:
+        super().__init__(responses)
+        self.offered: list[list[str]] = []
+
+    def complete(self, messages, tools):
+        self.offered.append([tool["function"]["name"] for tool in tools])
+        return super().complete(messages, tools)
+
+
+def test_the_nodes_offer_and_allow_only_the_agents_own_tools(buggy_calc: Path):
+    """Another agent (the Tester, Phase 2) reuses these nodes with its own name and tools."""
+    llm = RecordingLLM(
+        [call("edit_file", path="calc.py", old=BUGGY_LINE, new=FIXED_LINES), call("run_tests")]
+    )
+
+    _, events = run(buggy_calc, llm, agent="reader", tools=("read_file", "finish"))
+
+    assert llm.offered[0] == ["read_file", "finish"]
+    calls = [e for e in events if e["event"] == "tool_call"]
+    assert [(e["agent"], e["tool"], e["ok"]) for e in calls] == [
+        ("reader", "edit_file", False),  # not in its tools: refused
+        ("reader", "run_tests", False),  # refused too, though the graph runs it in the sandbox
+    ]
+    assert BUGGY_LINE in (buggy_calc / "calc.py").read_text()  # nothing was changed
+
+
 def test_finish_tool_hands_over_to_the_tester(buggy_calc: Path):
     llm = ScriptedLLM([edit(BUGGY_LINE, FIXED_LINES), call("finish", summary="even median")])
 
