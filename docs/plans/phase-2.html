@@ -284,7 +284,7 @@ text.lane { font: 600 12px var(--mono); fill: var(--muted); letter-spacing: .05e
       <thead><tr><th>#</th><th>Agent</th><th>Sees</th><th>Never sees</th><th>Tools</th><th>Output</th></tr></thead>
       <tbody>
         <tr><td>1</td><td><strong>Tester</strong> (LLM loop)</td><td>issue, repo map, repo files</td><td>the plan, any patch, the hidden tests</td><td><code>read_file</code>, <code>search_code</code>, <code>run_tests</code>, <code>write_repro_test</code> (only <code>tests/test_mergewright_repro_*.py</code>), <code>finish</code></td><td>one reproduction test, plus edge cases the issue states</td></tr>
-        <tr><td>–</td><td><strong>Reproduction check</strong> (code)</td><td>the Tester's tests, the sandbox</td><td>—</td><td>—</td><td>pass only if every new test fails on base in 3 of 3 runs with an assertion failure, not an import, syntax, collection or fixture error. The tests are then frozen.</td></tr>
+        <tr><td>–</td><td><strong>Reproduction check</strong> (code)</td><td>the Tester's tests, the sandbox</td><td>—</td><td>—</td><td>pass only if every new test fails on base in 3 of 3 runs as a test failure (pytest <code>FAILED</code>, never <code>ERROR</code>) whose exception is not an import, syntax or name error. An exception raised by the code under test counts; collection and fixture errors do not. The tests are then frozen.</td></tr>
         <tr><td>2</td><td><strong>Planner</strong> (1–3 LLM calls)</td><td>issue, failing test output and traceback, repo map, rules files</td><td>any patch</td><td><code>read_file</code>, <code>search_code</code></td><td>a schema-validated plan: files, symbols, root cause, intended change, acceptance criteria, scope</td></tr>
         <tr><td>–</td><td><strong>Scope check</strong> (code)</td><td>the plan</td><td>—</td><td>—</td><td><code>local</code> goes to the Coder. <code>architectural</code> (too many files, a public API change, a new module) ends as <code>PLAN_ONLY</code>.</td></tr>
         <tr><td>3</td><td><strong>Coder</strong> (LLM loop, exists)</td><td>plan, reproduction test ids, rules files, repo files</td><td>the hidden tests</td><td><code>read_file</code>, <code>search_code</code>, <code>edit_file</code> (tests and config protected), <code>run_tests</code>, <code>finish</code>, <code>plan_wrong(reason)</code>, <code>dispute_test(reason)</code></td><td>the patch</td></tr>
@@ -339,7 +339,7 @@ text.lane { font: 600 12px var(--mono); fill: var(--muted); letter-spacing: .05e
 
 <section id="steps">
   <h2>7 · Build steps 16–21</h2>
-  <p>Each step stays within about 300–500 changed <code>src/</code> lines and about the same in tests (AGENTS.md). Fakes test the logic; one Docker test per feature runs it for real. A step is done when its tests pass, its run is in <code>results/</code>, and its numbers are written in its section below. File names are the planned layout; a step may adjust them.</p>
+  <p>Each step stays within about 300–500 changed <code>src/</code> lines and about the same in tests (AGENTS.md). Fakes test the logic; one Docker test per feature runs it for real. A step is done when its tests pass, its run is in <code>results/</code>, and its numbers are written in its section below. File names are the planned layout; a step may adjust them. <strong>The work orders, one PR each (P2-00 to P2-28), are in <code>docs/plans/phase-2-prs.md</code>.</strong></p>
 
   <div class="step">
     <h3>Step 16 · Error analysis, dev records, dev to 40</h3>
@@ -365,7 +365,7 @@ text.lane { font: 600 12px var(--mono); fill: var(--muted); letter-spacing: .05e
       <dt>18a: alone</dt><dd>The Tester runs on each dev task with no Coder. The check runs its tests on base 3 times. In eval mode only, the harness then applies the gold patch and runs them again. Two numbers: <strong>reproduction rate</strong> (the check passes) and <strong>validity</strong> (fails on base and passes with the gold patch). Starts on the current 19 tasks.</dd>
       <dt>18b: as the gate</dt><dd>Wire the Tester and check in front of the Coder. The tests are frozen; the Validator requires them to pass. Add <code>dispute_test</code> and the end states <code>NOT_REPRODUCED</code> and <code>TEST_DISPUTED</code>. Run on dev at k = 3 and compare with Base.</dd>
       <dt>Planned files</dt><dd><code>src/mergewright/repro.py</code> (the check and failure-type classification); the Tester prompt in <code>prompts.py</code>; <code>write_repro_test</code> and <code>dispute_test</code> in <code>tools.py</code>; nodes and edges in <code>graph.py</code>; Tester metrics in <code>evaluation.py</code> and <code>report.py</code>.</dd>
-      <dt>Tests</dt><dd>Fakes: the path guard on <code>write_repro_test</code>, the failure-type rules (assertion counts; import, syntax and fixture errors do not), the 3-of-3 rule, the Coder cannot edit the tests. One Docker test on a smoke task.</dd>
+      <dt>Tests</dt><dd>Fakes: the path guard on <code>write_repro_test</code>, the failure-type rules (a failure counts, including an exception from the code under test; errors and import, syntax or name errors do not), the 3-of-3 rule, the Coder cannot edit the tests. One Docker test on a smoke task.</dd>
     </dl>
   </div>
 
