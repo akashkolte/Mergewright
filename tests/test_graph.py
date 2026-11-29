@@ -90,7 +90,7 @@ def test_the_nodes_offer_and_allow_only_the_agents_own_tools(buggy_calc: Path):
     assert BUGGY_LINE in (buggy_calc / "calc.py").read_text()  # nothing was changed
 
 
-def test_finish_tool_hands_over_to_the_tester(buggy_calc: Path):
+def test_finish_tool_hands_over_to_the_gate(buggy_calc: Path):
     llm = ScriptedLLM([edit(BUGGY_LINE, FIXED_LINES), call("finish", summary="even median")])
 
     final, events = run(buggy_calc, llm)
@@ -228,7 +228,7 @@ def test_coder_runs_chosen_tests_in_the_loop_before_the_gate(buggy_calc: Path):
     assert coder_run["agent"] == "coder" and "1 passed, 0 failed" in coder_run["output"]
 
 
-def test_tester_ignores_errors_known_at_base(buggy_calc: Path):
+def test_gate_ignores_errors_known_at_base(buggy_calc: Path):
     (buggy_calc / "tests" / "test_needs_flask.py").write_text("import flask\n")
     llm = ScriptedLLM([edit(BUGGY_LINE, FIXED_LINES), done()])
 
@@ -237,7 +237,7 @@ def test_tester_ignores_errors_known_at_base(buggy_calc: Path):
     assert final["status"] == "DONE"
 
 
-def test_tester_is_a_regression_check_that_ignores_tests_failing_at_base(buggy_calc: Path):
+def test_gate_is_a_regression_check_that_ignores_tests_failing_at_base(buggy_calc: Path):
     # A test that fails at base (here the bug's own visible test) does not block DONE: the gate
     # asks only that nothing that worked at base breaks. The hidden-test oracle judges the fix.
     known = frozenset({"tests/test_calc.py::test_median_even_length"})
@@ -247,7 +247,7 @@ def test_tester_is_a_regression_check_that_ignores_tests_failing_at_base(buggy_c
     assert final["status"] == "DONE"
 
 
-def test_tester_rejects_a_test_that_passed_at_base_and_now_fails(buggy_calc: Path):
+def test_gate_rejects_a_test_that_passed_at_base_and_now_fails(buggy_calc: Path):
     known = frozenset({"tests/test_calc.py::test_median_even_length"})
     llm = ScriptedLLM([edit(BUGGY_LINE, WRONG_FIX), done(), done(), done()])
 
@@ -256,7 +256,7 @@ def test_tester_rejects_a_test_that_passed_at_base_and_now_fails(buggy_calc: Pat
     assert final["status"] == "FAILED_NO_FIX"  # the wrong fix breaks the odd-length test
 
 
-def test_tester_ignores_a_failure_that_passes_when_re_run_alone(buggy_calc: Path):
+def test_gate_ignores_a_failure_that_passes_when_re_run_alone(buggy_calc: Path):
     flaky_run = ScriptedSandbox(
         [
             ExecResult(1, "FAILED tests/test_calc.py::test_median_even_length\n5 passed\n", False),
@@ -296,15 +296,15 @@ def test_graph_has_the_expected_nodes_and_edges(tmp_path: Path):
     )
     graph = build_graph(deps).get_graph()
 
-    assert set(graph.nodes) == {"__start__", "coder", "tools", "tester", "__end__"}
+    assert set(graph.nodes) == {"__start__", "coder", "tools", "gate", "__end__"}
     edges = {(e.source, e.target) for e in graph.edges}
     assert edges == {
         ("__start__", "coder"),
         ("coder", "tools"),
-        ("coder", "tester"),
+        ("coder", "gate"),
         ("coder", "__end__"),
         ("tools", "coder"),
-        ("tools", "tester"),
-        ("tester", "coder"),
-        ("tester", "__end__"),
+        ("tools", "gate"),
+        ("gate", "coder"),
+        ("gate", "__end__"),
     }

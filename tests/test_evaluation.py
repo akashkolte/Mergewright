@@ -50,7 +50,7 @@ class FakeRun:
         log.event("llm_call", step=1, prompt_tokens=1000, completion_tokens=100)
         log.event("tool_call", agent="coder", tool="read_file")
         log.event("llm_call", step=2, prompt_tokens=2000, completion_tokens=200)
-        log.event("tool_call", agent="tester", tool="run_tests")
+        log.event("tool_call", agent="gate", tool="run_tests")
         if self.barrier:
             self.barrier.wait()
         key = run_id.rsplit("-", 1)[0]

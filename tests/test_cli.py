@@ -70,7 +70,7 @@ def test_graph_command_prints_mermaid(capsys):
     assert main(["graph"]) == EXIT_DONE
 
     out = capsys.readouterr().out
-    assert "graph TD" in out and "coder" in out and "tester" in out
+    assert "graph TD" in out and "coder" in out and "gate" in out
 
 
 def test_tasks_import_then_list(tmp_path: Path, monkeypatch, capsys):
