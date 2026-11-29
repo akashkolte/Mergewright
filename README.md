@@ -121,11 +121,11 @@ flowchart LR
     START([START]) --> coder
     coder -->|tool calls| tools
     tools -->|other tools| coder
-    tools -->|finish| gate
-    coder -->|answer without tool calls| gate
-    gate -->|tests fail, attempts left| coder
-    gate -->|all tests pass: DONE| END([END])
-    gate -->|attempts used: FAILED_NO_FIX| END
+    tools -->|finish| validator
+    coder -->|answer without tool calls| validator
+    validator -->|tests fail, attempts left| coder
+    validator -->|all tests pass: DONE| END([END])
+    validator -->|attempts used: FAILED_NO_FIX| END
     coder -->|budget used: FAILED_BUDGET, or model error: FAILED_ERROR| END
 ```
 
@@ -133,7 +133,7 @@ flowchart LR
 |---|---|
 | `coder` | Sends the issue, the history and any test failures to the model, with the schemas of the Coder tools |
 | `tools` | Validates and runs the tool calls the model asked for; any error goes back to the model as the tool's result |
-| `gate` | Code, not an agent: runs the full test suite and decides: done, retry, or give up |
+| `validator` | Code, not an agent: runs the full test suite and decides: done, retry, or give up |
 
 ## Tools
 
@@ -145,7 +145,7 @@ All five tools belong to the Coder (the model). A call to any other tool is refu
 | `read_file` | Reads a line range with line numbers | 400 lines, 200 KB; path must stay inside the workspace |
 | `edit_file` | Replaces one exact occurrence of a text | Test files, `conftest.py`, pytest config (`pytest.ini`, `pyproject.toml`, `setup.cfg`, `tox.ini`), `.git` and `.github` are protected |
 | `run_tests` | Runs chosen existing tests (by id) in the sandbox and returns a structured report | Ids that start with `-` are refused; same timeout and sandbox limits as the gate |
-| `finish` | Ends the Coder's turn; the graph goes to the gate | None |
+| `finish` | Ends the Coder's turn; the graph goes to the validator | None |
 
 The tester runs the full suite in the sandbox (no network, non-root, resource limits, no host environment). Tests known to fail at the task's base commit do not block `DONE`. A new failure is re-run alone once; only a repeat failure blocks.
 

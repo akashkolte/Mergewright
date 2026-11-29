@@ -3,8 +3,8 @@
 The Coder's file tools work on the host workspace, which is bind-mounted into the sandbox.
 Paths from the model are untrusted: they are resolved and must stay inside the workspace. Tool
 failures are returned as results, never raised to the graph, so a bad tool call cannot crash a
-run. run_tests runs the test command inside the sandbox, never on the host: the gate runs the
-whole suite, and the Coder runs chosen existing tests while it works.
+run. run_tests runs the test command inside the sandbox, never on the host: the Validator runs
+the whole suite, and the Coder runs chosen existing tests while it works.
 """
 
 from __future__ import annotations
@@ -303,7 +303,7 @@ class FinishArgs(BaseModel):
 
 
 def finish(ws: Workspace, summary: str = "") -> str:
-    """End the Coder's turn. The graph routes to the gate; this only acknowledges the call."""
+    """End the Coder's turn. The graph routes to the Validator; this only acknowledges the call."""
     return "finished; the test suite runs now"
 
 

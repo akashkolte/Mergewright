@@ -1,13 +1,15 @@
-"""The workflow graph: a bounded Coder <-> gate loop in LangGraph.
+"""The workflow graph: a bounded Coder <-> Validator loop in LangGraph.
 
-The gate is code, not an agent: it runs the full test suite after the Coder finishes. (The
-Tester of Phase 2 is an LLM agent that writes a reproduction test; it is not this node.)
+The Validator is code, not an agent: it runs the full test suite after the Coder finishes.
+Today it checks one rule, the regression gate (testing.gate). Phase 2 adds the reproduction
+test (PR 11) and the checks on the patch (step 20) to the same node. The Tester of Phase 2 is
+an LLM agent that writes a reproduction test; it is not this node.
 
     START -> coder -> tools -> coder ...        (the model calls read/search/edit tools)
-             tools -> gate                     (the model called finish)
-             coder -> gate                     (the model replied without a tool call)
-             gate -> coder                     (tests fail, attempts left)
-             gate -> END                       (DONE, or FAILED_NO_FIX)
+             tools -> validator                (the model called finish)
+             coder -> validator                (the model replied without a tool call)
+             validator -> coder                (tests fail, attempts left)
+             validator -> END                  (DONE, or FAILED_NO_FIX)
              coder -> END                      (FAILED_BUDGET, FAILED_INFRA or FAILED_ERROR)
 
 The node bodies are plain functions that take their deps as an argument, so a durable runtime
@@ -156,7 +158,7 @@ def tools_step(state: AgentState, deps: AgentDeps) -> dict[str, Any]:
     return {"messages": [*state["messages"], *results]}
 
 
-def gate_step(state: AgentState, deps: AgentDeps) -> dict[str, Any]:
+def validator_step(state: AgentState, deps: AgentDeps) -> dict[str, Any]:
     """Run the test suite and decide: done, give up, or send the failures to the coder."""
     attempt = state["test_attempts"] + 1
     begin = deps.clock()
@@ -169,7 +171,7 @@ def gate_step(state: AgentState, deps: AgentDeps) -> dict[str, Any]:
     )
     deps.log.event(
         "tool_call",
-        agent="gate",
+        agent="validator",
         tool="run_tests",
         args="{}",
         ok=not problems,
@@ -195,17 +197,17 @@ def gate_step(state: AgentState, deps: AgentDeps) -> dict[str, Any]:
 def next_after_coder(state: AgentState) -> str:
     if state["status"] != "RUNNING":
         return END
-    return "tools" if state["messages"][-1].get("tool_calls") else "gate"
+    return "tools" if state["messages"][-1].get("tool_calls") else "validator"
 
 
 def next_after_tools(state: AgentState) -> str:
-    """To the gate when the assistant message whose calls just ran called finish."""
+    """To the Validator when the assistant message whose calls just ran called finish."""
     assistant = next(m for m in reversed(state["messages"]) if m["role"] == "assistant")
     names = [call["function"]["name"] for call in assistant.get("tool_calls", [])]
-    return "gate" if "finish" in names else "coder"
+    return "validator" if "finish" in names else "coder"
 
 
-def next_after_gate(state: AgentState) -> str:
+def next_after_validator(state: AgentState) -> str:
     return END if state["status"] != "RUNNING" else "coder"
 
 
@@ -213,19 +215,19 @@ def assemble_graph(
     *,
     coder: Callable[..., Any],
     tools: Callable[..., Any],
-    gate: Callable[..., Any],
+    validator: Callable[..., Any],
     after_coder: Callable[..., Any],
     after_tools: Callable[..., Any],
-    after_gate: Callable[..., Any],
+    after_validator: Callable[..., Any],
 ) -> StateGraph:
-    """The Coder <-> gate topology, with the given node and edge functions. Not compiled."""
+    """The Coder <-> Validator topology, with the given node and edge functions. Not compiled."""
     graph = StateGraph(AgentState)
-    for name, node in (("coder", coder), ("tools", tools), ("gate", gate)):
+    for name, node in (("coder", coder), ("tools", tools), ("validator", validator)):
         graph.add_node(name, node)
     graph.add_edge(START, "coder")
-    graph.add_conditional_edges("coder", after_coder, ["tools", "gate", END])
-    graph.add_conditional_edges("tools", after_tools, ["coder", "gate"])
-    graph.add_conditional_edges("gate", after_gate, ["coder", END])
+    graph.add_conditional_edges("coder", after_coder, ["tools", "validator", END])
+    graph.add_conditional_edges("tools", after_tools, ["coder", "validator"])
+    graph.add_conditional_edges("validator", after_validator, ["coder", END])
     return graph
 
 
@@ -239,10 +241,10 @@ def build_graph(deps: AgentDeps):
     return assemble_graph(
         coder=lambda state: coder_step(state, deps, started),
         tools=lambda state: tools_step(state, deps),
-        gate=lambda state: gate_step(state, deps),
+        validator=lambda state: validator_step(state, deps),
         after_coder=next_after_coder,
         after_tools=next_after_tools,
-        after_gate=next_after_gate,
+        after_validator=next_after_validator,
     ).compile()
 
 

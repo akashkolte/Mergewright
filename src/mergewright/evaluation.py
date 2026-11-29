@@ -139,7 +139,7 @@ def failure_category(status: str, resolved: bool, infra_error: str, error: str) 
 
 
 def run_usage(log_file: Path) -> dict[str, int]:
-    """Tokens and coder tool calls from a run log (the gate's run_tests is in test_attempts)."""
+    """Tokens and Coder tool calls from a run log (the Validator's runs are in test_attempts)."""
     events = RunLog(log_file, echo=None).events() if log_file.is_file() else []
     calls = [e for e in events if e["event"] == "llm_call"]
     return {
