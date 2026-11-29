@@ -46,8 +46,12 @@ StartSandbox = Callable[..., Sandbox]  # DockerSandbox.start's keyword interface
 
 
 class Environment(Protocol):
-    name: str
-    test_command: str
+    # Read-only: the implementations are frozen dataclasses, and `name` is a property.
+    @property
+    def name(self) -> str: ...
+
+    @property
+    def test_command(self) -> str: ...
 
     def prepare(self, workspace_dir: Path) -> None:
         """Fill a new, empty workspace."""
