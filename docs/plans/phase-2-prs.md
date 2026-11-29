@@ -61,6 +61,8 @@ counts, the checks and their results, open questions. Do not merge.
 flowchart TD
   P00[P2-00 split verdict code] --> P01[P2-01 failure labels in report]
   P01 --> P02[P2-02 Base labels + ranking]
+  P02 -.if loop is a top label.-> PL[P2-L attempt ledger]
+  PL -.otherwise built with.-> P16
   P00 --> P03[P2-03 re-validate dev]
   P03 --> P04[P2-04 grow dev to 40]
   P04 --> P05[P2-05 Base-40 run]
@@ -103,6 +105,7 @@ flowchart TD
 | P2-00 | prep | code | Split verdict code out of `tools.py` | ~0 net (move) |
 | P2-01 | 16 | code | Manual failure labels in `mergewright report` | 60–100 |
 | P2-02 | 16 | data | Label the Base failures and rank them | 0 |
+| P2-L | 16 or 19 | code | Attempt ledger and loop guards (placed by P2-02) | 150–250 |
 | P2-03 | 16 | data | Re-validate the dev records | 0 |
 | P2-04 | 16 | data | Grow dev to 40 | 0 |
 | P2-05 | 16 | data | Base-40 run | 0 |
@@ -194,7 +197,48 @@ with P2-08; P2-18 with P2-13.
   - a recommendation: does a candidate feature (parse-checked `edit_file`, or the context policy)
     rank above what P2-11 and P2-15 target? If yes, it gets a work order before P2-11, written by
     the owner.
+  - the placement of P2-L (attempt ledger): its own PR next, if "loop" is a top label; otherwise
+    it is built with P2-16.
 - **Depends on:** P2-01.
+
+## P2-L: Attempt ledger and loop guards
+
+- **Why:** D11. 31 of 57 Base trials hit the step cap. A run must not spend its budget repeating
+  what already failed. Today the Coder sees its history only as a long message list, and no code
+  stops a repeat. Spec Section 7's "same tool + same args 3 times" rule is not implemented.
+- **Placement:** decided by P2-02.
+  - If "loop" is a top failure label: its own PR right after P2-02. It applies to the `base` loop
+    as a new system `base_l`, and is measured against Base-40 (P2-05) under a rule written in
+    P2-06.
+  - Otherwise: built in the same series as P2-16, which needs the rejected-plans part anyway, and
+    measured with `b_tp`.
+- **Change:**
+  - New `src/mergewright/attempts.py`. `Attempt(number, plan_hash, files, diff_hash,
+    failing_tests, reason, coder_note)` is built by code from facts: the diff, the gate report,
+    the check findings, the `plan_wrong` or `dispute_test` reason.
+    - `coder_note` is the Coder's own one-line explanation, labeled as its claim.
+    - `ledger_message(attempts, max_chars)` renders a short "Attempts so far; do not repeat
+      these" block, newest first.
+  - State keeps typed fields only: a list of diff hashes and a tool-call counter keyed by
+    `(tool, args hash)`. The ledger body goes in the run log, and from Phase 3 in the message
+    store.
+  - Guards, enforced by code in the edge or node functions:
+    1. A finished diff whose hash equals a rejected attempt's is refused before any test runs.
+       The Coder gets the ledger entry it repeats. It counts as an attempt.
+    2. The same tool with the same arguments for the 3rd time ends the run as `FAILED_NO_FIX`,
+       reason `loop`.
+    3. With P2-16: a replan whose plan has the same files and change as a rejected plan ends the
+       run as `FAILED_NO_FIX`, reason "replan repeated the rejected plan". The Planner's replan
+       input includes the rejected plans and why each was rejected.
+  - The Coder gets `ledger_message` on every retry after a gate or check failure. It is not shown
+    before the first attempt.
+- **Tests:**
+  - fakes for each guard: an identical diff, 3 identical tool calls, 2 identical calls that must
+    not trigger, a repeated plan
+  - the ledger built from a scripted run
+  - the message cap
+  - a ledger with no attempts adds nothing to the Coder's input
+- **Not in this PR:** an LLM-written summary of attempts. The ledger holds facts recorded by code.
 
 ## P2-03: Re-validate the dev records (data, cloud session)
 
