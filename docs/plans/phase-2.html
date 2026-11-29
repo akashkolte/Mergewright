@@ -129,6 +129,7 @@ text.lane { font: 600 12px var(--mono); fill: var(--muted); letter-spacing: .05e
         <tr><td>D8</td><td>Reviewer</td><td>After the Validator: find, verify each finding, rank by severity. <strong>Comments only in Phase 2.</strong> It gets a blocking round only after it passes calibration (Section 14 of the spec).</td></tr>
         <tr><td>D9</td><td>Repo rules</td><td>The Planner, Coder and Reviewer read the target repo's <code>AGENTS.md</code>, <code>CONTRIBUTING.md</code> and lint and type-check config.</td></tr>
         <tr><td>D10</td><td>Code index</td><td>A repo map built by code: the file tree plus classes and functions from <code>ast</code>, per <code>base_sha</code>, no LLM. Embeddings or a knowledge graph only if localization misses stay the top failure label.</td></tr>
+        <tr><td>D11</td><td>Attempt ledger</td><td>Code keeps a short record of every rejected attempt (plan, files changed, diff hash, failing tests, rejection reason). The Coder sees it on each retry and the Planner on a replan. Code refuses a diff identical to a rejected one, ends the run after the same tool call with the same arguments 3 times, and ends it when a replan repeats the rejected plan. Placed by data: its own PR right after the error analysis if "loop" is a top failure label, otherwise with the replan PR (work order P2-L).</td></tr>
         <tr><td>A1</td><td>Assumption</td><td>Every issue is a real bug. The intake agent that enforces D2 is built later (Phase 7); runs start at the Tester.</td></tr>
       </tbody>
     </table>
@@ -284,7 +285,7 @@ text.lane { font: 600 12px var(--mono); fill: var(--muted); letter-spacing: .05e
       <thead><tr><th>#</th><th>Agent</th><th>Sees</th><th>Never sees</th><th>Tools</th><th>Output</th></tr></thead>
       <tbody>
         <tr><td>1</td><td><strong>Tester</strong> (LLM loop)</td><td>issue, repo map, repo files</td><td>the plan, any patch, the hidden tests</td><td><code>read_file</code>, <code>search_code</code>, <code>run_tests</code>, <code>write_repro_test</code> (only <code>tests/test_mergewright_repro_*.py</code>), <code>finish</code></td><td>one reproduction test, plus edge cases the issue states</td></tr>
-        <tr><td>–</td><td><strong>Reproduction check</strong> (code)</td><td>the Tester's tests, the sandbox</td><td>—</td><td>—</td><td>pass only if every new test fails on base in 3 of 3 runs with an assertion failure, not an import, syntax, collection or fixture error. The tests are then frozen.</td></tr>
+        <tr><td>–</td><td><strong>Reproduction check</strong> (code)</td><td>the Tester's tests, the sandbox</td><td>—</td><td>—</td><td>pass only if every new test fails on base in 3 of 3 runs as a test failure (pytest <code>FAILED</code>, never <code>ERROR</code>) whose exception is not an import, syntax or name error. An exception raised by the code under test counts; collection and fixture errors do not. The tests are then frozen.</td></tr>
         <tr><td>2</td><td><strong>Planner</strong> (1–3 LLM calls)</td><td>issue, failing test output and traceback, repo map, rules files</td><td>any patch</td><td><code>read_file</code>, <code>search_code</code></td><td>a schema-validated plan: files, symbols, root cause, intended change, acceptance criteria, scope</td></tr>
         <tr><td>–</td><td><strong>Scope check</strong> (code)</td><td>the plan</td><td>—</td><td>—</td><td><code>local</code> goes to the Coder. <code>architectural</code> (too many files, a public API change, a new module) ends as <code>PLAN_ONLY</code>.</td></tr>
         <tr><td>3</td><td><strong>Coder</strong> (LLM loop, exists)</td><td>plan, reproduction test ids, rules files, repo files</td><td>the hidden tests</td><td><code>read_file</code>, <code>search_code</code>, <code>edit_file</code> (tests and config protected), <code>run_tests</code>, <code>finish</code>, <code>plan_wrong(reason)</code>, <code>dispute_test(reason)</code></td><td>the patch</td></tr>
@@ -311,6 +312,9 @@ text.lane { font: 600 12px var(--mono); fill: var(--muted); letter-spacing: .05e
         <tr><td>Plan scope is <code>architectural</code></td><td><code>PLAN_ONLY</code></td><td>—</td></tr>
         <tr><td>Reproduction test still fails, an existing test now fails, or a check finds a blocking problem</td><td>Coder, with the failures or findings</td><td>3 attempts in all (as in Base)</td></tr>
         <tr><td>Coder calls <code>plan_wrong(reason)</code>, the same failure repeats, or the diff touches files outside the plan</td><td>Planner, with the diff, the failures and the reason</td><td>1 replan per run</td></tr>
+        <tr><td>The diff is identical to an earlier rejected attempt (same diff hash)</td><td>Refused at once, without running tests; the Coder is told which attempt it repeats and why that one failed (D11)</td><td>counts as an attempt</td></tr>
+        <tr><td>The same tool with the same arguments 3 times</td><td><code>FAILED_NO_FIX</code>, reason "loop" (spec Section 7)</td><td>—</td></tr>
+        <tr><td>A replan names the same files and change as the rejected plan</td><td><code>FAILED_NO_FIX</code>, reason "replan repeated the rejected plan" (D11)</td><td>—</td></tr>
         <tr><td>Coder calls <code>dispute_test(reason)</code></td><td><code>TEST_DISPUTED</code>. Never back to the Tester, because that would let the target move.</td><td>—</td></tr>
         <tr><td>Tamper attempt (protected path, new skip or xfail, new <code>conftest.py</code>, code that detects pytest)</td><td><code>FAILED_POLICY</code></td><td>—</td></tr>
         <tr><td>Attempts or replan used up</td><td><code>FAILED_NO_FIX</code>, with the evidence in the comment</td><td>—</td></tr>
@@ -339,14 +343,14 @@ text.lane { font: 600 12px var(--mono); fill: var(--muted); letter-spacing: .05e
 
 <section id="steps">
   <h2>7 · Build steps 16–21</h2>
-  <p>Each step stays within about 300–500 changed <code>src/</code> lines and about the same in tests (AGENTS.md). Fakes test the logic; one Docker test per feature runs it for real. A step is done when its tests pass, its run is in <code>results/</code>, and its numbers are written in its section below. File names are the planned layout; a step may adjust them.</p>
+  <p>Each step stays within about 300–500 changed <code>src/</code> lines and about the same in tests (AGENTS.md). Fakes test the logic; one Docker test per feature runs it for real. A step is done when its tests pass, its run is in <code>results/</code>, and its numbers are written in its section below. File names are the planned layout; a step may adjust them. <strong>The work orders, one PR each (P2-00 to P2-28), are in <code>docs/plans/phase-2-prs.md</code>.</strong></p>
 
   <div class="step">
     <h3>Step 16 · Error analysis, dev records, dev to 40</h3>
     <dl>
       <dt>Do</dt><dd>Label every failed Base trial with one category from spec Section 9.7. Rank the categories. Find out whether the 31 step-cap trials were lost in the code (localization) or looping. Re-validate the stale dev records (<code>mergewright tasks validate --stale</code>). Import and validate about 21 more dev tasks (at most 3 per repo) and run Base on them at k = 3.</dd>
       <dt>Approval</dt><dd>The new task images (about 5 GB each) need the owner's approval before they are pulled.</dd>
-      <dt>Candidates</dt><dd>Parse-checked <code>edit_file</code> and the context policy (spec Section 6.1) stay candidates. Build one before the next step only if its failure category ranks above what that step targets.</dd>
+      <dt>Candidates</dt><dd>Parse-checked <code>edit_file</code> and the context policy (spec Section 6.1) stay candidates. Build one before the next step only if its failure category ranks above what that step targets. The attempt ledger and loop guards (D11) follow the same rule: if "loop" is a top label, they get their own PR here, measured against Base.</dd>
       <dt>Done when</dt><dd>A ranked label table is written below, and Base results exist for all 40 tasks.</dd>
     </dl>
   </div>
@@ -365,7 +369,7 @@ text.lane { font: 600 12px var(--mono); fill: var(--muted); letter-spacing: .05e
       <dt>18a: alone</dt><dd>The Tester runs on each dev task with no Coder. The check runs its tests on base 3 times. In eval mode only, the harness then applies the gold patch and runs them again. Two numbers: <strong>reproduction rate</strong> (the check passes) and <strong>validity</strong> (fails on base and passes with the gold patch). Starts on the current 19 tasks.</dd>
       <dt>18b: as the gate</dt><dd>Wire the Tester and check in front of the Coder. The tests are frozen; the Validator requires them to pass. Add <code>dispute_test</code> and the end states <code>NOT_REPRODUCED</code> and <code>TEST_DISPUTED</code>. Run on dev at k = 3 and compare with Base.</dd>
       <dt>Planned files</dt><dd><code>src/mergewright/repro.py</code> (the check and failure-type classification); the Tester prompt in <code>prompts.py</code>; <code>write_repro_test</code> and <code>dispute_test</code> in <code>tools.py</code>; nodes and edges in <code>graph.py</code>; Tester metrics in <code>evaluation.py</code> and <code>report.py</code>.</dd>
-      <dt>Tests</dt><dd>Fakes: the path guard on <code>write_repro_test</code>, the failure-type rules (assertion counts; import, syntax and fixture errors do not), the 3-of-3 rule, the Coder cannot edit the tests. One Docker test on a smoke task.</dd>
+      <dt>Tests</dt><dd>Fakes: the path guard on <code>write_repro_test</code>, the failure-type rules (a failure counts, including an exception from the code under test; errors and import, syntax or name errors do not), the 3-of-3 rule, the Coder cannot edit the tests. One Docker test on a smoke task.</dd>
     </dl>
   </div>
 
