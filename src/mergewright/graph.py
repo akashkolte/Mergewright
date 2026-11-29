@@ -70,6 +70,10 @@ class AgentDeps:
     test_command: str = DEFAULT_TEST_COMMAND
     # FAILED and ERROR ids at base: the gate ignores them, and the Coder sees them marked.
     known_failing: frozenset[str] = frozenset()
+    # The agent these nodes act for: its name in the run log, and the only tools it may call.
+    # The Coder by default; the Tester (Phase 2) reuses the same nodes with its own values.
+    agent: str = "coder"
+    tools: tuple[str, ...] = CODER_TOOLS
 
 
 def initial_state(issue: str) -> AgentState:
@@ -99,7 +103,7 @@ def coder_step(state: AgentState, deps: AgentDeps, started: float) -> dict[str, 
     step = state["steps"] + 1
     begin = deps.clock()
     try:
-        response = deps.llm.complete(state["messages"], [TOOLS[n].schema() for n in CODER_TOOLS])
+        response = deps.llm.complete(state["messages"], [TOOLS[n].schema() for n in deps.tools])
     except LLMError as exc:
         deps.log.event("llm_error", step=step, error=str(exc))
         status = "FAILED_INFRA" if isinstance(exc, LLMUnavailable) else "FAILED_ERROR"
@@ -123,7 +127,7 @@ def tools_step(state: AgentState, deps: AgentDeps) -> dict[str, Any]:
     for call in state["messages"][-1].get("tool_calls", []):
         name, args = call["function"]["name"], call["function"]["arguments"]
         begin = deps.clock()
-        if name == "run_tests":
+        if name == "run_tests" and name in deps.tools:
             result = run_tests_for_coder(
                 deps.sandbox,
                 deps.test_command,
@@ -132,12 +136,12 @@ def tools_step(state: AgentState, deps: AgentDeps) -> dict[str, Any]:
                 deps.known_failing,
             )
         else:
-            result = execute(name, args, deps.workspace, CODER_TOOLS)
+            result = execute(name, args, deps.workspace, deps.tools)
         # A command in the sandbox can copy the canary into a workspace file.
         output, leaked = deps.sandbox.canary.redact(result.output)
         deps.log.event(
             "tool_call",
-            agent="coder",
+            agent=deps.agent,
             tool=name,
             args=args,
             ok=result.ok,
