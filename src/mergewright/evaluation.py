@@ -114,6 +114,17 @@ def preflight(
     return found
 
 
+# The failure category of each end state other than DONE; an unknown status is an error.
+_STATUS_CATEGORIES = {
+    "FAILED_BUDGET": "budget",
+    "FAILED_POLICY": "policy",
+    "FAILED_NO_FIX": "no_fix",
+    "NOT_REPRODUCED": "not_reproduced",
+    "PLAN_ONLY": "plan_only",
+    "TEST_DISPUTED": "test_disputed",
+}
+
+
 def failure_category(status: str, resolved: bool, infra_error: str, error: str) -> str:
     """A mechanical label from status and verdict; the human error labels come in Phase 2."""
     if infra_error:
@@ -124,9 +135,7 @@ def failure_category(status: str, resolved: bool, infra_error: str, error: str) 
         return "resolved"
     if status == "DONE":
         return "overclaim"
-    return {"FAILED_BUDGET": "budget", "FAILED_POLICY": "policy", "FAILED_NO_FIX": "no_fix"}.get(
-        status, "error"
-    )
+    return _STATUS_CATEGORIES.get(status, "error")
 
 
 def run_usage(log_file: Path) -> dict[str, int]:

@@ -42,6 +42,10 @@ Status = Literal[
     "FAILED_INFRA",
     "FAILED_ERROR",
     "FAILED_POLICY",
+    # Abstentions (Phase 2): the run declines to write a fix. No graph produces them yet.
+    "NOT_REPRODUCED",  # no valid failing test for the issue
+    "PLAN_ONLY",  # the fix is too big for an autonomous run; only the plan is posted
+    "TEST_DISPUTED",  # the Coder says the reproduction test is wrong
 ]
 
 
