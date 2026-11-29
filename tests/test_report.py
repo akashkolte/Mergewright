@@ -13,6 +13,7 @@ OUTCOMES = {
     "resolved": ("DONE", True, None),
     "overclaim": ("DONE", False, None),
     "no_fix": ("FAILED_NO_FIX", False, None),
+    "not_reproduced": ("NOT_REPRODUCED", False, None),
     "infra": ("ERROR", False, "SandboxError: daemon gone"),
 }
 
@@ -80,11 +81,23 @@ def test_one_eval_gives_its_rates_costs_and_failure_counts(tmp_path: Path):
     cells = row(text, "base")
     assert cells[:6] == ["base", "e1", "dev", "m-1", "4", "2"]
     assert cells[6].startswith("37.5% [")  # task scores 1, 0.5, 0, 0
-    assert cells[7:11] == ["25.0%", "50.0%", "50.0%", "12.5%"]  # pass^k, pass@k, overclaim 3/6
-    assert cells[11:] == ["2,933", "$0.0267", "1.0 s / 7.5 s", "4.0"]  # 8 x 1100 tokens / 3
-    assert row(text, "base (e1)") == ["base (e1)", "3", "3", "1", "0", "0", "1", "0"]
+    # pass^k, pass@k, overclaim 3/6, abstention 0/8, infra 1/8
+    assert cells[7:12] == ["25.0%", "50.0%", "50.0%", "0.0%", "12.5%"]
+    assert cells[12:] == ["2,933", "$0.0267", "1.0 s / 7.5 s", "4.0"]  # 8 x 1100 tokens / 3
+    counts = ["3", "3", "1", "0", "0", "0", "0", "0", "1", "0"]  # in CATEGORIES order
+    assert row(text, "base (e1)") == ["base (e1)", *counts]
     assert "## Comparisons" not in text and "**Warnings**" not in text
     assert "| e1 | base | m-1 | aaaaaaaaaaaa | bbbbbbbbbbbb |" in text  # provenance
+
+
+def test_abstentions_are_unresolved_and_counted_apart(tmp_path: Path):
+    trials = {"t1": ["resolved", "not_reproduced"], "t2": ["not_reproduced", "no_fix"]}
+    text = report(write_eval(tmp_path, "e1", trials))
+
+    cells = row(text, "base")
+    assert cells[6].startswith("25.0% [")  # an abstention is not resolved
+    assert cells[10] == "50.0%"  # abstention: 2 of 4 trials
+    assert row(text, "base (e1)")[4] == "2"  # the not_reproduced column
 
 
 def test_the_report_is_reproducible_for_a_seed(tmp_path: Path):
@@ -97,7 +110,7 @@ def test_the_report_is_reproducible_for_a_seed(tmp_path: Path):
 def test_an_unknown_cost_is_not_a_number(tmp_path: Path):
     text = report(write_eval(tmp_path, "e1", {"t1": ["resolved"]}, cost=None))
 
-    assert row(text, "base")[12] == "n/a"
+    assert row(text, "base")[13] == "n/a"
 
 
 def test_identical_systems_are_not_distinguishable(tmp_path: Path):

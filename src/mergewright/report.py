@@ -30,7 +30,10 @@ from mergewright.stats import (
 )
 
 # evaluation.failure_category labels, in table order; unknown labels follow, sorted.
-CATEGORIES = ("resolved", "overclaim", "no_fix", "budget", "policy", "infra", "error")
+# The runs that decline to write a fix (Phase 2). They are unresolved, and reported apart so that
+# a system cannot look careful by abstaining often.
+ABSTENTIONS = ("not_reproduced", "plan_only", "test_disputed")
+CATEGORIES = ("resolved", "overclaim", "no_fix", *ABSTENTIONS, "budget", "policy", "infra", "error")
 
 NOTES = (
     "Resolved: the agent ended DONE and the hidden-test oracle passed its patch. The task is "
@@ -40,6 +43,8 @@ NOTES = (
     "as not resolved in the resolve rate. Spec 9.1 re-runs them once; this report does not.",
     "Overclaim: trials that ended DONE but failed the hidden tests / trials that ended DONE "
     "without an infra error.",
+    "Abstention: trials that declined to write a fix (NOT_REPRODUCED, PLAN_ONLY, TEST_DISPUTED) "
+    "/ all trials. They count as not resolved in the resolve rate.",
     "Tokens and $ per resolved: the totals over all trials / resolved trials. $ is n/a if a "
     "trial has no cost (no price configured) or no trial resolved.",
 )
@@ -103,6 +108,7 @@ class Summary:
     pass_hat_k: float
     pass_at_k: float
     overclaim: float | None  # None: no trial ended DONE
+    abstention: float  # share of all trials that ended in an abstention
     infra: float
     tokens_per_resolved: float | None  # None: no trial resolved
     cost_per_resolved: float | None  # None: no trial resolved, or a cost is unknown
@@ -129,6 +135,7 @@ def summarize(ev: EvalResult, rng: random.Random, resamples: int = RESAMPLES) ->
         pass_hat_k=pass_hat_k(tasks),
         pass_at_k=pass_at_k(tasks),
         overclaim=overclaims / len(claimed) if claimed else None,
+        abstention=sum(1 for r in records if r["failure_category"] in ABSTENTIONS) / len(records),
         infra=sum(1 for r in records if r["infra_error"]) / len(records),
         tokens_per_resolved=tokens / resolved if resolved else None,
         cost_per_resolved=sum(costs) / resolved if known_cost else None,
@@ -166,7 +173,7 @@ def render(evals: Sequence[EvalResult], seed: int = 0, resamples: int = RESAMPLE
 
 def _results(evals: Sequence[EvalResult], seed: int, resamples: int) -> list[str]:
     header = ["system", "eval", "split", "model", "tasks", "k", "resolved [95 % CI]", "pass^k",
-              "pass@k", "overclaim", "infra", "tokens / resolved", "$ / resolved",
+              "pass@k", "overclaim", "abstention", "infra", "tokens / resolved", "$ / resolved",
               "wall p50 / p95", "mean steps"]  # fmt: skip
     rows = []
     for ev in evals:
@@ -174,7 +181,8 @@ def _results(evals: Sequence[EvalResult], seed: int, resamples: int) -> list[str
         rows.append([
             ev.system, ev.eval_id, ev.manifest["split"], ev.model, str(len(ev.trials)),
             str(ev.manifest["k"]), f"{_pct(s.rate)} {_interval(s.interval)}",
-            _pct(s.pass_hat_k), _pct(s.pass_at_k), _pct(s.overclaim), _pct(s.infra),
+            _pct(s.pass_hat_k), _pct(s.pass_at_k), _pct(s.overclaim), _pct(s.abstention),
+            _pct(s.infra),
             _number(s.tokens_per_resolved, "{:,.0f}"), _number(s.cost_per_resolved, "${:.4f}"),
             f"{s.wall_p50:.1f} s / {s.wall_p95:.1f} s", _number(s.mean_steps, "{:.1f}"),
         ])  # fmt: skip
