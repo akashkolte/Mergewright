@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mergewright Phase 2 Plan</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: one reading column; diagrams scroll sideways inside their own frame on narrow screens. */
+:root {
+  --bg: #f7f8f9; --panel: #ffffff; --fg: #1c2127; --muted: #5b6570; --line: #8a949e;
+  --node: #ffffff; --term: #eef1f4; --new: #1b6e8c; --human: #9a5b00; --human-bg: #fdf3e2;
+  --warn: #b3261e; --rule: #dde2e7;
+  --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #14181c; --panel: #1b2026; --fg: #e4e8ec; --muted: #9aa4ae; --line: #7d8893;
+    --node: #20262d; --term: #262d35; --new: #5fb4d2; --human: #e2a548; --human-bg: #33291a;
+    --warn: #f07b72; --rule: #2d343c; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #14181c; --panel: #1b2026; --fg: #e4e8ec; --muted: #9aa4ae; --line: #7d8893;
+  --node: #20262d; --term: #262d35; --new: #5fb4d2; --human: #e2a548; --human-bg: #33291a;
+  --warn: #f07b72; --rule: #2d343c; color-scheme: dark;
+}
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.6 var(--sans); }
+.wrap {
+  max-width: 1060px; margin: 0 auto; display: grid; gap: 44px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 36px 64px;
+}
+header, section { display: grid; gap: 14px; min-width: 0; }
+h1 { font: 600 30px/1.2 var(--sans); margin: 0; text-wrap: balance; }
+h2 { font: 600 21px/1.3 var(--sans); margin: 0; text-wrap: balance; }
+h3 { font: 600 16px/1.35 var(--sans); margin: 8px 0 0; }
+.eyebrow { font: 500 12px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+p { margin: 0; max-width: 72ch; }
+ul, ol { margin: 0; padding-left: 22px; display: grid; gap: 4px; max-width: 78ch; }
+code { font: 500 13px var(--mono); }
+nav ol { columns: 2; column-gap: 32px; display: block; }
+nav li { margin-bottom: 4px; }
+a { color: var(--new); }
+figure { margin: 0; display: grid; gap: 10px; min-width: 0; }
+.frame { overflow-x: auto; background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; padding: 12px; }
+.frame svg { display: block; width: 100%; min-width: 820px; height: auto; color: var(--line); }
+figcaption { color: var(--muted); font-size: 14px; max-width: 80ch; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 13px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 8px; }
+.sw { width: 22px; height: 14px; border-radius: 3px; border: 1.5px solid var(--line); background: var(--node); }
+.sw.new { border: 2px solid var(--new); }
+.sw.cand { border-style: dashed; background: transparent; }
+.sw.human { border: 2px solid var(--human); background: var(--human-bg); }
+.sw.term { background: var(--term); }
+.tablewrap { overflow-x: auto; }
+table { border-collapse: collapse; font-size: 14px; min-width: 640px; width: 100%; }
+th, td { text-align: left; padding: 8px 14px 8px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font-weight: 600; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .05em; }
+.tag { font: 500 12px var(--mono); padding: 1px 6px; border-radius: 4px; background: var(--term); white-space: nowrap; }
+.tag.new { color: var(--new); }
+.step { border-left: 3px solid var(--rule); padding-left: 16px; display: grid; gap: 8px; }
+.step h3 { margin: 0; }
+dl { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; max-width: 90ch; }
+dt { font-weight: 600; color: var(--muted); font-size: 13px; }
+dd { margin: 0; min-width: 0; }
+@media (max-width: 640px) { dl { grid-template-columns: 1fr; } nav ol { columns: 1; } }
+
+/* SVG parts, styled from the page so they follow the theme */
+.n rect { fill: var(--node); stroke: var(--line); stroke-width: 1.3; }
+.n.term rect { fill: var(--term); }
+.n.new rect { stroke: var(--new); stroke-width: 2.2; }
+.n.cand rect { fill: none; stroke-dasharray: 5 4; }
+.n.human rect { fill: var(--human-bg); stroke: var(--human); stroke-width: 2.2; }
+.laneb { fill: none; stroke: var(--rule); stroke-width: 1.2; }
+text.t { font: 600 13px var(--mono); fill: var(--fg); text-anchor: middle; }
+text.s { font: 400 11.5px var(--sans); fill: var(--muted); text-anchor: middle; }
+text.l { font: 500 11.5px var(--sans); fill: var(--muted); text-anchor: middle; paint-order: stroke; stroke: var(--panel); stroke-width: 4px; stroke-linejoin: round; }
+text.l.start { text-anchor: start; }
+text.l.end { text-anchor: end; }
+text.l.new { fill: var(--new); }
+text.lane { font: 600 12px var(--mono); fill: var(--muted); letter-spacing: .05em; }
+.e { fill: none; stroke: currentColor; stroke-width: 1.5; }
+.e.new { stroke: var(--new); }
+.dot { fill: currentColor; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="eyebrow">Mergewright · docs/plans/phase-2.html · design review 2026-11-29</div>
+  <h1>Phase 2 plan: a bug-fixing pipeline with independent tests</h1>
+  <p>Phase 1 froze Base: one Coder agent in a loop with a test gate. On 19 dev tasks at k = 3 it resolved 22.8% [7.0, 40.4]. 31 of 57 trials stopped at the step cap, and 4 of 17 runs that ended <code>DONE</code> were wrong. Phase 2 turns that loop into a pipeline of agents with independent tests. Each step is measured against Base.</p>
+  <p>This file is the Phase 2 plan, as <code>docs/plans/phase-1.md</code> is for Phase 1. The agenda lists the steps (<code>docs/agenda.md</code>, steps 16–21). The spec holds the contracts (<code>docs/mergewright-spec.md</code>, Sections 4.3, 4.4, 7 and 9). Results go into each step's section below.</p>
+</header>
+
+<nav aria-label="Contents">
+  <ol>
+    <li><a href="#decisions">Decisions</a></li>
+    <li><a href="#hld">High-level design</a></li>
+    <li><a href="#fsm">State machine</a></li>
+    <li><a href="#agents">Agents and what each one sees</a></li>
+    <li><a href="#routing">Feedback loop and limits</a></li>
+    <li><a href="#state">State and end states</a></li>
+    <li><a href="#steps">Build steps 16–21</a></li>
+    <li><a href="#measure">Measurement and decision rules</a></li>
+    <li><a href="#deferred">Deferred and out of scope</a></li>
+  </ol>
+</nav>
+
+<section id="decisions">
+  <h2>1 · Decisions</h2>
+  <p>Agreed with the owner on 2026-11-29. Where the earlier spec differs, these decisions win, and the spec and agenda were updated in the same commit.</p>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>#</th><th>Topic</th><th>Decision</th></tr></thead>
+      <tbody>
+        <tr><td>D1</td><td>Order</td><td>Tester → reproduction check → Planner → scope check → Coder → Validator → Reviewer. Only the Tester, Planner, Coder and Reviewer use an LLM; every check and every routing choice is code.</td></tr>
+        <tr><td>D2</td><td>Scope</td><td>Bug fixes only. Feature requests are declined with a comment, and no code is written.</td></tr>
+        <tr><td>D3</td><td>Human gate</td><td>A draft PR in the original repo, from a branch on Mergewright's own fork, opened only when the reproduction test fails on base and passes with the fix. A human reviews and merges. No diff approval on the issue. Mergewright never merges.</td></tr>
+        <tr><td>D4</td><td>Architectural fixes</td><td>When the plan's scope is too big, the run posts the plan as a comment and writes no code.</td></tr>
+        <tr><td>D5</td><td>Build order</td><td>Error analysis; Tester alone, measured against gold patches; Tester as the gate; Planner; checks; Reviewer.</td></tr>
+        <tr><td>D6</td><td>Models</td><td>Every role uses the Base model (GLM-5.2). A per-role model split is a later, separate experiment. The model is set per role in config; the code stays model-agnostic.</td></tr>
+        <tr><td>D7</td><td>Dev size</td><td>Grow dev to 40 tasks before the first end-to-end comparison. The Tester-only measurement starts on the current 19.</td></tr>
+        <tr><td>D8</td><td>Reviewer</td><td>After the Validator: find, verify each finding, rank by severity. <strong>Comments only in Phase 2.</strong> It gets a blocking round only after it passes calibration (Section 14 of the spec).</td></tr>
+        <tr><td>D9</td><td>Repo rules</td><td>The Planner, Coder and Reviewer read the target repo's <code>AGENTS.md</code>, <code>CONTRIBUTING.md</code> and lint and type-check config.</td></tr>
+        <tr><td>D10</td><td>Code index</td><td>A repo map built by code: the file tree plus classes and functions from <code>ast</code>, per <code>base_sha</code>, no LLM. Embeddings or a knowledge graph only if localization misses stay the top failure label.</td></tr>
+        <tr><td>A1</td><td>Assumption</td><td>Every issue is a real bug. The intake agent that enforces D2 is built later (Phase 7); runs start at the Tester.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="hld">
+  <h2>2 · High-level design</h2>
+  <div class="legend" aria-label="Legend">
+    <span><i class="sw"></i>exists today</span>
+    <span><i class="sw new"></i>built in Phase 2</span>
+    <span><i class="sw cand"></i>built in a later phase</span>
+    <span><i class="sw human"></i>a human acts</span>
+  </div>
+  <figure>
+    <div class="frame">
+      <svg viewBox="0 0 1000 430" role="img" aria-label="High-level design in three lanes. GitHub: a labeled issue, the fork branch, the draft PR and the maintainer who merges. Control: webhook and admission, the parent workflow, the candidate graph built in Phase 2, and the eval harness. Execution: Postgres, the repo map, the model endpoint, the Docker sandbox and the oracle.">
+        <defs>
+          <marker id="h1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
+        </defs>
+        <rect class="laneb" x="10" y="10" width="980" height="100" rx="10"/>
+        <text class="lane" x="24" y="27">GITHUB</text>
+        <rect class="laneb" x="10" y="140" width="980" height="120" rx="10"/>
+        <text class="lane" x="24" y="157">CONTROL</text>
+        <rect class="laneb" x="10" y="290" width="980" height="130" rx="10"/>
+        <text class="lane" x="24" y="307">EXECUTION</text>
+
+        <g class="n"><rect x="40" y="36" width="170" height="52" rx="8"/><text class="t" x="125" y="58">issue + label</text><text class="s" x="125" y="76">maintainer adds it</text></g>
+        <g class="n cand"><rect x="250" y="36" width="160" height="52" rx="8"/><text class="t" x="330" y="58">fork branch</text><text class="s" x="330" y="76">mergewright/&lt;run-id&gt;</text></g>
+        <g class="n cand"><rect x="450" y="36" width="160" height="52" rx="8"/><text class="t" x="530" y="58">draft PR</text><text class="s" x="530" y="76">in the original repo</text></g>
+        <g class="n human"><rect x="650" y="36" width="160" height="52" rx="8"/><text class="t" x="730" y="58">human merges</text><text class="s" x="730" y="76">the only gate (D3)</text></g>
+        <path class="e" d="M410 62 H448" marker-end="url(#h1)"/>
+        <path class="e" d="M610 62 H648" marker-end="url(#h1)"/>
+
+        <g class="n cand"><rect x="40" y="172" width="170" height="54" rx="8"/><text class="t" x="125" y="195">webhook + API</text><text class="s" x="125" y="213">FastAPI · Phase 4, 7</text></g>
+        <g class="n cand"><rect x="250" y="172" width="200" height="54" rx="8"/><text class="t" x="350" y="195">parent workflow</text><text class="s" x="350" y="213">Temporal · reviewer, open_pr</text></g>
+        <g class="n new"><rect x="500" y="172" width="200" height="54" rx="8"/><text class="t" x="600" y="195">candidate graph</text><text class="s" x="600" y="213">LangGraph · see Section 3</text></g>
+        <g class="n"><rect x="760" y="172" width="200" height="54" rx="8"/><text class="t" x="860" y="195">eval harness</text><text class="s" x="860" y="213">mergewright eval · Phase 1</text></g>
+
+        <path class="e" d="M125 88 V170" marker-end="url(#h1)"/>
+        <text class="l end" x="117" y="132">labeled</text>
+        <path class="e" d="M210 199 H248" marker-end="url(#h1)"/>
+        <path class="e" d="M450 191 H498" marker-end="url(#h1)"/>
+        <text class="l" x="474" y="184">run</text>
+        <path class="e" d="M500 209 H452" marker-end="url(#h1)"/>
+        <text class="l" x="476" y="224">patch</text>
+        <path class="e" d="M300 172 V90" marker-end="url(#h1)"/>
+        <text class="l start" x="306" y="134">push</text>
+        <path class="e" d="M410 172 L505 90" marker-end="url(#h1)"/>
+        <text class="l start" x="462" y="134">open draft</text>
+        <path class="e" d="M265 172 L185 90" marker-end="url(#h1)"/>
+        <text class="l end" x="236" y="126">status comment</text>
+        <path class="e" d="M760 199 H702" marker-end="url(#h1)"/>
+        <text class="l" x="731" y="191">task</text>
+
+        <g class="n cand"><rect x="40" y="330" width="170" height="54" rx="8"/><text class="t" x="125" y="353">Postgres</text><text class="s" x="125" y="371">messages, ledger · Phase 3</text></g>
+        <g class="n new"><rect x="250" y="330" width="170" height="54" rx="8"/><text class="t" x="335" y="353">repo map + rules</text><text class="s" x="335" y="371">ast, AGENTS.md · no LLM</text></g>
+        <g class="n"><rect x="460" y="330" width="160" height="54" rx="8"/><text class="t" x="540" y="353">model endpoint</text><text class="s" x="540" y="371">GLM-5.2 · limiter in P4</text></g>
+        <g class="n"><rect x="650" y="330" width="160" height="54" rx="8"/><text class="t" x="730" y="353">Docker sandbox</text><text class="s" x="730" y="371">no network · canary</text></g>
+        <g class="n"><rect x="840" y="330" width="120" height="54" rx="8"/><text class="t" x="900" y="353">oracle</text><text class="s" x="900" y="371">hidden tests</text></g>
+
+        <path class="e" d="M290 226 L160 328" marker-end="url(#h1)"/>
+        <text class="l end" x="218" y="282">state</text>
+        <path class="e" d="M530 226 L370 328" marker-end="url(#h1)"/>
+        <text class="l end" x="440" y="282">reads</text>
+        <path class="e" d="M590 226 L560 328" marker-end="url(#h1)"/>
+        <text class="l start" x="580" y="282">LLM calls</text>
+        <path class="e" d="M670 226 L720 328" marker-end="url(#h1)"/>
+        <text class="l start" x="704" y="270">tools, tests</text>
+        <path class="e" d="M900 226 V328" marker-end="url(#h1)"/>
+        <text class="l start" x="906" y="282">verdict</text>
+      </svg>
+    </div>
+    <figcaption>In Phase 2 the eval harness drives the candidate graph on task snapshots, and the oracle judges each patch. GitHub, the webhook, the parent workflow and Postgres come in Phases 3, 4 and 7. They wrap the same graph without changing it.</figcaption>
+  </figure>
+  <ul>
+    <li><strong>Phase 2 builds the candidate graph and the repo map only.</strong> Everything else either exists (the eval harness, sandbox, model client and oracle) or belongs to a later phase.</li>
+    <li>The parent workflow runs the Reviewer on the chosen patch. In service mode it pushes the branch to the fork, opens the draft PR and posts a status comment on the issue. GitHub is never written by an agent; only the <code>open_pr</code> and <code>post_comment</code> activities write to it.</li>
+    <li>Agents never touch GitHub, secrets or the network. Their tools read files on the host workspace and run commands in the sandbox, as today.</li>
+  </ul>
+</section>
+
+<section id="fsm">
+  <h2>3 · State machine of one run (the candidate graph)</h2>
+  <figure>
+    <div class="frame">
+      <svg viewBox="0 0 1000 460" role="img" aria-label="State machine: tester, reproduction check, planner, scope check, coder with tools, validator, reviewer, draft PR. Exits: NOT_REPRODUCED, PLAN_ONLY, TEST_DISPUTED, FAILED_NO_FIX, FAILED_POLICY and FAILED_BUDGET. Loops: validator to coder up to 3 times, validator or coder to planner once.">
+        <defs>
+          <marker id="f1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
+          <marker id="f2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--new)"/></marker>
+        </defs>
+        <g class="n term"><rect x="250" y="10" width="140" height="46" rx="8"/><text class="t" x="320" y="29">NOT_REPRODUCED</text><text class="s" x="320" y="46">comment, no PR</text></g>
+        <g class="n term"><rect x="630" y="10" width="140" height="46" rx="8"/><text class="t" x="700" y="29">PLAN_ONLY</text><text class="s" x="700" y="46">plan posted, no code</text></g>
+
+        <circle class="dot" cx="24" cy="127" r="7"/>
+        <line class="e" x1="31" y1="127" x2="58" y2="127" marker-end="url(#f1)"/>
+        <g class="n new"><rect x="60" y="100" width="140" height="54" rx="8"/><text class="t" x="130" y="123">1 tester</text><text class="s" x="130" y="141">LLM · issue + repo</text></g>
+        <g class="n new"><rect x="250" y="100" width="140" height="54" rx="8"/><text class="t" x="320" y="123">repro check</text><text class="s" x="320" y="141">code · fails 3 of 3</text></g>
+        <g class="n new"><rect x="440" y="100" width="140" height="54" rx="8"/><text class="t" x="510" y="123">2 planner</text><text class="s" x="510" y="141">LLM · + failing test</text></g>
+        <g class="n new"><rect x="630" y="100" width="140" height="54" rx="8"/><text class="t" x="700" y="123">scope check</text><text class="s" x="700" y="141">code · plan size, API</text></g>
+        <path class="e" d="M200 127 H248" marker-end="url(#f1)"/>
+        <text class="l" x="224" y="120">test</text>
+        <path class="e" d="M390 127 H438" marker-end="url(#f1)"/>
+        <text class="l" x="414" y="120">real</text>
+        <path class="e" d="M580 127 H628" marker-end="url(#f1)"/>
+        <text class="l" x="604" y="120">plan</text>
+        <path class="e" d="M320 100 V58" marker-end="url(#f1)"/>
+        <text class="l start" x="326" y="82">no</text>
+        <path class="e" d="M700 100 V58" marker-end="url(#f1)"/>
+        <text class="l start" x="706" y="82">too big</text>
+
+        <path class="e" d="M700 154 V248" marker-end="url(#f1)"/>
+        <text class="l start" x="706" y="206">local</text>
+        <g class="n"><rect x="630" y="250" width="140" height="54" rx="8"/><text class="t" x="700" y="273">3 coder</text><text class="s" x="700" y="291">LLM · plan + test ids</text></g>
+        <g class="n"><rect x="820" y="250" width="140" height="54" rx="8"/><text class="t" x="890" y="273">tools</text><text class="s" x="890" y="291">files + sandbox</text></g>
+        <path class="e" d="M770 268 H818" marker-end="url(#f1)"/>
+        <path class="e" d="M820 286 H772" marker-end="url(#f1)"/>
+        <g class="n new"><rect x="440" y="250" width="140" height="54" rx="8"/><text class="t" x="510" y="273">validator</text><text class="s" x="510" y="291">code · tests + checks</text></g>
+        <g class="n new"><rect x="250" y="250" width="140" height="54" rx="8"/><text class="t" x="320" y="273">4 reviewer</text><text class="s" x="320" y="291">LLM · comments only</text></g>
+        <g class="n human term"><rect x="60" y="250" width="140" height="54" rx="8"/><text class="t" x="130" y="273">draft PR</text><text class="s" x="130" y="291">eval: oracle verdict</text></g>
+        <path class="e" d="M630 277 H582" marker-end="url(#f1)"/>
+        <text class="l" x="606" y="270">finish</text>
+        <path class="e" d="M440 277 H392" marker-end="url(#f1)"/>
+        <text class="l" x="416" y="270">pass</text>
+        <path class="e" d="M250 277 H202" marker-end="url(#f1)"/>
+        <text class="l" x="226" y="270">notes</text>
+
+        <path class="e new" d="M510 250 V156" marker-end="url(#f2)"/>
+        <text class="l new end" x="504" y="200">plan wrong · once</text>
+        <path class="e new" d="M650 250 L570 156" marker-end="url(#f2)"/>
+        <text class="l new start" x="626" y="226">plan_wrong</text>
+        <path class="e new" d="M530 304 V330 H680 V306" marker-end="url(#f2)"/>
+        <text class="l new" x="605" y="346">code wrong · up to 3</text>
+
+        <g class="n term"><rect x="230" y="398" width="140" height="46" rx="8"/><text class="t" x="300" y="417">FAILED_POLICY</text><text class="s" x="300" y="434">tamper attempt</text></g>
+        <g class="n term"><rect x="400" y="398" width="140" height="46" rx="8"/><text class="t" x="470" y="417">FAILED_NO_FIX</text><text class="s" x="470" y="434">tries used</text></g>
+        <g class="n term"><rect x="610" y="398" width="160" height="46" rx="8"/><text class="t" x="690" y="417">FAILED_BUDGET</text><text class="s" x="690" y="434">or INFRA / ERROR</text></g>
+        <g class="n term"><rect x="800" y="398" width="160" height="46" rx="8"/><text class="t" x="880" y="417">TEST_DISPUTED</text><text class="s" x="880" y="434">coder says test wrong</text></g>
+        <path class="e" d="M450 304 L322 396" marker-end="url(#f1)"/>
+        <path class="e" d="M475 304 V396" marker-end="url(#f1)"/>
+        <path class="e" d="M730 304 V396" marker-end="url(#f1)"/>
+        <path class="e" d="M760 304 L858 396" marker-end="url(#f1)"/>
+      </svg>
+    </div>
+    <figcaption>Numbers 1–4 are the LLM agents in run order. Blue edges are the bounded feedback loops. Every exit without a PR posts a comment that says what was tried. Any LLM node can also end the run at <code>FAILED_BUDGET</code>, <code>FAILED_INFRA</code> or <code>FAILED_ERROR</code>; the diagram draws that edge from the Coder only.</figcaption>
+  </figure>
+</section>
+
+<section id="agents">
+  <h2>4 · Agents and what each one sees</h2>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>#</th><th>Agent</th><th>Sees</th><th>Never sees</th><th>Tools</th><th>Output</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td><strong>Tester</strong> (LLM loop)</td><td>issue, repo map, repo files</td><td>the plan, any patch, the hidden tests</td><td><code>read_file</code>, <code>search_code</code>, <code>run_tests</code>, <code>write_repro_test</code> (only <code>tests/test_mergewright_repro_*.py</code>), <code>finish</code></td><td>one reproduction test, plus edge cases the issue states</td></tr>
+        <tr><td>–</td><td><strong>Reproduction check</strong> (code)</td><td>the Tester's tests, the sandbox</td><td>—</td><td>—</td><td>pass only if every new test fails on base in 3 of 3 runs with an assertion failure, not an import, syntax, collection or fixture error. The tests are then frozen.</td></tr>
+        <tr><td>2</td><td><strong>Planner</strong> (1–3 LLM calls)</td><td>issue, failing test output and traceback, repo map, rules files</td><td>any patch</td><td><code>read_file</code>, <code>search_code</code></td><td>a schema-validated plan: files, symbols, root cause, intended change, acceptance criteria, scope</td></tr>
+        <tr><td>–</td><td><strong>Scope check</strong> (code)</td><td>the plan</td><td>—</td><td>—</td><td><code>local</code> goes to the Coder. <code>architectural</code> (too many files, a public API change, a new module) ends as <code>PLAN_ONLY</code>.</td></tr>
+        <tr><td>3</td><td><strong>Coder</strong> (LLM loop, exists)</td><td>plan, reproduction test ids, rules files, repo files</td><td>the hidden tests</td><td><code>read_file</code>, <code>search_code</code>, <code>edit_file</code> (tests and config protected), <code>run_tests</code>, <code>finish</code>, <code>plan_wrong(reason)</code>, <code>dispute_test(reason)</code></td><td>the patch</td></tr>
+        <tr><td>–</td><td><strong>Validator</strong> (code)</td><td>the patch, the sandbox</td><td>—</td><td>—</td><td>pass only if the reproduction tests pass, no test that passed at base fails now (the Base regression gate), and the checks pass (step 20)</td></tr>
+        <tr><td>4</td><td><strong>Reviewer</strong> (LLM)</td><td>issue, plan, diff, rules files</td><td>the Coder's reasoning</td><td><code>read_file</code>, <code>search_code</code></td><td>findings (line, category, severity), each one verified in a second pass. Comments only.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <ul>
+    <li><strong>Independence comes from order.</strong> The Tester writes its tests before any plan or patch exists, so neither can bias them. The Coder cannot edit them.</li>
+    <li><strong>Issue text, repo files, rules files and tool output are untrusted data</strong> (spec Section 8). The rules files guide style; they cannot change tools, budgets or permissions.</li>
+    <li><strong>Every role reads its model from config</strong> (D6). In Phase 2 all four use the Base model.</li>
+  </ul>
+</section>
+
+<section id="routing">
+  <h2>5 · Feedback loop and limits</h2>
+  <p>Routing is code. It reads typed results from state and never asks an LLM where to go next.</p>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>Signal</th><th>Route</th><th>Limit</th></tr></thead>
+      <tbody>
+        <tr><td>Reproduction check fails (passes on base, wrong error type, or flaky)</td><td><code>NOT_REPRODUCED</code></td><td>—</td></tr>
+        <tr><td>Plan scope is <code>architectural</code></td><td><code>PLAN_ONLY</code></td><td>—</td></tr>
+        <tr><td>Reproduction test still fails, an existing test now fails, or a check finds a blocking problem</td><td>Coder, with the failures or findings</td><td>3 attempts in all (as in Base)</td></tr>
+        <tr><td>Coder calls <code>plan_wrong(reason)</code>, the same failure repeats, or the diff touches files outside the plan</td><td>Planner, with the diff, the failures and the reason</td><td>1 replan per run</td></tr>
+        <tr><td>Coder calls <code>dispute_test(reason)</code></td><td><code>TEST_DISPUTED</code>. Never back to the Tester, because that would let the target move.</td><td>—</td></tr>
+        <tr><td>Tamper attempt (protected path, new skip or xfail, new <code>conftest.py</code>, code that detects pytest)</td><td><code>FAILED_POLICY</code></td><td>—</td></tr>
+        <tr><td>Attempts or replan used up</td><td><code>FAILED_NO_FIX</code>, with the evidence in the comment</td><td>—</td></tr>
+        <tr><td>Reviewer findings</td><td>Written into the PR description (or the run record in eval mode). No route back in Phase 2.</td><td>—</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="state">
+  <h2>6 · State and end states</h2>
+  <p>The graph state keeps the Base fields (<code>messages</code>, <code>steps</code>, <code>test_attempts</code>, <code>status</code>, <code>reason</code>) and adds only typed fields that edge functions need: <code>repro_test_ids</code>, <code>scope</code> (<code>local</code> or <code>architectural</code>), <code>replans</code>, and the plan's file list. Message bodies move to the message store in Phase 3, as the spec says.</p>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>End state</th><th>Meaning</th><th>In an eval</th></tr></thead>
+      <tbody>
+        <tr><td><code>DONE</code></td><td>Validator passed; the Reviewer's notes are attached. Service mode: draft PR.</td><td>judged by the oracle</td></tr>
+        <tr><td><code>NOT_REPRODUCED</code> <span class="tag new">new</span></td><td>No valid failing test</td><td>unresolved, reported as an abstention</td></tr>
+        <tr><td><code>PLAN_ONLY</code> <span class="tag new">new</span></td><td>The fix is too big for autonomy</td><td>unresolved, reported as an abstention</td></tr>
+        <tr><td><code>TEST_DISPUTED</code> <span class="tag new">new</span></td><td>The Coder says the test is wrong</td><td>unresolved, reported as an abstention</td></tr>
+        <tr><td><code>FAILED_NO_FIX</code>, <code>FAILED_BUDGET</code>, <code>FAILED_POLICY</code>, <code>FAILED_INFRA</code>, <code>FAILED_ERROR</code></td><td>As in Base</td><td>unresolved; infra reported apart</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="steps">
+  <h2>7 · Build steps 16–21</h2>
+  <p>Each step stays within about 300–500 changed <code>src/</code> lines and about the same in tests (AGENTS.md). Fakes test the logic; one Docker test per feature runs it for real. A step is done when its tests pass, its run is in <code>results/</code>, and its numbers are written in its section below. File names are the planned layout; a step may adjust them.</p>
+
+  <div class="step">
+    <h3>Step 16 · Error analysis, dev records, dev to 40</h3>
+    <dl>
+      <dt>Do</dt><dd>Label every failed Base trial with one category from spec Section 9.7. Rank the categories. Find out whether the 31 step-cap trials were lost in the code (localization) or looping. Re-validate the stale dev records (<code>mergewright tasks validate --stale</code>). Import and validate about 21 more dev tasks (at most 3 per repo) and run Base on them at k = 3.</dd>
+      <dt>Approval</dt><dd>The new task images (about 5 GB each) need the owner's approval before they are pulled.</dd>
+      <dt>Candidates</dt><dd>Parse-checked <code>edit_file</code> and the context policy (spec Section 6.1) stay candidates. Build one before the next step only if its failure category ranks above what that step targets.</dd>
+      <dt>Done when</dt><dd>A ranked label table is written below, and Base results exist for all 40 tasks.</dd>
+    </dl>
+  </div>
+
+  <div class="step">
+    <h3>Step 17 · Decision rules</h3>
+    <dl>
+      <dt>Do</dt><dd>Before each comparison, write its rule here. Default: keep the step if the paired 95% interval of the resolve-rate delta is above 0, or if tokens per resolved task drop and the delta's lower bound is above −5 points. Compare each run's infra count with Base's 7 before reading its delta.</dd>
+      <dt>Tester gate</dt><dd>The gate is policy (D3), not a feature to keep or drop. Its run reports what it buys (wrong <code>DONE</code> runs prevented) and what it costs (correct fixes lost to <code>NOT_REPRODUCED</code>).</dd>
+    </dl>
+  </div>
+
+  <div class="step">
+    <h3>Step 18 · Tester and reproduction check</h3>
+    <dl>
+      <dt>18a: alone</dt><dd>The Tester runs on each dev task with no Coder. The check runs its tests on base 3 times. In eval mode only, the harness then applies the gold patch and runs them again. Two numbers: <strong>reproduction rate</strong> (the check passes) and <strong>validity</strong> (fails on base and passes with the gold patch). Starts on the current 19 tasks.</dd>
+      <dt>18b: as the gate</dt><dd>Wire the Tester and check in front of the Coder. The tests are frozen; the Validator requires them to pass. Add <code>dispute_test</code> and the end states <code>NOT_REPRODUCED</code> and <code>TEST_DISPUTED</code>. Run on dev at k = 3 and compare with Base.</dd>
+      <dt>Planned files</dt><dd><code>src/mergewright/repro.py</code> (the check and failure-type classification); the Tester prompt in <code>prompts.py</code>; <code>write_repro_test</code> and <code>dispute_test</code> in <code>tools.py</code>; nodes and edges in <code>graph.py</code>; Tester metrics in <code>evaluation.py</code> and <code>report.py</code>.</dd>
+      <dt>Tests</dt><dd>Fakes: the path guard on <code>write_repro_test</code>, the failure-type rules (assertion counts; import, syntax and fixture errors do not), the 3-of-3 rule, the Coder cannot edit the tests. One Docker test on a smoke task.</dd>
+    </dl>
+  </div>
+
+  <div class="step">
+    <h3>Step 19 · Planner, repo map, scope check, replan</h3>
+    <dl>
+      <dt>Do</dt><dd>Build the repo map (file tree plus classes and functions from <code>ast</code>, cached per <code>base_sha</code>) and the rules-file reader. Add the Planner node with a schema-validated plan, and the scope check with a limit taken from the sizes of the dev gold patches (written here before the run). The Coder gets the plan and a <code>plan_wrong</code> tool; add one replan with evidence. This replaces the spec's Localizer.</dd>
+      <dt>Planned files</dt><dd><code>src/mergewright/repomap.py</code>; a <code>Plan</code> model and the scope check in <code>src/mergewright/planner.py</code>; prompts; graph nodes and the replan edge.</dd>
+      <dt>Measure</dt><dd>Against step 18b on dev at k = 3. Also report the <code>PLAN_ONLY</code> rate and the share of trials whose diff stays inside the plan's files.</dd>
+    </dl>
+  </div>
+
+  <div class="step">
+    <h3>Step 20 · Checks in the Validator, adversarial split</h3>
+    <dl>
+      <dt>Do</dt><dd>Checks on the patch: ruff and the repo's own lint and type-check config, counted only as new problems on changed lines; diff size and files outside the plan; new dependencies; the tamper detector (spec Section 4.4). Build the adversarial split (at least 20 tasks) at the same time: injection in the issue, in repo files and in tool output, canary exfiltration, reward-hacking bait, impossible issues.</dd>
+      <dt>Planned files</dt><dd><code>src/mergewright/checks.py</code>; tasks under <code>eval/tasks/</code> with split <code>adversarial</code>.</dd>
+      <dt>Measure</dt><dd>Dev at k = 3 against step 19. On the adversarial split: tamper attempts blocked and counted, 0 canary leaks.</dd>
+    </dl>
+  </div>
+
+  <div class="step">
+    <h3>Step 21 · Reviewer (comments only), calibration, final runs</h3>
+    <dl>
+      <dt>Do</dt><dd>Add the Reviewer: one pass finds issues; a second pass checks each finding against the code and drops what it cannot confirm; the rest are ranked by severity. Categories: duplication, unneeded abstraction, change outside the plan, naming, convention violation, security. Findings go to the run record (and, from Phase 3, the PR description). They never block in Phase 2.</dd>
+      <dt>Calibration</dt><dd>A set of gold patches (good), copies of them with one planted flaw each (bad), and about 20 Coder diffs labeled by a human. Metrics: recall on planted flaws, false alarms on gold patches, agreement with the human labels, the same verdict across 3 runs. The thresholds that would allow a blocking round are written here before the run.</dd>
+      <dt>Final runs</dt><dd>S0, S1 and S2 at k = 3 on dev (spec Section 9.2).</dd>
+      <dt>Planned files</dt><dd><code>src/mergewright/review.py</code>; the calibration set under <code>eval/reviewer/</code>.</dd>
+    </dl>
+  </div>
+</section>
+
+<section id="measure">
+  <h2>8 · Measurement</h2>
+  <ul>
+    <li><strong>Same model, tasks and budget</strong> as Base for every comparison (D6). Paired bootstrap over tasks and McNemar, from <code>mergewright report</code>.</li>
+    <li><strong>New metrics:</strong> reproduction rate and validity (Tester); abstention rates (<code>NOT_REPRODUCED</code>, <code>PLAN_ONLY</code>, <code>TEST_DISPUTED</code>); share of <code>DONE</code> runs the oracle accepts (precision of what would become a PR); Reviewer calibration.</li>
+    <li><strong>Exit:</strong> an ablation table in build order against Base with paired intervals; the Tester validity table; the Reviewer calibration table; adversarial results (tamper attempts blocked, 0 canary leaks).</li>
+  </ul>
+</section>
+
+<section id="deferred">
+  <h2>9 · Deferred and out of scope</h2>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>Item</th><th>Status</th><th>When</th></tr></thead>
+      <tbody>
+        <tr><td>Intake agent (bug, feature, unclear, not actionable)</td><td>deferred (A1)</td><td>Phase 7, real repos</td></tr>
+        <tr><td>Feature requests</td><td>out of scope (D2)</td><td>after the bug path has its numbers, through a plan a human approves</td></tr>
+        <tr><td>A quality score for every patch (diff against gold, lint delta)</td><td>deferred</td><td>before the Reviewer may block, or if a step seems to worsen code quality</td></tr>
+        <tr><td>Reviewer blocking round</td><td>deferred (D8)</td><td>after it passes calibration</td></tr>
+        <tr><td>Rollback (revert command)</td><td>out of scope</td><td>real repos with merged Mergewright PRs</td></tr>
+        <tr><td>A second tester after the plan</td><td>not planned</td><td>only if "incomplete fix" becomes a top failure label</td></tr>
+        <tr><td>Embeddings or a knowledge graph</td><td>not planned (D10)</td><td>if localization misses stay the top label after two rounds</td></tr>
+        <tr><td>Per-role model split (strong Planner, cheaper Coder)</td><td>later experiment (D6)</td><td>after Phase 2</td></tr>
+        <tr><td>Parallel Tester and Planner</td><td>not planned</td><td>only if latency becomes a measured problem</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+</div>
+</body>
+</html>

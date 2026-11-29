@@ -177,4 +177,4 @@ The current build state is in [CLAUDE.md](CLAUDE.md) ("Current state").
 - Tests run in a Docker container with no network, a non-root user and resource limits, but containers share the host kernel; gVisor comes later (spec Phase 7). The file tools read and edit the workspace on the host.
 - `mergewright run` decides `DONE` with the repository's own tests, which the agent can read. `mergewright eval` grades with the hidden-test oracle.
 - The bundled replay file was written by hand to match the demo input. Record your own with `--record` from a live run.
-- One agent (the Coder) and a test loop. Temporal, the approval gate and GitHub integration come in later phases (`docs/agenda.md`).
+- One agent (the Coder) and a test loop. Temporal, the draft-PR flow and GitHub integration come in later phases (`docs/agenda.md`).
