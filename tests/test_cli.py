@@ -125,6 +125,18 @@ def test_tasks_list_check_fails_unless_every_listed_record_is_current(tmp_path: 
     assert main(common) == EXIT_DONE
 
 
+def test_eval_accepts_only_registered_systems(capsys):
+    with pytest.raises(SystemExit):
+        main(["eval", "--split", "dev", "--system", "no-such-system"])
+
+    assert "invalid choice: 'no-such-system'" in capsys.readouterr().err
+
+
+def test_each_system_has_its_own_replay_file():
+    assert cli.replay_file("base") == "replay.json"  # Base's file keeps its old name
+    assert cli.replay_file("b_t") == "replay.b_t.json"
+
+
 def test_eval_checks_its_inputs_before_any_run(tmp_path: Path, capsys):
     make_task(tmp_path / "tasks", "org__r-1")  # no replay.json
     base = ["eval", "--split", "dev", "--llm", "replay", "--tasks-dir", str(tmp_path / "tasks"),

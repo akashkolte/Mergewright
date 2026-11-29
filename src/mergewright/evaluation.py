@@ -32,6 +32,7 @@ from typing import Any
 
 from mergewright import prompts
 from mergewright.config import Limits, Price
+from mergewright.graph import GraphBuilder, build_graph
 from mergewright.llm import LLMClient
 from mergewright.oracle import OracleResult, evaluate, fingerprint, validation_state
 from mergewright.runlog import RunLog
@@ -41,7 +42,21 @@ from mergewright.sandbox.docker import Docker
 from mergewright.sandbox.process import docker_cli
 from mergewright.tasks import Task, utc_stamp
 
-SYSTEMS = ("base",)  # base: the Milestone 2 agent, default config, frozen (spec 9.2)
+
+@dataclass(frozen=True)
+class System:
+    """A system that an eval measures (spec Section 9.2): the graph that its runs use.
+
+    Each Phase 2 build stage is a new system with its own id, so Base keeps its graph and its
+    results stay comparable.
+    """
+
+    build: GraphBuilder
+
+
+SYSTEMS: dict[str, System] = {
+    "base": System(build=build_graph),  # the Milestone 2 agent, default config, frozen
+}
 RUNTIME = "R0"  # in-process LangGraph; the durable runtimes come in Phase 3
 _PACKAGES = ("mergewright", "langgraph", "openai", "pydantic")
 
@@ -149,7 +164,7 @@ def run_trial(
     try:
         result = run(
             task.environment(), task.issue_text(), llm, work_dir / "runs", spec.limits, run_id,
-            echo=None,
+            echo=None, build=SYSTEMS[spec.system].build,
         )  # fmt: skip
     except Exception as exc:  # one trial never stops the eval
         error, infra_error = _describe(exc)
