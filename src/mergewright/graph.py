@@ -168,8 +168,18 @@ def tools_step(state: AgentState, deps: AgentDeps) -> dict[str, Any]:
     return {"messages": [*state["messages"], *results]}
 
 
-def validator_step(state: AgentState, deps: AgentDeps) -> dict[str, Any]:
-    """Run the test suite and decide: done, give up, or send the failures to the coder."""
+# Extra tests a system requires to pass, beyond the suite: (ids still failing, their output).
+MustPass = Callable[[], tuple[list[str], str]]
+
+
+def validator_step(
+    state: AgentState, deps: AgentDeps, must_pass: MustPass | None = None
+) -> dict[str, Any]:
+    """Run the test suite and decide: done, give up, or send the failures to the coder.
+
+    must_pass adds tests that must pass too. Base has none; b_t requires the Tester's
+    reproduction tests (Phase 2, LLD L13).
+    """
     attempt = state["test_attempts"] + 1
     begin = deps.clock()
     report = run_tests(deps.sandbox, deps.test_command, timeout_s=deps.limits.tool_timeout_s)
@@ -179,6 +189,11 @@ def validator_step(state: AgentState, deps: AgentDeps) -> dict[str, Any]:
         gate(report, deps.known_failing),
         deps.limits.tool_timeout_s,
     )
+    log_tail = report.log_tail
+    if must_pass:
+        still_failing, output = must_pass()
+        problems = [*problems, *(test for test in still_failing if test not in problems)]
+        log_tail = output if still_failing else log_tail  # show the Coder why those fail
     deps.log.event(
         "tool_call",
         agent="validator",
@@ -199,7 +214,7 @@ def validator_step(state: AgentState, deps: AgentDeps) -> dict[str, Any]:
         }
     feedback = {
         "role": "user",
-        "content": test_failure_message(problems, report.log_tail),
+        "content": test_failure_message(problems, log_tail),
     }
     return {"test_attempts": attempt, "messages": [*state["messages"], feedback]}
 

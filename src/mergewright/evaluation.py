@@ -36,7 +36,7 @@ from mergewright.config import Limits, Price
 from mergewright.graph import GraphBuilder, StartState, build_graph, start_base
 from mergewright.llm import LLMClient
 from mergewright.oracle import OracleResult, evaluate, fingerprint, validation_state
-from mergewright.pipeline import build_tester_only_graph, initial_tester_state
+from mergewright.pipeline import build_bt_graph, build_tester_only_graph, initial_tester_state
 from mergewright.repro import repro_section
 from mergewright.runlog import RunLog
 from mergewright.runner import RunResult, run_agent
@@ -67,6 +67,8 @@ SYSTEMS: dict[str, System] = {
     "base": System(build=build_graph),  # the Milestone 2 agent, default config, frozen
     # Step 18a: the Tester and the reproduction check alone, measured against the gold patch.
     "tester-only": System(build=build_tester_only_graph, start=initial_tester_state, fixes=False),
+    # Step 18b: Base with the Tester as the gate. The Coder must make the Tester's test pass.
+    "b_t": System(build=build_bt_graph, start=initial_tester_state),
 }
 RUNTIME = "R0"  # in-process LangGraph; the durable runtimes come in Phase 3
 _PACKAGES = ("mergewright", "langgraph", "openai", "pydantic")
@@ -409,9 +411,17 @@ def run_eval(
     manifest["finished_at"] = invocation["finished_at"] = utc_stamp(now())
     _write_json(out / "manifest.json", manifest)
     if echo:
-        resolved = sum(record["resolved"] for record in records)
-        echo(f"resolved {resolved} of {len(records)} trials; results in {out}")
+        echo(f"{_outcome_line(spec, records)}; results in {out}")
     return out
+
+
+def _outcome_line(spec: EvalSpec, records: list[dict[str, Any]]) -> str:
+    """The eval's last line: resolved trials, or valid tests for a system that writes no fix."""
+    if SYSTEMS[spec.system].fixes:
+        resolved = sum(bool(r["resolved"]) for r in records)
+        return f"resolved {resolved} of {len(records)} trials"
+    valid = sum(bool(r.get("repro_valid")) for r in records)
+    return f"valid test in {valid} of {len(records)} trials"
 
 
 # Manifest fields that must match for a resumed eval: every trial comes from the same system.

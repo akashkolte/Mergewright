@@ -82,3 +82,23 @@ def test_tester_only_writes_a_valid_test_on_a_smoke_task(tmp_path: Path):
     assert record["repro_valid"] and record["repro_valid_first_try"]
     assert record["repro_file_valid"] and record["repro_main_valid"]  # passes with gold.patch
     assert len(record["repro_tests"]) == 2
+
+
+def test_bt_fixes_a_smoke_task_with_the_testers_test_as_the_target(tmp_path: Path):
+    """b_t for real: the Tester's test, then the Coder's fix, the Validator and the oracle."""
+    task = next(task for task in SMOKE if task.id == "local__calc-median")
+    tasks_dir = tmp_path / "tasks"
+    shutil.copytree(task.path, tasks_dir / task.id)
+    assert validate_task(Task.load(tasks_dir / task.id), tmp_path / "oracle", runs=1)["valid"]
+
+    code = main(["eval", "--split", "smoke", "--system", "b_t", "--k", "1",
+                 "--llm", "replay", "--tasks", task.id, "--tasks-dir", str(tasks_dir),
+                 "--out", str(tmp_path / "results"), "--work-dir", str(tmp_path / "work"),
+                 "--eval-id", "bt"])  # fmt: skip
+
+    assert code == EXIT_DONE
+    record = json.loads((tmp_path / "results/bt/runs" / task.id / "b_t/1.json").read_text())
+    assert record["resolved"], record  # DONE, and the hidden tests pass
+    assert record["repro_valid"] and record["repro_file_valid"]
+    patch = (tmp_path / "results/bt/runs" / task.id / "b_t/1.patch").read_text()
+    assert "test_mergewright_repro.py" in patch and "calc.py" in patch  # the PR keeps the test
