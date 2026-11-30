@@ -11,7 +11,7 @@ from __future__ import annotations
 import json
 import random
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -76,6 +76,15 @@ class EvalResult:
         """The server-reported model if there is one, else the requested one."""
         model = self.manifest["model"]
         return ", ".join(model["served"]) or model["requested"]
+
+    @property
+    def fixes(self) -> bool:
+        """False for a system that writes no fix (tester-only): it has no resolve rate."""
+        return self.manifest.get("fixes", True)  # evals made before Phase 2 all fix
+
+    @property
+    def has_tester(self) -> bool:
+        return any("repro_valid" in record for record in self.records())
 
     def outcomes(self, task: str) -> list[bool]:
         return [bool(record["resolved"]) for record in self.trials[task]]
@@ -162,11 +171,18 @@ def render(evals: Sequence[EvalResult], seed: int = 0, resamples: int = RESAMPLE
     warnings = _warnings(evals)
     if warnings:
         lines += ["**Warnings**", "", *(f"- {w}" for w in warnings), ""]
-    lines += ["## Results", "", *_results(evals, seed, resamples), ""]
-    lines += [f"- {note}" for note in NOTES] + [""]
-    lines += ["## Failure categories", "", *_categories(evals), ""]
-    if len(evals) > 1:
-        lines += ["## Comparisons", "", *_comparisons(evals, seed, resamples), ""]
+    fixing = [ev for ev in evals if ev.fixes]
+    if fixing:
+        lines += ["## Results", "", *_results(fixing, seed, resamples), ""]
+        lines += [f"- {note}" for note in NOTES] + [""]
+        lines += ["## Failure categories", "", *_categories(fixing), ""]
+    if len(fixing) > 1:
+        lines += ["## Comparisons", "", *_comparisons(fixing, seed, resamples), ""]
+    testing = [ev for ev in evals if ev.has_tester]
+    if testing:
+        lines += ["## Tester", "", *_tester(testing, seed, resamples), ""]
+        lines += [f"- {note}" for note in TESTER_NOTES] + [""]
+        lines += ["## Reproduction check reasons", "", *_repro_reasons(testing), ""]
     lines += ["## Provenance", "", *_provenance(evals)]
     return "\n".join(lines) + "\n"
 
@@ -193,6 +209,55 @@ def _categories(evals: Sequence[EvalResult]) -> list[str]:
     counts = [Counter(r["failure_category"] for r in ev.records()) for ev in evals]
     extra = sorted({c for found in counts for c in found} - set(CATEGORIES))
     columns = [*CATEGORIES, *extra]
+    pairs = zip(evals, counts, strict=True)
+    rows = [[ev.label, *(str(found[c]) for c in columns)] for ev, found in pairs]
+    return _table(["system (eval)", *columns], rows)
+
+
+# The Tester's four rates (step 18a): a column name, and the test a trial must pass to count.
+# A field that is missing (a trial that ended in an error) counts as not passed.
+TESTER_RATES = (
+    # The test showed the bug on the Tester's first try, without the retry.
+    ("reproduced, 1st try", lambda r: r.get("repro_valid_first_try")),
+    # The test showed the bug, on the first try or after the one retry.
+    ("reproduced", lambda r: r.get("repro_valid")),
+    # It showed the bug, and every test in the file passes with the gold patch.
+    ("file valid", lambda r: r.get("repro_valid") and r.get("repro_file_valid")),
+    # It showed the bug, and the main (first) test passes with the gold patch.
+    ("main test valid", lambda r: r.get("repro_valid") and r.get("repro_main_valid")),
+)
+TESTER_NOTES = (
+    "Reproduced: the Tester's test failed on the unfixed code, 3 of 3 runs, because of the bug "
+    "(the reproduction check). 1st try: without the one retry.",
+    "Valid: reproduced, and it passes once the gold patch (the developers' fix) is applied. "
+    "File: every test in the file passes; main test: the first one does.",
+    "Each rate is the mean over tasks of a task's share of trials; the interval is a bootstrap "
+    "over tasks, as for the resolve rate. A trial with an error counts as not reproduced.",
+)
+
+
+def _tester(evals: Sequence[EvalResult], seed: int, resamples: int) -> list[str]:
+    header = ["system (eval)", "tasks", "k", *(f"{name} [95 % CI]" for name, _ in TESTER_RATES)]
+    rows = []
+    for ev in evals:
+        rates = [_rate(ev, passes, seed, resamples) for _, passes in TESTER_RATES]
+        rows.append([ev.label, str(len(ev.trials)), str(ev.manifest["k"]), *rates])
+    return _table(header, rows)
+
+
+def _rate(ev: EvalResult, passes: Callable[[dict], Any], seed: int, resamples: int) -> str:
+    """One rate as "40.0% [20.0, 60.0]": scored per task, like the resolve rate."""
+    scores = []
+    for trials in ev.trials.values():
+        scores.append(task_score([bool(passes(record)) for record in trials]))
+    interval = bootstrap_ci(scores, random.Random(seed), resamples)
+    return f"{_pct(mean(scores))} {_interval(interval)}"
+
+
+def _repro_reasons(evals: Sequence[EvalResult]) -> list[str]:
+    """How the last check of each trial ended: ok, or why the test was not good enough."""
+    counts = [Counter(r.get("repro_reason") or "none" for r in ev.records()) for ev in evals]
+    columns = sorted({reason for found in counts for reason in found})
     pairs = zip(evals, counts, strict=True)
     rows = [[ev.label, *(str(found[c]) for c in columns)] for ev, found in pairs]
     return _table(["system (eval)", *columns], rows)

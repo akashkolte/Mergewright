@@ -451,6 +451,7 @@ def _manifest(
         "eval_id": eval_id,
         "split": spec.split,
         "system": spec.system,
+        "fixes": SYSTEMS[spec.system].fixes,  # False: no fix to judge (tester-only)
         "runtime": RUNTIME,
         "k": spec.k,
         "n": 1,
