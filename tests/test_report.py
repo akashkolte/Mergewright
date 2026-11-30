@@ -14,6 +14,7 @@ OUTCOMES = {
     "overclaim": ("DONE", False, None),
     "no_fix": ("FAILED_NO_FIX", False, None),
     "not_reproduced": ("NOT_REPRODUCED", False, None),
+    "reproduced": ("DONE", False, None),  # tester-only: a valid test, no fix
     "infra": ("ERROR", False, "SandboxError: daemon gone"),
 }
 
@@ -29,6 +30,9 @@ def write_eval(
     fingerprints: dict[str, str] | None = None,
     expected_k: int | None = None,
     finished: bool = True,
+    system: str = "base",
+    fixes: bool | None = None,  # None: leave it out of the manifest, as before Phase 2
+    extra: dict[str, list[dict]] | None = None,  # task -> more fields for each trial, by k
 ) -> Path:
     """An eval folder as evaluation.run_eval writes it; trials: task -> categories by k."""
     out = root / eval_id
@@ -42,17 +46,21 @@ def write_eval(
                 "overclaim": category == "overclaim", "infra_error": infra_error,
                 "failure_category": category, "tokens_in": 1000, "tokens_out": 100,
                 "cost_usd": cost, "wall_s": next(wall), "steps": 4,
+                **((extra or {}).get(task, [{}] * len(categories))[i - 1]),
             }  # fmt: skip
-            trial = out / "runs" / task / "base" / f"{i}.json"
+            record["system"] = system
+            trial = out / "runs" / task / system / f"{i}.json"
             trial.parent.mkdir(parents=True, exist_ok=True)
             trial.write_text(json.dumps(record))
     manifest = {
-        "eval_id": eval_id, "split": split, "system": "base", "k": k,
+        "eval_id": eval_id, "split": split, "system": system, "k": k,
         "model": {"requested": model, "served": []}, "git": {"sha": "a" * 40, "dirty": False},
         "prompt_hash": "sha256:" + "b" * 64, "started_at": "2026-11-23T09:00:00Z",
         "finished_at": "2026-11-23T10:00:00Z" if finished else None,
         "tasks": {t: {"fingerprint": (fingerprints or {}).get(t, "sha256:f")} for t in trials},
     }  # fmt: skip
+    if fixes is not None:
+        manifest["fixes"] = fixes
     (out / "manifest.json").write_text(json.dumps(manifest))
     return out
 
@@ -177,3 +185,41 @@ def test_the_cli_writes_the_report_or_fails_clearly(tmp_path: Path, capsys):
     assert "not a readable eval result folder" in capsys.readouterr().err
     assert main(["report", str(path)]) == EXIT_DONE
     assert capsys.readouterr().out.startswith("# Eval report\n")
+
+
+def repro_record(valid: bool, first: bool = True, file: bool = True, main: bool = True) -> dict:
+    """The Tester's fields of one trial record (evaluation.repro_fields)."""
+    return {
+        "repro_valid": valid, "repro_valid_first_try": valid and first,
+        "repro_file_valid": file if valid else None, "repro_main_valid": main if valid else None,
+        "repro_reason": "ok" if valid else "passes_on_base",
+    }  # fmt: skip
+
+
+def test_a_tester_only_eval_shows_the_tester_table_and_no_resolve_rate(tmp_path: Path):
+    trials = {"t1": ["reproduced", "reproduced"], "t2": ["not_reproduced", "reproduced"]}
+    extra = {
+        "t1": [
+            repro_record(True),
+            repro_record(True, file=False),
+        ],  # 2nd: an edge test fails with gold
+        "t2": [repro_record(False), repro_record(True, first=False)],  # 2nd: valid after the retry
+    }
+    path = write_eval(tmp_path, "e1", trials, system="tester-only", fixes=False, extra=extra)
+
+    text = report(path)
+
+    assert "## Results" not in text and "## Failure categories" not in text
+    cells = row(text, "tester-only (e1)", "## Tester")
+    assert cells[1:3] == ["2", "2"]  # tasks, k
+    # Per task, then the mean over tasks: 1st try (1 + 0) / 2, reproduced (1 + 0.5) / 2,
+    # file valid (0.5 + 0.5) / 2, main test valid (1 + 0.5) / 2.
+    rates = [cell.split(" ")[0] for cell in cells[3:]]
+    assert rates == ["50.0%", "75.0%", "50.0%", "75.0%"]
+    assert row(text, "tester-only (e1)", "## Reproduction check reasons")[1:] == ["3", "1"]
+
+
+def test_a_base_eval_has_no_tester_table(tmp_path: Path):
+    text = report(write_eval(tmp_path, "e1", {"t1": ["resolved"]}))
+
+    assert "## Tester" not in text
