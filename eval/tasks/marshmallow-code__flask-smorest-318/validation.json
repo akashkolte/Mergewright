@@ -4,9 +4,9 @@
   "problems": [],
   "flaky": [],
   "image": "swerebench/sweb.eval.x86_64.marshmallow-code_1776_flask-smorest-318@sha256:3a7a6447707b887bc49926ea587a0d93025661d490ab3b65a8f9f221ec6160b1",
-  "fingerprint": "sha256:b13bd394ff711db959511ac53b3c4ef6781834b9567cd0f44115b05ff1308118",
-  "validated_at": "2026-11-25T00:10:44Z",
-  "seconds": 58.74,
+  "fingerprint": "sha256:9b2d9dfa9c1b15a24496f71aa214b0cc3b56e8440f50f1093f572c5fc76e1429",
+  "validated_at": "2026-11-30T03:06:42Z",
+  "seconds": 56.31,
   "runs": [
     {
       "run": 1,
@@ -83,7 +83,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 10.6
+        "seconds": 10.06
       },
       "gold": {
         "resolved": true,
@@ -155,7 +155,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 9.72
+        "seconds": 8.89
       }
     },
     {
@@ -233,7 +233,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 9.24
+        "seconds": 9.32
       },
       "gold": {
         "resolved": true,
@@ -305,7 +305,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 9.9
+        "seconds": 9.14
       }
     },
     {
@@ -383,7 +383,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 9.28
+        "seconds": 9.11
       },
       "gold": {
         "resolved": true,
@@ -455,7 +455,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 10.0
+        "seconds": 9.79
       }
     }
   ]
