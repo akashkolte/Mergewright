@@ -11,7 +11,14 @@ from types import SimpleNamespace
 import pytest
 
 from mergewright.config import Limits, Price
-from mergewright.evaluation import EvalRefused, EvalSpec, failure_category, git_state, run_eval
+from mergewright.evaluation import (
+    EvalRefused,
+    EvalSpec,
+    failure_category,
+    git_state,
+    run_eval,
+    run_usage,
+)
 from mergewright.graph import build_graph
 from mergewright.llm import ScriptedLLM
 from mergewright.oracle import OracleResult, fingerprint
@@ -190,6 +197,18 @@ def test_a_base_trial_has_no_tester_fields(tasks, tmp_path):
     out = evaluate_with(tmp_path, tasks, [("FAILED_NO_FIX", "")] * 4, [])
 
     assert "repro_valid" not in trial(out, "org__repo-1", 1)
+
+
+def test_tool_calls_count_every_agent_but_not_the_validator(tmp_path: Path):
+    """The Tester's calls count too. The Validator's test runs are in test_attempts instead."""
+    log = RunLog(tmp_path / "run.jsonl", echo=None)
+    for agent in ["tester", "tester", "coder", "validator"]:
+        log.event("tool_call", agent=agent, tool="read_file")
+
+    usage = run_usage(tmp_path / "run.jsonl")
+
+    assert usage["tool_calls"] == 3
+    assert usage["tool_calls_by_agent"] == {"coder": 1, "tester": 2}
 
 
 def test_a_trial_that_raises_is_recorded_and_the_eval_goes_on(tasks, tmp_path: Path):
