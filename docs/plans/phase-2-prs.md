@@ -425,8 +425,7 @@ order contradicts this list, this list wins.
   must stay untouched.
 - **Change:**
   - In `evaluation.py`, replace the `SYSTEMS` tuple with a registry: system id → a small frozen
-    dataclass naming the graph builder, the prompt set and the role step caps (L7; empty for
-    `base`).
+    dataclass naming the graph builder (role settings live in `config.Limits`, L7).
     - Register only `base` in this PR.
     - `run_trial` passes the builder to `run_agent`.
     - `runner.run_agent` gets a `build` parameter, default `graph.build_graph`.
