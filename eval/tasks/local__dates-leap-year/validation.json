@@ -4,12 +4,54 @@
   "problems": [],
   "flaky": [],
   "image": "mergewright-python:1",
-  "fingerprint": "sha256:49de9aef6b6ee474e72eb2f52ec213b6132c7d582e956dad0f380153454abe76",
-  "validated_at": "2026-11-29T22:45:32Z",
-  "seconds": 6.92,
+  "fingerprint": "sha256:d42d98e3e9b5cc59500aa855057b3a2880dd17058b5c747c2f21191f6a221d54",
+  "validated_at": "2026-11-30T02:00:46Z",
+  "seconds": 6.77,
   "runs": [
     {
       "run": 1,
+      "empty": {
+        "resolved": false,
+        "tests": {
+          "tests/test_dates.py::test_century_divisible_by_400_is_leap": "FAILED",
+          "tests/test_dates.py::test_february_2000_has_29_days": "FAILED",
+          "tests/test_dates.py::test_year_divisible_by_4_is_leap": "PASSED",
+          "tests/test_dates.py::test_other_years_are_not_leap": "PASSED",
+          "tests/test_dates.py::test_century_is_not_leap": "PASSED",
+          "tests/test_dates.py::test_february_has_29_days_in_a_leap_year": "PASSED",
+          "tests/test_dates.py::test_days_in_month_rejects_a_bad_month": "PASSED"
+        },
+        "f2p_failing": [
+          "tests/test_dates.py::test_century_divisible_by_400_is_leap",
+          "tests/test_dates.py::test_february_2000_has_29_days"
+        ],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.06
+      },
+      "gold": {
+        "resolved": true,
+        "tests": {
+          "tests/test_dates.py::test_century_divisible_by_400_is_leap": "PASSED",
+          "tests/test_dates.py::test_february_2000_has_29_days": "PASSED",
+          "tests/test_dates.py::test_year_divisible_by_4_is_leap": "PASSED",
+          "tests/test_dates.py::test_other_years_are_not_leap": "PASSED",
+          "tests/test_dates.py::test_century_is_not_leap": "PASSED",
+          "tests/test_dates.py::test_february_has_29_days_in_a_leap_year": "PASSED",
+          "tests/test_dates.py::test_days_in_month_rejects_a_bad_month": "PASSED"
+        },
+        "f2p_failing": [],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.22
+      }
+    },
+    {
+      "run": 2,
       "empty": {
         "resolved": false,
         "tests": {
@@ -47,49 +89,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 1.16
-      }
-    },
-    {
-      "run": 2,
-      "empty": {
-        "resolved": false,
-        "tests": {
-          "tests/test_dates.py::test_century_divisible_by_400_is_leap": "FAILED",
-          "tests/test_dates.py::test_february_2000_has_29_days": "FAILED",
-          "tests/test_dates.py::test_year_divisible_by_4_is_leap": "PASSED",
-          "tests/test_dates.py::test_other_years_are_not_leap": "PASSED",
-          "tests/test_dates.py::test_century_is_not_leap": "PASSED",
-          "tests/test_dates.py::test_february_has_29_days_in_a_leap_year": "PASSED",
-          "tests/test_dates.py::test_days_in_month_rejects_a_bad_month": "PASSED"
-        },
-        "f2p_failing": [
-          "tests/test_dates.py::test_century_divisible_by_400_is_leap",
-          "tests/test_dates.py::test_february_2000_has_29_days"
-        ],
-        "p2p_failing": [],
-        "patch_applies": true,
-        "timed_out": false,
-        "infra_error": "",
-        "seconds": 1.11
-      },
-      "gold": {
-        "resolved": true,
-        "tests": {
-          "tests/test_dates.py::test_century_divisible_by_400_is_leap": "PASSED",
-          "tests/test_dates.py::test_february_2000_has_29_days": "PASSED",
-          "tests/test_dates.py::test_year_divisible_by_4_is_leap": "PASSED",
-          "tests/test_dates.py::test_other_years_are_not_leap": "PASSED",
-          "tests/test_dates.py::test_century_is_not_leap": "PASSED",
-          "tests/test_dates.py::test_february_has_29_days_in_a_leap_year": "PASSED",
-          "tests/test_dates.py::test_days_in_month_rejects_a_bad_month": "PASSED"
-        },
-        "f2p_failing": [],
-        "p2p_failing": [],
-        "patch_applies": true,
-        "timed_out": false,
-        "infra_error": "",
-        "seconds": 1.17
+        "seconds": 1.1
       }
     },
     {
@@ -113,7 +113,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 1.18
+        "seconds": 1.15
       },
       "gold": {
         "resolved": true,
@@ -131,7 +131,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 1.2
+        "seconds": 1.14
       }
     }
   ]
