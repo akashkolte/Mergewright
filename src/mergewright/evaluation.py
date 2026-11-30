@@ -22,6 +22,7 @@ import shlex
 import shutil
 import subprocess
 import time
+from collections import Counter
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass
@@ -157,14 +158,22 @@ def failure_category(
     return _STATUS_CATEGORIES.get(status, "error")
 
 
-def run_usage(log_file: Path) -> dict[str, int]:
-    """Tokens and Coder tool calls from a run log (the Validator's runs are in test_attempts)."""
+def run_usage(log_file: Path) -> dict[str, Any]:
+    """Tokens and the agents' tool calls from a run log.
+
+    Every agent's calls count (the Tester's and the Coder's), not only the Coder's.
+    The Validator is code, not an agent: its test runs are in test_attempts.
+    """
     events = RunLog(log_file, echo=None).events() if log_file.is_file() else []
     calls = [e for e in events if e["event"] == "llm_call"]
+    by_agent = Counter(
+        e["agent"] for e in events if e["event"] == "tool_call" and e["agent"] != "validator"
+    )
     return {
         "tokens_in": sum(e.get("prompt_tokens", 0) for e in calls),
         "tokens_out": sum(e.get("completion_tokens", 0) for e in calls),
-        "tool_calls": sum(1 for e in events if e["event"] == "tool_call" and e["agent"] == "coder"),
+        "tool_calls": sum(by_agent.values()),
+        "tool_calls_by_agent": dict(sorted(by_agent.items())),  # for example {"tester": 9}
     }
 
 

@@ -82,6 +82,7 @@ def test_tester_only_writes_a_valid_test_on_a_smoke_task(tmp_path: Path):
     assert record["repro_valid"] and record["repro_valid_first_try"]
     assert record["repro_file_valid"] and record["repro_main_valid"]  # passes with gold.patch
     assert len(record["repro_tests"]) == 2
+    assert record["tool_calls_by_agent"]["tester"] > 0  # the Tester's own calls are counted
 
 
 def test_bt_fixes_a_smoke_task_with_the_testers_test_as_the_target(tmp_path: Path):
