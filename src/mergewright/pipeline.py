@@ -98,7 +98,7 @@ def repro_check_step(state: TesterState, deps: AgentDeps) -> dict[str, Any]:
         outcomes=result.outcomes_per_run,
     )
     if result.valid:
-        test_ids = sorted(result.outcomes_per_run[0])
+        test_ids = list(result.outcomes_per_run[0])  # pytest's order: the main test comes first
         return {"repro_reasons": reasons, "repro_path": path, "repro_test_ids": test_ids}
     if len(reasons) >= deps.limits.repro_tries:
         reason = f"no valid reproduction test after {len(reasons)} tries: {result.reason}"

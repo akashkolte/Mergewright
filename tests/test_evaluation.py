@@ -41,7 +41,7 @@ class FakeRun:
         self.builds: list = []  # the graph builder each run was given
 
     def __call__(
-        self, env, issue, llm, runs_dir, limits, run_id, echo=None, build=None
+        self, env, issue, llm, runs_dir, limits, run_id, echo=None, build=None, start=None
     ) -> RunResult:
         self.calls.append(run_id)
         self.builds.append(build)
@@ -57,8 +57,8 @@ class FakeRun:
         outcome = self.outcomes[key] if isinstance(self.outcomes, dict) else self.outcomes.pop(0)
         if isinstance(outcome, Exception):
             raise outcome
-        status, diff = outcome
-        return RunResult(run_id, status, "why", 2, 1, runs_dir / run_id, diff)
+        status, diff, *details = outcome  # details: a system's own results (the Tester's)
+        return RunResult(run_id, status, "why", 2, 1, runs_dir / run_id, diff, *details)
 
 
 def verdict(resolved: bool, infra_error: str = "") -> OracleResult:
@@ -82,8 +82,8 @@ def evaluate_with(tmp_path: Path, tasks: list[Task], outcomes, verdicts: list, *
     )
 
 
-def trial(out: Path, task: str, k: int) -> dict:
-    return json.loads((out / "runs" / task / "base" / f"{k}.json").read_text())
+def trial(out: Path, task: str, k: int, system: str = "base") -> dict:
+    return json.loads((out / "runs" / task / system / f"{k}.json").read_text())
 
 
 @pytest.fixture
@@ -123,6 +123,56 @@ def test_each_trial_runs_the_graph_of_its_system(tasks, tmp_path: Path):
     evaluate_with(tmp_path, tasks, [], [], run=run)
 
     assert run.builds == [build_graph] * 4  # base: the frozen Milestone 2 graph
+
+
+REPRO = "tests/test_mergewright_repro.py"
+REPRO_PATCH = f"diff --git a/{REPRO} b/{REPRO}\nnew file mode 100644\n"
+MAIN, EDGE = f"{REPRO}::test_main", f"{REPRO}::test_edge"
+
+
+def details_of_tester(reasons: list[str]) -> dict:
+    valid = reasons[-1:] == ["ok"]
+    return {"repro_reasons": reasons, "repro_test_ids": [MAIN, EDGE] if valid else []}
+
+
+def test_a_tester_only_trial_is_checked_with_the_gold_patch_not_the_oracle(tasks, tmp_path):
+    outcomes = [
+        ("DONE", REPRO_PATCH, details_of_tester(["ok"])),  # both tests pass with gold
+        ("DONE", REPRO_PATCH, details_of_tester(["passes_on_base", "ok"])),  # only the main one
+        ("NOT_REPRODUCED", "", details_of_tester(["flaky", "flaky"])),
+        ("FAILED_BUDGET", "", details_of_tester([])),  # the Tester never submitted
+    ]
+    gold = iter([{MAIN: "PASSED", EDGE: "PASSED"}, {MAIN: "PASSED", EDGE: "FAILED"}])
+    checked = []
+
+    def gold_check(task, path, patch, work_dir):
+        checked.append((path, patch))
+        return next(gold)
+
+    def judge(*args):
+        raise AssertionError("tester-only writes no fix, so the oracle must not run")
+
+    out = evaluate_with(
+        tmp_path, tasks, outcomes, [], spec=replace(SPEC, system="tester-only"), judge=judge,
+        gold_check=gold_check,
+    )  # fmt: skip
+
+    first, second = (trial(out, "org__repo-1", k, "tester-only") for k in (1, 2))
+    assert checked == [(REPRO, REPRO_PATCH)] * 2  # only the test file, only for valid tests
+    assert first["failure_category"] == "reproduced" and not first["overclaim"]
+    assert (first["repro_valid_first_try"], first["repro_file_valid"]) == (True, True)
+    assert (second["repro_valid_first_try"], second["repro_file_valid"]) == (False, False)
+    assert second["repro_main_valid"] and second["repro_tests"] == [MAIN, EDGE]
+    no_repro = trial(out, "org__repo-2", 1, "tester-only")
+    assert (no_repro["repro_valid"], no_repro["repro_reason"]) == (False, "flaky")
+    assert no_repro["repro_file_valid"] is None and no_repro["failure_category"] == "not_reproduced"
+    assert trial(out, "org__repo-2", 2, "tester-only")["repro_reason"] is None
+
+
+def test_a_base_trial_has_no_tester_fields(tasks, tmp_path):
+    out = evaluate_with(tmp_path, tasks, [("FAILED_NO_FIX", "")] * 4, [])
+
+    assert "repro_valid" not in trial(out, "org__repo-1", 1)
 
 
 def test_a_trial_that_raises_is_recorded_and_the_eval_goes_on(tasks, tmp_path: Path):
@@ -313,3 +363,8 @@ def test_git_state_ignores_task_data_but_not_code(tmp_path: Path):
     assert git_state(tmp_path)["dirty"] is False  # task data: tied to the eval by fingerprint
     (tmp_path / "code.py").write_text("x = 2\n")
     assert git_state(tmp_path)["dirty"] is True
+
+
+def test_done_without_a_fix_is_reproduced_not_an_overclaim():
+    assert failure_category("DONE", False, "", "", fixes=False) == "reproduced"
+    assert failure_category("DONE", False, "", "", fixes=True) == "overclaim"
