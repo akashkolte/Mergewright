@@ -271,6 +271,9 @@ def repro_fields(
     repro_valid: the reproduction check passed. repro_file_valid: every test in the file passes
     with the gold patch. repro_main_valid: the first (main) test passes with it. The gold check
     is eval-harness code: the system under test never sees the gold patch (LLD L9).
+
+    dispute_correct (TEST_DISPUTED runs only): the Coder was right that the test is wrong, that
+    is, a test in the file fails even with the gold patch (LLD L15).
     """
     reasons = result.details["repro_reasons"]
     test_ids = result.details["repro_test_ids"]
@@ -287,6 +290,8 @@ def repro_fields(
         outcomes = gold_check(task, path, patch, work_dir)
         fields["repro_file_valid"] = all(outcomes.get(t) == "PASSED" for t in test_ids)
         fields["repro_main_valid"] = outcomes.get(test_ids[0]) == "PASSED"
+    if result.status == "TEST_DISPUTED":
+        fields["dispute_correct"] = fields["repro_file_valid"] is False
     return fields
 
 
