@@ -1,0 +1,21 @@
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..0e2bce9
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,15 @@
++from settings import FALSE_WORDS, parse_bool
++
++
++def test_parse_bool_false_words():
++    """Every word in FALSE_WORDS must parse as False (issue: DEBUG=0 turned debug on)."""
++    for word in FALSE_WORDS:
++        assert parse_bool(word) is False, f"parse_bool({word!r}) should be False"
++
++
++def test_parse_bool_false_words_with_case_and_whitespace():
++    """False words still parse as False when padded or differently cased."""
++    for word in FALSE_WORDS:
++        assert parse_bool(f"  {word.upper()}  ") is False, (
++            f"parse_bool({word.upper()!r} with padding) should be False"
++        )

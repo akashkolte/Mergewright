@@ -1,0 +1,19 @@
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..e2b2473
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,13 @@
++from textutil import slugify
++
++
++def test_slugify_collapses_repeated_separators():
++    assert slugify("Hello,  World -- again") == "hello-world-again"
++
++
++def test_slugify_punctuation_run_becomes_one_separator():
++    assert slugify("a!!!b???c") == "a-b-c"
++
++
++def test_slugify_custom_separator_collapses():
++    assert slugify("Hello,  World", separator="_") == "hello_world"
