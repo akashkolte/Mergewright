@@ -17,7 +17,8 @@ When the test is valid:
 
     tester-only (step 18a):  repro_check -> reproduced -> END  (DONE; no Coder)
     b_t (step 18b):          repro_check -> start_coder -> coder ...  (Base's loop, where the
-                             Validator also requires the Tester's tests to pass)
+                             Validator also requires the Tester's tests to pass, and the
+                             Coder may end the run with dispute_test: TEST_DISPUTED)
 
 The Tester reuses the Coder's agent nodes (graph.coder_step and graph.tools_step), with its
 own name, tools and step cap. See "Step 18 low-level design" in docs/plans/phase-2-prs.md.
@@ -25,6 +26,7 @@ own name, tools and step cap. See "Step 18 low-level design" in docs/plans/phase
 
 from __future__ import annotations
 
+import json
 import shlex
 from dataclasses import replace
 from pathlib import Path
@@ -40,6 +42,7 @@ from mergewright.graph import (
     next_after_coder,
     next_after_tools,
     next_after_validator,
+    run_tool_call,
     tools_step,
     validator_step,
 )
@@ -55,7 +58,7 @@ from mergewright.repro import ReproResult, check_reproduction, repro_section
 from mergewright.sandbox import CanaryLeakError
 from mergewright.sandbox.docker import GIT
 from mergewright.testing import run_tests
-from mergewright.tools import TESTER_TOOLS, Workspace
+from mergewright.tools import BT_CODER_TOOLS, TESTER_TOOLS, ToolResult, Workspace
 
 
 class TesterState(AgentState):
@@ -66,6 +69,10 @@ class TesterState(AgentState):
     repro_reasons: list[str]  # the check's reason on each try: "ok", or why not valid
     repro_output: str  # the valid test's failure output on base, shown to the Coder
     issue: str  # the issue text, for the Coder's first message in b_t
+    # The evidence dispute_test needs in b_t (LLD L14): the Coder changed the code, and then
+    # ran the Tester's test.
+    coder_edited: bool
+    dispute_allowed: bool
 
 
 def initial_tester_state(issue: str, workspace_root: Path, limits: Limits) -> TesterState:
@@ -85,6 +92,8 @@ def initial_tester_state(issue: str, workspace_root: Path, limits: Limits) -> Te
         "repro_reasons": [],
         "repro_output": "",
         "issue": issue,
+        "coder_edited": False,
+        "dispute_allowed": False,
     }
 
 
@@ -164,6 +173,47 @@ def start_coder_step(state: TesterState) -> dict[str, Any]:
     }
 
 
+DISPUTE_REFUSED = (
+    "dispute_test is not allowed yet: first change the code, then run the reproduction test "
+    "with run_tests. Keep working on the fix."
+)
+
+
+def coder_tools_step(state: TesterState, deps: AgentDeps) -> dict[str, Any]:
+    """The Coder's tool calls in b_t: Base's tools, plus dispute_test with its evidence rule.
+
+    dispute_test ends the run as TEST_DISPUTED, but only after the Coder has changed the code
+    and then run the Tester's test (LLD L14). Earlier, it gets an error and the run goes on.
+    The test never goes back to the Tester: that would let the target move.
+    """
+    edited, allowed = state["coder_edited"], state["dispute_allowed"]
+    results, dispute = [], None
+    for call in state["messages"][-1].get("tool_calls", []):
+        name, args = call["function"]["name"], call["function"]["arguments"]
+        if name == "dispute_test" and not allowed:
+            result = run_tool_call(call, deps, decided=ToolResult(False, DISPUTE_REFUSED))
+        else:
+            result = run_tool_call(call, deps)
+        if name == "dispute_test" and allowed and result.ok:
+            dispute = json.loads(args or "{}").get("reason", "")
+        edited = edited or (name == "edit_file" and result.ok)
+        allowed = allowed or (name == "run_tests" and edited and state["repro_path"] in args)
+        results.append({"role": "tool", "tool_call_id": call["id"], "content": result.output})
+    update: dict[str, Any] = {
+        "messages": [*state["messages"], *results],
+        "coder_edited": edited,
+        "dispute_allowed": allowed,
+    }
+    if dispute is not None:
+        update |= {"status": "TEST_DISPUTED", "reason": f"the Coder disputes the test: {dispute}"}
+    return update
+
+
+def next_after_coder_tools(state: TesterState) -> str:
+    """Base's edge after the tools, but a dispute ends the run."""
+    return END if state["status"] != "RUNNING" else next_after_tools(state)
+
+
 def repro_still_failing(state: TesterState, deps: AgentDeps) -> tuple[list[str], str]:
     """The Tester's tests that do not pass on the Coder's change, and their output.
 
@@ -225,12 +275,16 @@ def build_bt_graph(deps: AgentDeps):
     edit guard also protects test/ folders and *_test.py files (LLD L12).
     """
     started = deps.clock()
-    coder = replace(deps, workspace=Workspace(deps.workspace.root, protect_all_tests=True))
+    coder = replace(
+        deps,
+        workspace=Workspace(deps.workspace.root, protect_all_tests=True),
+        tools=BT_CODER_TOOLS,
+    )
     graph = StateGraph(TesterState)
     _add_tester(graph, deps, started, when_valid="start_coder")
     graph.add_node("start_coder", start_coder_step)
     graph.add_node("coder", lambda state: coder_step(state, coder, started))
-    graph.add_node("tools", lambda state: tools_step(state, coder))
+    graph.add_node("tools", lambda state: coder_tools_step(state, coder))
 
     def validator(state: TesterState) -> dict[str, Any]:
         """Base's Validator, which here also requires the Tester's tests to pass."""
@@ -239,7 +293,7 @@ def build_bt_graph(deps: AgentDeps):
     graph.add_node("validator", validator)
     graph.add_edge("start_coder", "coder")
     graph.add_conditional_edges("coder", next_after_coder, ["tools", "validator", END])
-    graph.add_conditional_edges("tools", next_after_tools, ["coder", "validator"])
+    graph.add_conditional_edges("tools", next_after_coder_tools, ["coder", "validator", END])
     graph.add_conditional_edges("validator", next_after_validator, ["coder", END])
     return graph.compile()
 

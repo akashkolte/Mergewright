@@ -183,6 +183,8 @@ def render(evals: Sequence[EvalResult], seed: int = 0, resamples: int = RESAMPLE
         lines += ["## Tester", "", *_tester(testing, seed, resamples), ""]
         lines += [f"- {note}" for note in TESTER_NOTES] + [""]
         lines += ["## Reproduction check reasons", "", *_repro_reasons(testing), ""]
+        lines += ["## Disputes", "", *_disputes(testing), ""]
+        lines += [f"- {DISPUTE_NOTE}", ""]
     lines += ["## Provenance", "", *_provenance(evals)]
     return "\n".join(lines) + "\n"
 
@@ -261,6 +263,24 @@ def _repro_reasons(evals: Sequence[EvalResult]) -> list[str]:
     pairs = zip(evals, counts, strict=True)
     rows = [[ev.label, *(str(found[c]) for c in columns)] for ev, found in pairs]
     return _table(["system (eval)", *columns], rows)
+
+
+DISPUTE_NOTE = (
+    "Disputes: trials where the Coder said the Tester's test is wrong (TEST_DISPUTED). Correct: "
+    "the test really is wrong, that is, it fails even with the gold patch."
+)
+
+
+def _disputes(evals: Sequence[EvalResult]) -> list[str]:
+    rows = []
+    for ev in evals:
+        records = ev.records()
+        disputed = [r for r in records if r["status"] == "TEST_DISPUTED"]
+        correct = sum(1 for r in disputed if r.get("dispute_correct"))
+        rows.append(
+            [ev.label, f"{len(disputed)} of {len(records)}", f"{correct} of {len(disputed)}"]
+        )
+    return _table(["system (eval)", "disputes", "correct"], rows)
 
 
 def _comparisons(evals: Sequence[EvalResult], seed: int, resamples: int) -> list[str]:

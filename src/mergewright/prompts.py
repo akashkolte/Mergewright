@@ -103,5 +103,8 @@ def coder_repro_message(issue: str, repro_path: str, test_ids: list[str], output
         f"Its tests fail now, because of the bug:\n{listed}\n\n"
         f"Their output (last lines):\n{output[-MAX_REPRO_OUTPUT_CHARS:]}\n\n"
         f"Make these tests pass, without breaking other tests. Do not edit {repro_path}: "
-        "it is the target, and it is protected. You may read it."
+        "it is the target, and it is protected. You may read it.\n\n"
+        "If you become sure that the test itself is wrong, call dispute_test with your evidence. "
+        "That is allowed only after you have changed the code and run the test, and it ends "
+        "the run."
     )

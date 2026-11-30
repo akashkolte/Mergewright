@@ -333,6 +333,15 @@ def submit_test(ws: Workspace, summary: str = "") -> str:
     return "submitted; the reproduction check runs now"
 
 
+class DisputeTestArgs(BaseModel):
+    reason: str = Field(description="Why the reproduction test itself is wrong, with evidence")
+
+
+def dispute_test(ws: Workspace, reason: str) -> str:
+    """The Coder says the Tester's test is wrong. The b_t graph ends the run (TEST_DISPUTED)."""
+    return "dispute recorded; the run ends"
+
+
 @dataclass(frozen=True)
 class ToolSpec:
     name: str
@@ -388,6 +397,13 @@ TOOLS: dict[str, ToolSpec] = {
             submit_test,
         ),
         ToolSpec(
+            "dispute_test",
+            "Call only if you are sure the reproduction test itself is wrong, not your code. "
+            "First change the code and run the reproduction test. The run then ends.",
+            DisputeTestArgs,
+            dispute_test,
+        ),
+        ToolSpec(
             "finish",
             "Call when the fix is complete. The repository's full test suite then runs as the "
             "final check; if tests fail, you get the failures.",
@@ -398,6 +414,8 @@ TOOLS: dict[str, ToolSpec] = {
 }
 
 CODER_TOOLS = ("read_file", "search_code", "edit_file", "run_tests", "finish")
+# The Coder in b_t (Phase 2) may also say that the Tester's test is wrong.
+BT_CODER_TOOLS = (*CODER_TOOLS, "dispute_test")
 # The Tester writes its one test file but never edits the repository's code (Phase 2).
 TESTER_TOOLS = ("read_file", "search_code", "run_tests", "write_repro_test", "submit_test")
 

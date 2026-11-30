@@ -201,3 +201,31 @@ def test_in_bt_the_coder_cannot_edit_the_testers_test(repo: Path):
     assert (refused["agent"], refused["ok"]) == ("coder", False)
     assert final["status"] == "DONE"
     assert "== 3" in (repo / REPRO_PATH).read_text()
+
+
+DISPUTE = call("dispute_test", reason="the issue asks for 3, but the test expects 4")
+RUN_REPRO = call("run_tests", test_ids=[REPRO_PATH])
+
+
+def test_a_dispute_before_any_evidence_is_refused_and_the_run_goes_on(repo: Path):
+    final, events = run_bt(repo, [write(SHOWS_BUG), SUBMIT, DISPUTE, FIX, FINISH])
+
+    refused = next(e for e in events if e.get("tool") == "dispute_test")
+    assert refused["ok"] is False and "not allowed yet" in refused["output"]
+    assert final["status"] == "DONE"
+
+
+def test_a_dispute_after_editing_and_running_the_test_ends_the_run(repo: Path):
+    final, _ = run_bt(repo, [write(SHOWS_BUG), SUBMIT, WRONG_FIX, RUN_REPRO, DISPUTE])
+
+    assert final["status"] == "TEST_DISPUTED"
+    assert (
+        final["reason"]
+        == "the Coder disputes the test: the issue asks for 3, but the test expects 4"
+    )
+
+
+def test_running_the_test_before_any_edit_is_not_evidence(repo: Path):
+    final, events = run_bt(repo, [write(SHOWS_BUG), SUBMIT, RUN_REPRO, DISPUTE, FIX, FINISH])
+
+    assert final["status"] == "DONE"  # the dispute was refused: no code change came first

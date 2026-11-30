@@ -169,6 +169,23 @@ def test_a_tester_only_trial_is_checked_with_the_gold_patch_not_the_oracle(tasks
     assert trial(out, "org__repo-2", 2, "tester-only")["repro_reason"] is None
 
 
+def test_a_dispute_is_correct_when_the_test_fails_even_with_the_gold_patch(tasks, tmp_path):
+    disputed = ("TEST_DISPUTED", REPRO_PATCH, details_of_tester(["ok"]))
+    gold = iter([{MAIN: "PASSED", EDGE: "FAILED"}, {MAIN: "PASSED", EDGE: "PASSED"}])
+
+    out = evaluate_with(
+        tmp_path, tasks, [disputed, disputed, ("FAILED_NO_FIX", ""), ("FAILED_NO_FIX", "")],
+        [verdict(False), verdict(False)],  # b_t writes a fix, so the oracle judges each patch
+        spec=replace(SPEC, system="b_t"), gold_check=lambda *args: next(gold),
+    )  # fmt: skip
+
+    right, wrong = (trial(out, "org__repo-1", k, "b_t") for k in (1, 2))
+    assert right["dispute_correct"] is True  # an edge test fails even with the real fix
+    assert wrong["dispute_correct"] is False  # the test was fine; the Coder gave up wrongly
+    assert right["failure_category"] == "test_disputed"
+    assert "dispute_correct" not in trial(out, "org__repo-2", 1, "b_t")
+
+
 def test_a_base_trial_has_no_tester_fields(tasks, tmp_path):
     out = evaluate_with(tmp_path, tasks, [("FAILED_NO_FIX", "")] * 4, [])
 

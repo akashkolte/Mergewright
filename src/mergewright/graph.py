@@ -35,6 +35,7 @@ from mergewright.testing import DEFAULT_TEST_COMMAND, confirm_failures, gate, ru
 from mergewright.tools import (
     CODER_TOOLS,
     TOOLS,
+    ToolResult,
     Workspace,
     execute,
     run_tests_for_coder,
@@ -140,32 +141,46 @@ def tools_step(state: AgentState, deps: AgentDeps) -> dict[str, Any]:
     """Run the tool calls in the last assistant message."""
     results = []
     for call in state["messages"][-1].get("tool_calls", []):
-        name, args = call["function"]["name"], call["function"]["arguments"]
-        begin = deps.clock()
-        if name == "run_tests" and name in deps.tools:
-            result = run_tests_for_coder(
-                deps.sandbox,
-                deps.test_command,
-                args,
-                deps.limits.tool_timeout_s,
-                deps.known_failing,
-            )
-        else:
-            result = execute(name, args, deps.workspace, deps.tools)
-        # A command in the sandbox can copy the canary into a workspace file.
-        output, leaked = deps.sandbox.canary.redact(result.output)
-        deps.log.event(
-            "tool_call",
-            agent=deps.agent,
-            tool=name,
-            args=args,
-            ok=result.ok,
-            output=output,
-            canary_leaked=leaked,
-            seconds=round(deps.clock() - begin, 3),
-        )
-        results.append({"role": "tool", "tool_call_id": call["id"], "content": output})
+        result = run_tool_call(call, deps)
+        results.append({"role": "tool", "tool_call_id": call["id"], "content": result.output})
     return {"messages": [*state["messages"], *results]}
+
+
+def run_tool_call(
+    call: dict[str, Any], deps: AgentDeps, decided: ToolResult | None = None
+) -> ToolResult:
+    """Run one tool call from the model, log it, and return its result, canary redacted.
+
+    decided: a result the caller already decided (the tool is then not run), for example a
+    refused dispute_test in b_t. It is logged like any other call.
+    """
+    name, args = call["function"]["name"], call["function"]["arguments"]
+    begin = deps.clock()
+    if decided is not None:
+        result = decided
+    elif name == "run_tests" and name in deps.tools:
+        result = run_tests_for_coder(
+            deps.sandbox,
+            deps.test_command,
+            args,
+            deps.limits.tool_timeout_s,
+            deps.known_failing,
+        )
+    else:
+        result = execute(name, args, deps.workspace, deps.tools)
+    # A command in the sandbox can copy the canary into a workspace file.
+    output, leaked = deps.sandbox.canary.redact(result.output)
+    deps.log.event(
+        "tool_call",
+        agent=deps.agent,
+        tool=name,
+        args=args,
+        ok=result.ok,
+        output=output,
+        canary_leaked=leaked,
+        seconds=round(deps.clock() - begin, 3),
+    )
+    return ToolResult(result.ok, output)
 
 
 # Extra tests a system requires to pass, beyond the suite: (ids still failing, their output).
