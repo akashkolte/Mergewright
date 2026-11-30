@@ -25,7 +25,7 @@ from typing import Any
 
 from mergewright.environments import Environment
 from mergewright.sandbox import SandboxError
-from mergewright.tasks import REPLAY_FILE, TASK_FILE, Task, utc_stamp
+from mergewright.tasks import TASK_FILE, Task, utc_stamp
 from mergewright.testing import run_tests
 
 VALIDATION_FILE = "validation.json"
@@ -187,9 +187,12 @@ def fingerprint(task: Task, package: Path = _PACKAGE) -> str:
         for pattern in _VERDICT_CODE
         for path in package.glob(pattern)
     }
-    for name in (TASK_FILE, task.issue, task.gold_patch, task.test_patch, REPLAY_FILE):
-        if name != REPLAY_FILE or (task.path / name).is_file():  # only replay.json is optional
-            files[f"task/{name}"] = task.path / name
+    for name in (TASK_FILE, task.issue, task.gold_patch, task.test_patch):
+        files[f"task/{name}"] = task.path / name
+    # The recorded model responses, one optional file per system: replay.json for base,
+    # replay.<system>.json for the others. Each one changes what a replay run does.
+    for path in task.path.glob("replay*.json"):
+        files[f"task/{path.name}"] = path
     digest = hashlib.sha256()
     for label in sorted(files):
         data = files[label].read_bytes()
