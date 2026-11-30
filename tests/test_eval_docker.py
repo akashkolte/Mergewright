@@ -59,3 +59,26 @@ def test_eval_on_the_smoke_split_resolves_every_task(tmp_path: Path, monkeypatch
             assert record["resolved"], record  # resolved implies status DONE
             assert record["tool_calls"] > 0 and record["test_attempts"] >= 1
             assert (out / "runs" / task_id / "base" / f"{k}.trace.jsonl").is_file()
+
+
+def test_tester_only_writes_a_valid_test_on_a_smoke_task(tmp_path: Path):
+    """The Tester (recorded responses), the reproduction check and the gold check, for real."""
+    task = next(task for task in SMOKE if task.id == "local__calc-median")
+    tasks_dir = tmp_path / "tasks"
+    shutil.copytree(task.path, tasks_dir / task.id)
+    assert validate_task(Task.load(tasks_dir / task.id), tmp_path / "oracle", runs=1)["valid"]
+
+    code = main(["eval", "--split", "smoke", "--system", "tester-only", "--k", "1",
+                 "--llm", "replay", "--tasks", task.id, "--tasks-dir", str(tasks_dir),
+                 "--out", str(tmp_path / "results"), "--work-dir", str(tmp_path / "work"),
+                 "--eval-id", "tester"])  # fmt: skip
+
+    assert code == EXIT_DONE
+    record = json.loads(
+        (tmp_path / "results/tester/runs" / task.id / "tester-only/1.json").read_text()
+    )
+    assert (record["status"], record["failure_category"]) == ("DONE", "reproduced"), record
+    assert record["oracle"] is None  # no fix, so no hidden-test oracle
+    assert record["repro_valid"] and record["repro_valid_first_try"]
+    assert record["repro_file_valid"] and record["repro_main_valid"]  # passes with gold.patch
+    assert len(record["repro_tests"]) == 2
