@@ -212,8 +212,12 @@ order contradicts this list, this list wins.
 - **L6 · Budget.** One budget for the whole run, equal to Base's: 50 steps, 5400 s of wall clock and
   3 gate attempts in total. The Tester's steps count toward the 50, with a Tester cap of 20. The code
   has no token or dollar cap today; adding one would change Base, so step 18 adds none.
-- **L7 · Role caps live in the registry.** The Tester cap is a field of the system's registry entry,
-  not of `Limits`. A new `Limits` field would change Base's recorded caps.
+- **L7 · All settings live in `config.Limits`** (revised 2026-11-30). The Tester's step cap (20),
+  the check's tries (2) and runs (3) and the repo map size (8,000 characters) sit next to Base's
+  caps. They change measured results, so they belong in one place and in every eval's manifest.
+  Base does not use them. (The first version put the Tester cap in the registry, to keep Base's
+  recorded caps unchanged; that only mattered for resuming old evals, which a new git commit
+  blocks anyway.)
 - **L8 · One retry.** When the check fails, the Tester gets one more turn with the check's reason
   (`passes_on_base`, `error_not_failure`, `import_or_syntax`, `broken_test`, `flaky`, `no_tests`,
   `timed_out`, `unclear_output`) and the short output. A second failure ends the run as `NOT_REPRODUCED`. The record keeps both attempts, so step
@@ -431,7 +435,6 @@ order contradicts this list, this list wins.
     and `replay.<system>.json` for any other system. The `fingerprint()` change waits for the first
     new replay file (PR 9): `oracle.py` is verdict code, and editing it now would make every record
     stale for nothing.
-  - The role step caps (L7) are added with the Tester (PR 8), their first user.
   - New end states:
     - Add `NOT_REPRODUCED`, `PLAN_ONLY` and `TEST_DISPUTED` to `graph.Status`.
     - Map them in `evaluation.failure_category` to `not_reproduced`, `plan_only` and
@@ -493,8 +496,8 @@ order contradicts this list, this list wins.
     - It reuses `graph.coder_step` and `graph.tools_step` with the Tester's prompt and
       `TESTER_TOOLS`. Today the tool tuple is hard-coded (`graph.py:101`, `:134`). Pass it in
       through `AgentDeps`, with `CODER_TOOLS` as the default, so Base does not change.
-    - Steps count toward the run's shared 50 (L6). The Tester's own cap, 20, comes from the
-      registry entry (L7), not from `Limits`.
+    - Steps count toward the run's shared 50 (L6). The Tester's own cap, 20, is
+      `Limits.tester_max_steps` (L7).
   - **One retry (L8):** a failed check sends its reason and short output back to the Tester once.
   - **System `tester-only`:** the trial runs
     1. the Tester
