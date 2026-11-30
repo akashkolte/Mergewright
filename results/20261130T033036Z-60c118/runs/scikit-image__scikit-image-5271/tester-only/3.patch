@@ -1,0 +1,62 @@
+diff --git a/skimage/segmentation/tests/test_mergewright_repro.py b/skimage/segmentation/tests/test_mergewright_repro.py
+new file mode 100644
+index 000000000..acc56bcc3
+--- /dev/null
++++ b/skimage/segmentation/tests/test_mergewright_repro.py
+@@ -0,0 +1,56 @@
++"""Reproduction test: default markers of watershed should be labeled with the
++connectivity requested by the user.
++
++When ``markers=None``, ``skimage.segmentation.watershed`` finds the local minima
++of the image using the user supplied ``connectivity``, but then labels those
++minima with ``scipy.ndimage.label`` *without* passing a structure, so the
++labeling always uses scipy's default 1-connectivity.  A single minimum plateau
++whose pixels are only diagonally connected is therefore split into several
++markers, even though the user asked for a connectivity that joins them.
++"""
++
++import numpy as np
++from scipy import ndimage as ndi
++
++from .._watershed import watershed
++from skimage.morphology import local_minima
++
++
++def test_default_markers_respect_connectivity():
++    # Two pixels of value 0 that touch only diagonally form a *single* local
++    # minimum plateau when connectivity=2 is used ...
++    image = np.array([[1, 1, 1, 1, 1],
++                      [1, 0, 1, 1, 1],
++                      [1, 1, 0, 1, 1],
++                      [1, 1, 1, 1, 1]], dtype=np.float64)
++
++    minima = local_minima(image, connectivity=2)
++    assert minima.sum() == 2
++    # ... and labeling that plateau with the matching structure gives one marker
++    structure = ndi.generate_binary_structure(image.ndim, 2)
++    assert ndi.label(minima, structure=structure)[0].max() == 1
++
++    out = watershed(image, markers=None, connectivity=2)
++    # The watershed seeded with the default markers must therefore yield a
++    # single basin, not two basins split at the diagonal connection.
++    assert np.unique(out).tolist() == [1]
++
++
++def test_default_markers_equivalent_to_explicitly_labeled_minima():
++    # Passing no markers must be equivalent to passing the local minima labeled
++    # with the same connectivity as the one given to watershed.
++    image = np.array([[1, 1, 1, 1, 1, 1],
++                      [1, 0, 1, 1, 1, 1],
++                      [1, 1, 0, 1, 1, 1],
++                      [1, 1, 1, 1, 0, 1],
++                      [1, 1, 1, 1, 1, 1]], dtype=np.float64)
++
++    connectivity = 2
++    minima = local_minima(image, connectivity=connectivity)
++    structure = ndi.generate_binary_structure(image.ndim, connectivity)
++    markers = ndi.label(minima, structure=structure)[0]
++
++    out_default = watershed(image, markers=None, connectivity=connectivity)
++    out_explicit = watershed(image, markers, connectivity=connectivity)
++
++    assert np.array_equal(out_default, out_explicit)

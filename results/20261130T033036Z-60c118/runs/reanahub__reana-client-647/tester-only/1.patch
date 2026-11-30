@@ -1,0 +1,188 @@
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..688285f
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,182 @@
++# -*- coding: utf-8 -*-
++#
++# This file is part of REANA.
++# Copyright (C) 2022 CERN.
++#
++# REANA is free software; you can redistribute it and/or modify it
++# under the terms of the MIT License; see LICENSE file for more details.
++
++"""Tests for uploading the REANA specification file to the server by default."""
++
++import json
++from urllib.parse import parse_qs, urlparse
++
++from click.testing import CliRunner
++from mock import Mock, patch
++from pytest_reana.test_utils import make_mock_api_client
++
++from reana_client.cli import cli
++
++
++def _create_workflow_response():
++    """Return a mock response of a successful workflow creation."""
++    return {
++        "message": "The workflow has been successfully created.",
++        "workflow_id": "cdcf48b1-c2f3-4693-8230-b066e088c6ac",
++        "workflow_name": "mytest.1",
++    }
++
++
++def _uploaded_file_names(post_request_mock):
++    """Return the file names of the files uploaded via ``requests.post``."""
++    uploaded_files = []
++    for call in post_request_mock.call_args_list:
++        params = call.kwargs.get("params") or {}
++        file_name = params.get("file_name")
++        if file_name:
++            uploaded_files.append(file_name)
++    return uploaded_files
++
++
++def test_workflow_create_uploads_reana_specification_by_default(
++    create_yaml_workflow_schema,
++):
++    """Test that ``create`` uploads the REANA specification file to the server.
++
++    The REANA specification file (reana.yaml) should be uploaded to the
++    workflow workspace by default, so that it can be used for debugging
++    and reproducibility purposes.
++    """
++    env = {"REANA_SERVER_URL": "http://localhost"}
++    reana_token = "000000"
++    mock_http_response, mock_response = Mock(), Mock()
++    mock_http_response.status_code = 201
++    mock_response = _create_workflow_response()
++    runner = CliRunner(env=env)
++    with runner.isolation():
++        with patch(
++            "reana_client.api.client.current_rs_api_client",
++            make_mock_api_client("reana-server")(mock_response, mock_http_response),
++        ), patch("reana_client.api.client.requests.post") as post_request:
++            with runner.isolated_filesystem():
++                with open("reana.yaml", "w") as f:
++                    f.write(create_yaml_workflow_schema)
++                result = runner.invoke(
++                    cli, ["create", "-t", reana_token, "--skip-validation"]
++                )
++                assert result.exit_code == 0, result.output
++                assert mock_response["workflow_name"] in result.output
++                uploaded_files = _uploaded_file_names(post_request_mock)
++                assert "reana.yaml" in uploaded_files, (
++                    "REANA specification file reana.yaml was not uploaded to the "
++                    "server workspace. Uploaded files: {}".format(uploaded_files)
++                )
++
++
++def test_workflow_create_uploads_reana_yml_specification(
++    create_yaml_workflow_schema,
++):
++    """Test that ``create`` uploads ``reana.yml`` specification files too."""
++    env = {"REANA_SERVER_URL": "http://localhost"}
++    reana_token = "000000"
++    mock_http_response, mock_response = Mock(), Mock()
++    mock_http_response.status_code = 201
++    mock_response = _create_workflow_response()
++    runner = CliRunner(env=env)
++    with runner.isolation():
++        with patch(
++            "reana_client.api.client.current_rs_api_client",
++            make_mock_api_client("reana-server")(mock_response, mock_http_response),
++        ), patch("reana_client.api.client.requests.post") as post_request:
++            with runner.isolated_filesystem():
++                with open("reana.yml", "w") as f:
++                    f.write(create_yaml_workflow_schema)
++                result = runner.invoke(
++                    cli, ["create", "-t", reana_token, "--skip-validation"]
++                )
++                assert result.exit_code == 0, result.output
++                assert mock_response["workflow_name"] in result.output
++                uploaded_files = _uploaded_file_names(post_request_mock)
++                assert "reana.yml" in uploaded_files, (
++                    "REANA specification file reana.yml was not uploaded to the "
++                    "server workspace. Uploaded files: {}".format(uploaded_files)
++                )
++
++
++def test_workflow_create_uploads_specification_given_with_option(
++    create_yaml_workflow_schema,
++):
++    """Test that ``create -f`` uploads the given specification file."""
++    env = {"REANA_SERVER_URL": "http://localhost"}
++    reana_token = "000000"
++    specification_file = "myreana.yaml"
++    mock_http_response, mock_response = Mock(), Mock()
++    mock_http_response.status_code = 201
++    mock_response = _create_workflow_response()
++    runner = CliRunner(env=env)
++    with runner.isolation():
++        with patch(
++            "reana_client.api.client.current_rs_api_client",
++            make_mock_api_client("reana-server")(mock_response, mock_http_response),
++        ), patch("reana_client.api.client.requests.post") as post_request:
++            with runner.isolated_filesystem():
++                with open(specification_file, "w") as f:
++                    f.write(create_yaml_workflow_schema)
++                result = runner.invoke(
++                    cli,
++                    [
++                        "create",
++                        "-t",
++                        reana_token,
++                        "--skip-validation",
++                        "-f",
++                        specification_file,
++                    ],
++                )
++                assert result.exit_code == 0, result.output
++                assert mock_response["workflow_name"] in result.output
++                uploaded_files = _uploaded_file_names(post_request_mock)
++                assert specification_file in uploaded_files, (
++                    "REANA specification file {} was not uploaded to the server "
++                    "workspace. Uploaded files: {}".format(
++                        specification_file, uploaded_files
++                    )
++                )
++
++
++def test_workflow_run_uploads_reana_specification_by_default(
++    create_yaml_workflow_schema,
++):
++    """Test that ``run`` uploads the REANA specification file to the server."""
++    env = {"REANA_SERVER_URL": "http://localhost"}
++    reana_token = "000000"
++    mock_http_response, mock_response = Mock(), Mock()
++    mock_http_response.status_code = 201
++    mock_response = _create_workflow_response()
++    runner = CliRunner(env=env)
++    with runner.isolation():
++        with patch(
++            "reana_client.api.client.current_rs_api_client",
++            make_mock_api_client("reana-server")(mock_response, mock_http_response),
++        ), patch("reana_client.api.client.requests.post") as post_request:
++            with runner.isolated_filesystem():
++                with open("reana.yaml", "w") as f:
++                    f.write(create_yaml_workflow_schema)
++                result = runner.invoke(
++                    cli,
++                    [
++                        "run",
++                        "-t",
++                        reana_token,
++                        "--skip-validation",
++                        "-w",
++                        "mytest",
++                    ],
++                )
++                assert result.exit_code == 0, result.output
++                uploaded_files = _uploaded_file_names(post_request_mock)
++                assert "reana.yaml" in uploaded_files, (
++                    "REANA specification file reana.yaml was not uploaded to the "
++                    "server workspace by the run command. "
++                    "Uploaded files: {}".format(uploaded_files)
++                )

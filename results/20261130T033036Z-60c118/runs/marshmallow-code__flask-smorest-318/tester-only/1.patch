@@ -1,0 +1,94 @@
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..af3b2b5
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,88 @@
++"""Reproduction tests for issue #304
++
++304 (Not Modified) responses cannot contain a message-body: they are always
++terminated by the first empty line after the header fields. Flask/werkzeug
++respect that and return an empty body for 304 responses.
++
++Yet flask-smorest documents 304 (and other payload-less status codes) as
++following ErrorSchema, i.e. as carrying a JSON payload.
++"""
++
++import http
++
++import pytest
++
++from flask_smorest import Api, Blueprint
++
++from .utils import get_responses, build_ref
++
++
++class TestResponsesWithoutPayload:
++    """Status codes without payload must not be documented with a schema"""
++
++    @pytest.mark.parametrize("openapi_version", ["2.0", "3.0.2"])
++    def test_api_lazy_registers_responses_without_payload(self, app, openapi_version):
++        """204 and 304 responses are documented without payload"""
++        app.config["OPENAPI_VERSION"] = openapi_version
++        api = Api(app)
++
++        # Register routes referencing all status code responses to trigger
++        # lazy registration of default responses
++        blp = Blueprint("test", "test", url_prefix="/test")
++
++        for status in http.HTTPStatus:
++
++            @blp.route(f"/{status.name}")
++            @blp.alt_response(400, status.name)
++            def test(val):
++                pass
++
++        api.register_blueprint(blp)
++
++        responses = get_responses(api.spec)
++
++        for status in http.HTTPStatus:
++            if status in (http.HTTPStatus.NO_CONTENT, http.HTTPStatus.NOT_MODIFIED):
++                # Those responses have no payload: no schema, no content
++                assert responses[status.name] == {"description": status.phrase}
++            elif openapi_version == "2.0":
++                assert responses[status.name] == {
++                    "description": status.phrase,
++                    "schema": build_ref(api.spec, "schema", "Error"),
++                }
++            else:
++                assert responses[status.name] == {
++                    "description": status.phrase,
++                    "content": {
++                        "application/json": {
++                            "schema": build_ref(api.spec, "schema", "Error")
++                        }
++                    },
++                }
++
++    @pytest.mark.parametrize("openapi_version", ["2.0", "3.0.2"])
++    def test_etag_documents_304_without_payload(self, app, openapi_version):
++        """304 response documented by the etag feature has no payload"""
++        app.config["OPENAPI_VERSION"] = openapi_version
++        api = Api(app)
++        blp = Blueprint("test", "test", url_prefix="/test")
++
++        @blp.route("/")
++        @blp.etag
++        @blp.response(200)
++        def func():
++            pass
++
++        api.register_blueprint(blp)
++
++        # The NOT_MODIFIED response component is documented without payload
++        responses = get_responses(api.spec)
++        assert responses["NOT_MODIFIED"] == {
++            "description": http.HTTPStatus(304).phrase
++        }
++
++        # The 304 response of a GET operation references that component
++        operation = api.spec.to_dict()["paths"]["/test/"]["get"]
++        assert operation["responses"]["304"] == build_ref(
++            api.spec, "response", "NOT_MODIFIED"
++        )

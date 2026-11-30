@@ -1,0 +1,86 @@
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 00000000..60506a8e
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,80 @@
++"""Reproduction test for: calc_rdm_movie's returned RDMs doesn't have its
++.dissimilarity_measure set.
++
++calc_rdm_movie takes a `method` argument and uses it to compute every matrix
++of the RDMs object it returns, so the returned object's
++`dissimilarity_measure` should be set to that `method`. Currently `None` is
++returned instead, because the result is built with `concat`, which does not
++carry the measure over.
++"""
++import numpy as np
++import rsatoolbox as rsa
++import rsatoolbox.rdm as rsr
++
++
++def _make_temporal_dataset():
++    """A small TemporalDataset, similar to the Temporal RSA demo data."""
++    rng = np.random.default_rng(0)
++    measurements = rng.random((20, 5, 15))
++    tim_des = {'time': np.linspace(0, 200, 15)}
++    des = {'session': 0, 'subj': 0}
++    obs_des = {
++        'conds': np.array(
++            [0, 0, 1, 1, 2, 2, 2, 3, 4, 5, 0, 0, 1, 1, 2, 2, 2, 3, 4, 5]
++        ),
++        'fold': np.array(
++            [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
++        ),
++    }
++    chn_des = {
++        'rois': np.array(['sensor' + str(i) for i in [1, 2, 3, 4, 5]])
++    }
++    return rsa.data.TemporalDataset(
++        measurements=measurements,
++        descriptors=des,
++        obs_descriptors=obs_des,
++        channel_descriptors=chn_des,
++        time_descriptors=tim_des,
++    )
++
++
++def test_calc_rdm_movie_sets_dissimilarity_measure_correlation():
++    """The case from the issue: method='correlation'."""
++    data = _make_temporal_dataset()
++    rdms_data = rsr.calc_rdm_movie(
++        data, method='correlation', descriptor='conds')
++    assert rdms_data.dissimilarity_measure == 'correlation'
++
++
++def test_calc_rdm_movie_sets_dissimilarity_measure_euclidean():
++    """The measure should also be set for the other methods."""
++    data = _make_temporal_dataset()
++    rdms_data = rsr.calc_rdm_movie(
++        data, method='euclidean', descriptor='conds')
++    assert rdms_data.dissimilarity_measure == 'euclidean'
++
++
++def test_calc_rdm_movie_sets_dissimilarity_measure_mahalanobis():
++    """The measure should also be set for the other methods."""
++    data = _make_temporal_dataset()
++    rdms_data = rsr.calc_rdm_movie(
++        data, method='mahalanobis', descriptor='conds')
++    assert rdms_data.dissimilarity_measure == 'mahalanobis'
++
++
++def test_calc_rdm_movie_sets_dissimilarity_measure_binned():
++    """The binned variant returns through the same code path."""
++    data = _make_temporal_dataset()
++    time = data.time_descriptors['time']
++    bins = np.reshape(time, [5, 3])
++    rdms_data = rsr.calc_rdm_movie(
++        data, method='correlation', descriptor='conds', bins=bins)
++    assert rdms_data.dissimilarity_measure == 'correlation'
++
++
++def test_calc_rdm_movie_sets_dissimilarity_measure_list_input():
++    """A list of datasets is also accepted and uses one shared method."""
++    data = _make_temporal_dataset()
++    rdms_data = rsr.calc_rdm_movie(
++        [data, data], method='correlation', descriptor='conds')
++    assert rdms_data.dissimilarity_measure == 'correlation'

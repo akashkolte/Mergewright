@@ -1,0 +1,61 @@
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..9738206
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,55 @@
++"""Reproduction test for incorrect reading of relationship tests.
++
++The dbt manifest reader walks the child_map of the model currently being
++read and picks up *every* relationship test that references it.  That
++includes incoming relationship tests, i.e. tests declared on *other*
++models whose fk_target_table is the model currently being read.
++
++For table A (currently read) with a relationship test on a field
++referring to table B, the field in A must get a foreign key pointing at
++B.  The incoming test (declared on B, referring back to A) must be
++skipped; instead the reader currently uses it to mark the primary key of
++A as a foreign key pointing at B (because the field names match).
++"""
++
++import unittest
++
++from dbtmetabase.models.interface import DbtInterface
++
++
++class TestRelationshipTestDirection(unittest.TestCase):
++    def setUp(self):
++        """Must specify dbt manifest path."""
++        self.interface = DbtInterface(
++            database="test",
++            schema="public",
++            manifest_path="tests/fixtures/sample_project/target/manifest.json",
++        )
++
++    def _columns_by_name(self, model_name):
++        models = self.interface.parser.read_models()[0]
++        model = next(m for m in models if m.name == model_name)
++        return {c.name: c for c in model.columns}
++
++    def test_relationship_tests_read_in_correct_direction(self):
++        """Only outgoing relationship tests may mark foreign keys.
++
++        The fixture declares a single relationship test:
++        orders.customer_id -> customers.customer_id
++        (depends_on nodes: [model.jaffle_shop.customers, model.jaffle_shop.orders])
++        """
++        # Outgoing relationship test, read while processing "orders":
++        # orders.customer_id must be a foreign key to customers.customer_id.
++        orders_columns = self._columns_by_name("orders")
++        self.assertEqual(orders_columns["CUSTOMER_ID"].semantic_type, "type/FK")
++        self.assertEqual(orders_columns["CUSTOMER_ID"].fk_target_table, "PUBLIC.CUSTOMERS")
++        self.assertEqual(orders_columns["CUSTOMER_ID"].fk_target_field, "CUSTOMER_ID")
++
++        # The very same relationship test is incoming when "customers" is
++        # being read (fk_target_table is the model currently being read),
++        # so it must be skipped: customers.customer_id is a primary key,
++        # not a foreign key pointing back at orders.
++        customers_columns = self._columns_by_name("customers")
++        self.assertIsNone(customers_columns["CUSTOMER_ID"].semantic_type)
++        self.assertIsNone(customers_columns["CUSTOMER_ID"].fk_target_table)
++        self.assertIsNone(customers_columns["CUSTOMER_ID"].fk_target_field)

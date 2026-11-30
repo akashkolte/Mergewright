@@ -1,0 +1,70 @@
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 000000000..ab912a20f
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,64 @@
++"""Reproduction tests for https://github.com/Textualize/textual/issues/3281
++
++`Markdown.goto_anchor` should return a boolean: `True` when the anchor was
++found in the document (and the document was scrolled to it), `False`
++otherwise.  Currently it returns `None` in every case, which makes it
++impossible for a caller to know whether an anchor exists in the document.
++"""
++
++from __future__ import annotations
++
++from textual.app import App, ComposeResult
++from textual.widgets import Markdown, MarkdownViewer
++
++DOCUMENT = """\
++# First
++
++The first.
++
++# Second
++
++The second.
++"""
++
++
++class MarkdownApp(App[None]):
++    def __init__(self, markdown: str) -> None:
++        super().__init__()
++        self._markdown = markdown
++
++    def compose(self) -> ComposeResult:
++        yield Markdown(self._markdown)
++
++
++async def test_goto_anchor_returns_true_for_existing_anchor() -> None:
++    """Going to an anchor that exists should return True."""
++    async with MarkdownApp(DOCUMENT).run_test() as pilot:
++        markdown = pilot.app.query_one(Markdown)
++        assert markdown.goto_anchor("first") is True
++
++
++async def test_goto_anchor_returns_false_for_missing_anchor() -> None:
++    """Going to an anchor that doesn't exist should return False."""
++    async with MarkdownApp(DOCUMENT).run_test() as pilot:
++        markdown = pilot.app.query_one(Markdown)
++        assert markdown.goto_anchor("does-not-exist") is False
++
++
++async def test_goto_anchor_returns_false_for_document_without_headings() -> None:
++    """A document with no headings has no anchors, so the result is False."""
++    async with MarkdownApp("Just some text.\n").run_test() as pilot:
++        markdown = pilot.app.query_one(Markdown)
++        assert markdown.goto_anchor("first") is False
++
++
++async def test_goto_anchor_result_can_be_used_to_decide_whether_to_load() -> None:
++    """The use case from the issue: use the return value to decide if the
++    anchor was in the current document or if some other document should be
++    loaded instead."""
++    async with MarkdownApp(DOCUMENT).run_test() as pilot:
++        markdown = pilot.app.query_one(Markdown)
++        # The anchor is in this document, so no other document is loaded.
++        assert not markdown.goto_anchor("second")
++        # The anchor isn't in this document, so the caller would load it.
++        assert markdown.goto_anchor("third")

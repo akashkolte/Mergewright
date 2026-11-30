@@ -1,0 +1,71 @@
+diff --git a/tests/test_resolvers/test_mergewright_repro.py b/tests/test_resolvers/test_mergewright_repro.py
+new file mode 100644
+index 0000000..e031278
+--- /dev/null
++++ b/tests/test_resolvers/test_mergewright_repro.py
+@@ -0,0 +1,65 @@
++# -*- coding: utf-8 -*-
++"""Reproduction tests for the issue "Sceptre fails when multiple resolvers return None".
++
++When more than one resolver living in the same list resolves to None,
++``ResolvableContainerProperty.get_resolved_value`` gathers up the indexes to
++delete and then deletes them in ascending order. Deleting an index shifts all
++later indexes in the list, so Sceptre either deletes the wrong items or blows
++up with ``IndexError: list assignment index out of range`` (the traceback shown
++in the issue).
++"""
++from sceptre.resolvers import Resolver, ResolvableContainerProperty
++
++
++class NoneResolver(Resolver):
++    """A resolver that resolves to None, like the resolvers in the issue."""
++
++    def resolve(self):
++        return None
++
++
++class MockClass(object):
++    resolvable_container_property = ResolvableContainerProperty(
++        "resolvable_container_property"
++    )
++
++
++class TestMultipleResolversResolvingToNone:
++
++    def setup_method(self, test_method):
++        self.mock_object = MockClass()
++
++    def test_get__three_resolvers_in_list_resolve_to_none__removes_all_of_them(self):
++        # This is the crashing case from the issue: three resolvers that return
++        # None in the same list raise IndexError while deleting.
++        self.mock_object.resolvable_container_property = [
++            1,
++            NoneResolver(),
++            NoneResolver(),
++            NoneResolver(),
++            5,
++        ]
++
++        assert self.mock_object.resolvable_container_property == [1, 5]
++
++    def test_get__two_resolvers_in_list_resolve_to_none__removes_both_and_keeps_other_values(self):
++        # With only two None resolvers there is no IndexError, but the wrong
++        # item is deleted and an unresolved resolver is left behind.
++        self.mock_object.resolvable_container_property = [
++            1,
++            NoneResolver(),
++            NoneResolver(),
++            4,
++        ]
++
++        assert self.mock_object.resolvable_container_property == [1, 4]
++
++    def test_get__multiple_resolvers_in_nested_list_resolve_to_none__removes_all_of_them(self):
++        self.mock_object.resolvable_container_property = [
++            "a",
++            [NoneResolver(), "b", NoneResolver()],
++            NoneResolver(),
++            "c",
++        ]
++
++        assert self.mock_object.resolvable_container_property == ["a", ["b"], "c"]

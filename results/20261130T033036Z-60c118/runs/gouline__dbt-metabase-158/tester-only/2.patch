@@ -1,0 +1,61 @@
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..9446f22
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,55 @@
++import unittest
++
++from dbtmetabase.models.interface import DbtInterface
++
++
++class TestIncomingRelationshipTestsSkipped(unittest.TestCase):
++    """Relationship tests must only be read for the model that declares them.
++
++    The dbt manifest reader walks the child_map of the model currently being
++    read. A relationship test declared on model A (orders.customer_id ->
++    customers.customer_id) is a child of both A and B in the child_map. When
++    the tool reads B (the fk_target_table of that test), the test is an
++    *incoming* relationship test and must be skipped: B's primary key must not
++    be turned into a foreign key pointing back at A.
++    """
++
++    def setUp(self):
++        """Must specify dbt manifest path"""
++        self.interface = DbtInterface(
++            database="test",
++            schema="public",
++            manifest_path="tests/fixtures/sample_project/target/manifest.json",
++        )
++
++    def _column(self, model_name: str, column_name: str):
++        models, _ = self.interface.parser.read_models()
++        model = next(m for m in models if m.name == model_name)
++        return next(c for c in model.columns if c.name == column_name)
++
++    def test_relationships_only_read_outgoing(self):
++        # The fixture declares a single relationship test on "orders":
++        #   orders.customer_id -> customers.customer_id
++        #
++        # Reading "customers" (the fk_target_table of that test) must NOT mark
++        # customers.customer_id as a foreign key to orders; it is the primary
++        # key of customers and only referenced by the incoming test.
++        customers_customer_id = self._column("customers", "CUSTOMER_ID")
++        self.assertIsNone(
++            customers_customer_id.fk_target_table,
++            "Primary key of customers must not become a foreign key "
++            "because of the incoming relationship test from orders",
++        )
++        self.assertIsNone(customers_customer_id.fk_target_field)
++        self.assertNotEqual(customers_customer_id.semantic_type, "type/FK")
++
++        # Reading "orders" (the model that declares the test) must still mark
++        # orders.customer_id as a foreign key to customers.
++        orders_customer_id = self._column("orders", "CUSTOMER_ID")
++        self.assertEqual(orders_customer_id.fk_target_table, "PUBLIC.CUSTOMERS")
++        self.assertEqual(orders_customer_id.fk_target_field, "CUSTOMER_ID")
++        self.assertEqual(orders_customer_id.semantic_type, "type/FK")
++
++
++if __name__ == "__main__":
++    unittest.main()

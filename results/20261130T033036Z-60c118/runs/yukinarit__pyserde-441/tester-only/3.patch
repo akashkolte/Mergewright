@@ -1,0 +1,115 @@
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..0fc0e0e
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,109 @@
++"""
++Reproduction test for:
++serde.compat.SerdeError: Can not serialize with untagged union of dict[str, Any]
++
++Serializing a dataclass that contains a `list[DataclassA | DataclassB]` under
++`Untagged` tagging, where one of the union members has a `dict[str, Any]` field,
++raises `SerdeError: Can not serialize ... for Union[...]` even though the object
++matches the union member.
++
++The trivial cases (`BarWithDict` alone, and `list[BarWithDict]`) work fine, so
++the bug is specific to the untagged union inside a list.
++"""
++
++from dataclasses import dataclass
++from typing import Any, Dict, List, Union
++
++import pytest
++
++from serde import Untagged, from_dict, serde, to_dict
++from serde.json import from_json, to_json
++
++try:
++    from serde.yaml import from_yaml, to_yaml
++
++    HAS_YAML = True
++except ImportError:  # pragma: no cover
++    HAS_YAML = False
++
++
++@dataclass
++class FooWithString:
++    foo: str
++
++
++@dataclass
++class BarWithDict:
++    bar: Dict[str, Any]
++
++
++@serde(tagging=Untagged)
++@dataclass
++class Klass:
++    foobars: List[Union[FooWithString, BarWithDict]]
++
++
++good_yaml = """
++foobars:
++  - foo: string
++  - bar:
++      key: value
++"""
++
++
++def test_untagged_union_with_dict_any_field():
++    """
++    The exact scenario from the issue: an untagged union list where one member
++    holds a `dict[str, Any]`. Serializing the deserialized object must not raise.
++    """
++    config = from_json(
++        Klass, '{"foobars": [{"foo": "string"}, {"bar": {"key": "value"}}]}'
++    )
++    assert config.foobars[0] == FooWithString(foo="string")
++    assert config.foobars[1] == BarWithDict(bar={"key": "value"})
++
++    # This is where the bug triggers: SerdeError is raised instead of producing
++    # the dict representation.
++    d = to_json(config)
++    assert d == '{"foobars": [{"foo": "string"}, {"bar": {"key": "value"}}]}'
++
++
++@pytest.mark.skipif(not HAS_YAML, reason="pyyaml is not installed")
++def test_untagged_union_with_dict_any_field_yaml():
++    """
++    The exact code from the issue, using yaml.
++    """
++    config = from_yaml(Klass, good_yaml)
++    assert config.foobars[0] == FooWithString(foo="string")
++    assert config.foobars[1] == BarWithDict(bar={"key": "value"})
++
++    out = to_yaml(config)
++    assert "foo: string" in out
++    assert "key: value" in out
++
++
++def test_untagged_union_with_dict_any_field_direct_dict():
++    """
++    Same as above but through `to_dict`/`from_dict` directly.
++    """
++    d = {"foobars": [{"foo": "string"}, {"bar": {"key": "value"}}]}
++    config = from_dict(Klass, d)
++    assert config.foobars[0] == FooWithString(foo="string")
++    assert config.foobars[1] == BarWithDict(bar={"key": "value"})
++
++    assert to_dict(config) == d
++
++
++def test_untagged_union_with_dict_any_field_single_member():
++    """
++    The trivial case from the issue: `list[BarWithDict]` (no union) works fine.
++    This documents the working behavior for comparison.
++    """
++
++    @serde(tagging=Untagged)
++    @dataclass
++    class KlassListOnly:
++        foobars: List[BarWithDict]
++
++    config = KlassListOnly(foobars=[BarWithDict(bar={"key": "value"})])
++    assert to_dict(config) == {"foobars": [{"bar": {"key": "value"}}]}
