@@ -55,25 +55,26 @@ def repo(tmp_path: Path) -> Path:
     return root
 
 
-def run_tester(repo: Path, replies: list[LLMResponse], tester_max_steps: int = 20):
+def run_tester(repo: Path, replies: list[LLMResponse], limits: Limits | None = None):
     """Run the tester-only graph on the repo. Returns the final state and the log events."""
+    limits = limits or Limits()
     log = RunLog(repo.parent / "run.jsonl", echo=None)
     sandbox = LocalSandbox(repo)
     sandbox.reset(git(repo, "rev-parse", "HEAD"), "")  # as the environment does at the start
     deps = AgentDeps(
         llm=ScriptedLLM(replies), workspace=Workspace(repo), log=log, sandbox=sandbox,
-        test_command=COMMAND,
+        limits=limits, test_command=COMMAND,
     )  # fmt: skip
-    graph = build_tester_only_graph(deps, tester_max_steps)
+    graph = build_tester_only_graph(deps)
     final = graph.invoke(
-        initial_tester_state("add ignores its second argument", repo),
-        config={"recursion_limit": recursion_limit(Limits())},
+        initial_tester_state("add ignores its second argument", repo, limits),
+        config={"recursion_limit": recursion_limit(limits)},
     )
     return final, log.events()
 
 
 def test_the_tester_starts_with_its_rules_the_issue_and_the_repo_map(repo: Path):
-    state = initial_tester_state("add ignores its second argument", repo)
+    state = initial_tester_state("add ignores its second argument", repo, Limits())
 
     system, user = state["messages"]
     assert system["content"] == TESTER_SYSTEM_PROMPT
@@ -130,6 +131,6 @@ def test_only_the_test_file_is_checked_not_other_files_left_in_the_workspace(rep
 def test_the_tester_has_its_own_step_cap(repo: Path):
     reads = [call("read_file", path="pkg/__init__.py")] * 5
 
-    final, _ = run_tester(repo, reads, tester_max_steps=3)
+    final, _ = run_tester(repo, reads, Limits(tester_max_steps=3))
 
     assert (final["status"], final["reason"]) == ("FAILED_BUDGET", "step cap 3")

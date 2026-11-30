@@ -19,13 +19,11 @@ from pathlib import Path
 
 from mergewright.testing import SKIP_DIRS
 
-MAX_MAP_CHARS = 8_000  # about 2,000 tokens: enough to orient, small next to the model's context
-
 _NO_SYMBOLS = "(classes and functions left out: the map is too long; use search_code to find them)"
 _MORE_FILES = "... and {} more files not shown; use search_code to find them"
 
 
-def repo_map(root: Path, max_chars: int = MAX_MAP_CHARS) -> str:
+def repo_map(root: Path, max_chars: int) -> str:
     """The map of the repository at root, at most max_chars long.
 
     When the full map is too long, it tries again without the symbols (files only). When even

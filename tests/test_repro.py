@@ -59,7 +59,7 @@ def check(repo: tuple[LocalSandbox, str], test_code: str):
     sandbox.reset(base, "")
     (sandbox.root / REPRO_PATH).write_text(test_code)
     patch = sandbox.diff()
-    return check_reproduction(sandbox, base, patch, COMMAND, REPRO_PATH, timeout_s=60)
+    return check_reproduction(sandbox, base, patch, COMMAND, REPRO_PATH, timeout_s=60, runs=3)
 
 
 # --- What counts as showing the bug --------------------------------------------------------
@@ -132,7 +132,7 @@ PASSES = ExecResult(0, f"==== short test summary info ====\nPASSED {REPRO_PATH}:
 def test_a_test_that_fails_then_passes_is_flaky():
     sandbox = ScriptedSandbox([FAILS, PASSES])
 
-    result = check_reproduction(sandbox, "base", "patch", COMMAND, REPRO_PATH, timeout_s=60)
+    result = check_reproduction(sandbox, "base", "patch", COMMAND, REPRO_PATH, timeout_s=60, runs=3)
 
     assert (result.valid, result.reason) == (False, "flaky")
     assert sandbox.resets == [("base", "patch")]  # one reset, then stop at the first bad run
@@ -141,7 +141,7 @@ def test_a_test_that_fails_then_passes_is_flaky():
 def test_a_test_that_passes_in_the_first_run_is_not_called_flaky():
     sandbox = ScriptedSandbox([PASSES])
 
-    result = check_reproduction(sandbox, "base", "patch", COMMAND, REPRO_PATH, timeout_s=60)
+    result = check_reproduction(sandbox, "base", "patch", COMMAND, REPRO_PATH, timeout_s=60, runs=3)
 
     assert result.reason == "passes_on_base"
 
@@ -149,7 +149,7 @@ def test_a_test_that_passes_in_the_first_run_is_not_called_flaky():
 def test_a_timeout_is_not_a_reproduction():
     sandbox = ScriptedSandbox([ExecResult(124, "", True)])
 
-    result = check_reproduction(sandbox, "base", "patch", COMMAND, REPRO_PATH, timeout_s=60)
+    result = check_reproduction(sandbox, "base", "patch", COMMAND, REPRO_PATH, timeout_s=60, runs=3)
 
     assert (result.valid, result.reason) == (False, "timed_out")
 
