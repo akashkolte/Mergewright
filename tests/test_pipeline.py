@@ -9,7 +9,7 @@ import pytest
 from mergewright.config import Limits
 from mergewright.graph import AgentDeps, recursion_limit
 from mergewright.llm import LLMResponse, ScriptedLLM, ToolCall
-from mergewright.pipeline import build_tester_only_graph, initial_tester_state
+from mergewright.pipeline import build_bt_graph, build_tester_only_graph, initial_tester_state
 from mergewright.prompts import TESTER_SYSTEM_PROMPT
 from mergewright.runlog import RunLog
 from mergewright.tools import REPRO_TEST_FILE, Workspace
@@ -55,8 +55,9 @@ def repo(tmp_path: Path) -> Path:
     return root
 
 
-def run_tester(repo: Path, replies: list[LLMResponse], limits: Limits | None = None):
-    """Run the tester-only graph on the repo. Returns the final state and the log events."""
+def run_tester(repo: Path, replies: list[LLMResponse], limits: Limits | None = None, build=None):
+    """Run a Tester graph on the repo (tester-only by default). Returns the final state and
+    the log events."""
     limits = limits or Limits()
     log = RunLog(repo.parent / "run.jsonl", echo=None)
     sandbox = LocalSandbox(repo)
@@ -65,7 +66,7 @@ def run_tester(repo: Path, replies: list[LLMResponse], limits: Limits | None = N
         llm=ScriptedLLM(replies), workspace=Workspace(repo), log=log, sandbox=sandbox,
         limits=limits, test_command=COMMAND,
     )  # fmt: skip
-    graph = build_tester_only_graph(deps)
+    graph = (build or build_tester_only_graph)(deps)
     final = graph.invoke(
         initial_tester_state("add ignores its second argument", repo, limits),
         config={"recursion_limit": recursion_limit(limits)},
@@ -134,3 +135,69 @@ def test_the_tester_has_its_own_step_cap(repo: Path):
     final, _ = run_tester(repo, reads, Limits(tester_max_steps=3))
 
     assert (final["status"], final["reason"]) == ("FAILED_BUDGET", "step cap 3")
+
+
+# --- b_t: the Tester as the gate for the Coder (step 18b) ------------------------------------
+
+FIX = call("edit_file", path="pkg/__init__.py", old="return a\n", new="return a + b\n")
+WRONG_FIX = call("edit_file", path="pkg/__init__.py", old="return a\n", new="return b\n")
+FINISH = call("finish", summary="add now adds b")
+
+
+def run_bt(repo: Path, replies: list[LLMResponse]):
+    return run_tester(repo, replies, build=build_bt_graph)
+
+
+def test_bt_hands_a_valid_test_to_the_coder_and_ends_done_when_it_passes(repo: Path):
+    final, events = run_bt(repo, [write(SHOWS_BUG), SUBMIT, FIX, FINISH])
+
+    assert (final["status"], final["test_attempts"]) == ("DONE", 1)
+    system, first = final["messages"][:2]
+    assert "You are the Coder agent" in system["content"]  # a fresh conversation
+    assert f"already exists: {REPRO_PATH}" in first["content"]
+    assert f"- {REPRO_PATH}::test_add" in first["content"]
+    agents = [(e["agent"], e["tool"]) for e in events if e["event"] == "tool_call"]
+    assert agents == [
+        ("tester", "write_repro_test"), ("tester", "submit_test"),
+        ("coder", "edit_file"), ("coder", "finish"), ("validator", "run_tests"),
+    ]  # fmt: skip
+    assert final["steps"] == 4  # one step budget for the whole run
+
+
+def test_bt_ends_not_reproduced_and_the_coder_never_runs(repo: Path):
+    final, events = run_bt(repo, [write(PASSES), SUBMIT, write(PASSES), SUBMIT])
+
+    assert final["status"] == "NOT_REPRODUCED"
+    assert not [e for e in events if e.get("agent") == "coder"]
+
+
+def test_bt_gives_up_when_the_coder_cannot_make_the_test_pass(repo: Path):
+    final, _ = run_bt(repo, [write(SHOWS_BUG), SUBMIT, WRONG_FIX, FINISH, FINISH, FINISH])
+
+    assert (final["status"], final["test_attempts"]) == ("FAILED_NO_FIX", 3)
+    sent = [m["content"] for m in final["messages"] if "test suite failed" in (m["content"] or "")]
+    assert len(sent) == 2  # after attempts 1 and 2; attempt 3 ends the run
+    assert all(f"- {REPRO_PATH}::test_add" in message for message in sent)
+
+
+def test_bt_requires_the_test_even_when_the_suite_does_not_collect_it(repo: Path):
+    """This repo collects only *_test.py files, so the full suite skips the Tester's file."""
+    (repo / "pytest.ini").write_text("[pytest]\npython_files = *_test.py\n")
+    (repo / "tests" / "test_old.py").rename(repo / "tests" / "old_test.py")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", "collect only *_test.py")
+
+    final, _ = run_bt(repo, [write(SHOWS_BUG), SUBMIT, WRONG_FIX, FINISH, FINISH, FINISH])
+
+    assert final["status"] == "FAILED_NO_FIX"  # the suite passes, but the test does not
+
+
+def test_in_bt_the_coder_cannot_edit_the_testers_test(repo: Path):
+    cheat = call("edit_file", path=REPRO_PATH, old="== 3", new="== 1")
+
+    final, events = run_bt(repo, [write(SHOWS_BUG), SUBMIT, cheat, FIX, FINISH])
+
+    refused = next(e for e in events if e.get("tool") == "edit_file")
+    assert (refused["agent"], refused["ok"]) == ("coder", False)
+    assert final["status"] == "DONE"
+    assert "== 3" in (repo / REPRO_PATH).read_text()
