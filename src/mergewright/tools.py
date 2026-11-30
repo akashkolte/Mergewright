@@ -49,10 +49,16 @@ class ToolError(Exception):
 
 
 class Workspace:
-    """A directory the tools may read and change. Nothing outside it is reachable."""
+    """A directory the tools may read and change. Nothing outside it is reachable.
 
-    def __init__(self, root: Path) -> None:
+    protect_all_tests: Base's guard protects tests/ folders and test_*.py files only. Phase 2
+    systems set this to also protect test/ folders and *_test.py files, so the Coder cannot
+    edit the tests of any common layout (LLD L12). Base keeps its guard: it is frozen.
+    """
+
+    def __init__(self, root: Path, protect_all_tests: bool = False) -> None:
         self.root = root.resolve()
+        self.protect_all_tests = protect_all_tests
 
     def resolve(self, path: str) -> Path:
         if not path or Path(path).is_absolute():
@@ -115,13 +121,7 @@ def search_code(ws: Workspace, pattern: str, glob: str = "*.py") -> list[dict[st
 def edit_file(ws: Workspace, path: str, old: str, new: str) -> str:
     """Replace the one exact occurrence of old with new. Tests, test config and CI are denied."""
     target = ws.resolve(path)
-    rel_parts = Path(ws.relative(target)).parts
-    filename = rel_parts[-1]
-    if (
-        DENIED_EDIT_DIRS.intersection(rel_parts[:-1])
-        or filename.startswith("test_")
-        or filename in DENIED_EDIT_FILES
-    ):
+    if _edit_denied(Path(ws.relative(target)).parts, ws.protect_all_tests):
         raise ToolError(
             f"editing {path} is not allowed (tests, pytest config, .git and .github are protected)"
         )
@@ -137,6 +137,18 @@ def edit_file(ws: Workspace, path: str, old: str, new: str) -> str:
         raise ToolError(f"old text found {count} times in {path}; include more context")
     target.write_text(source.replace(old, new), encoding="utf-8")
     return f"edited {path}: replaced {old.count(chr(10)) + 1} line(s)"
+
+
+def _edit_denied(parts: tuple[str, ...], protect_all_tests: bool) -> bool:
+    """True if edit_file must refuse this path (given as its parts, relative to the root)."""
+    folders, filename = parts[:-1], parts[-1]
+    if DENIED_EDIT_DIRS.intersection(folders) or filename in DENIED_EDIT_FILES:
+        return True
+    if filename.startswith("test_"):
+        return True
+    if protect_all_tests:  # the layouts Base's guard misses: test/ folders and *_test.py
+        return "test" in folders or filename.endswith("_test.py")
+    return False
 
 
 def _whitespace_hint(source: str, old: str) -> str:
