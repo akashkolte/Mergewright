@@ -21,6 +21,7 @@ from __future__ import annotations
 import time
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
+from pathlib import Path
 from typing import Any, Literal, TypedDict
 
 from langgraph.graph import END, START, StateGraph
@@ -79,6 +80,15 @@ class AgentDeps:
     # The Coder by default; the Tester (Phase 2) reuses the same nodes with its own values.
     agent: str = "coder"
     tools: tuple[str, ...] = CODER_TOOLS
+
+
+# Builds a run's first state from the issue, the workspace and the limits. Each system names one.
+StartState = Callable[[str, Path, Limits], dict[str, Any]]
+
+
+def start_base(issue: str, workspace_root: Path, limits: Limits) -> AgentState:
+    """Base's first state: only the issue is needed."""
+    return initial_state(issue)
 
 
 def initial_state(issue: str) -> AgentState:
