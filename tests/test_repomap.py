@@ -49,7 +49,7 @@ def repo(tmp_path: Path) -> Path:
 
 
 def test_the_map_lists_files_and_the_symbols_of_code_files(repo: Path):
-    assert repo_map(repo).splitlines() == [
+    assert repo_map(repo, 8_000).splitlines() == [
         "README.md",  # every file at the top of the repo
         "pyproject.toml",
         "src/pkg/broken.py",  # does not parse: listed without symbols
@@ -65,13 +65,13 @@ def test_symlinks_are_not_followed(repo: Path, tmp_path_factory: pytest.TempPath
     (repo / "linked").symlink_to(outside)
     (repo / "link.py").symlink_to(outside / "secret.py")
 
-    assert "secret" not in repo_map(repo)
+    assert "secret" not in repo_map(repo, 8_000)
 
 
 def test_a_long_map_drops_the_symbols_first(tmp_path: Path):
     many = "".join(f"def function_{i}():\n    pass\n" for i in range(50))
     repo = make_repo(tmp_path, {"pkg/big.py": many, "pkg/small.py": "def one():\n    pass\n"})
-    full = repo_map(repo)
+    full = repo_map(repo, 8_000)
 
     shorter = repo_map(repo, max_chars=len(full) - 1)
 

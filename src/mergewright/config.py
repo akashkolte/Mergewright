@@ -28,6 +28,13 @@ class Limits:
     # result does not depend on the endpoint's speed. Room for 50 steps and 3 full gate runs.
     wall_clock_s: float = 5400.0
 
+    # Phase 2: the Tester and the reproduction check. Base does not use them. They are here so
+    # that every setting that changes a result is in one place and in each eval's manifest.
+    tester_max_steps: int = 20  # the Tester's share of max_steps (LLD L6)
+    repro_tries: int = 2  # the Tester's first test, plus one retry with the check's reason (L8)
+    repro_runs: int = 3  # runs per check: a flaky test must not become the target (L4)
+    repo_map_chars: int = 8_000  # the repo map's size, about 2,000 tokens
+
 
 @dataclass(frozen=True)
 class LiveSettings:

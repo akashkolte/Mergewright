@@ -24,6 +24,7 @@ from typing import Any
 
 from langgraph.graph import END, START, StateGraph
 
+from mergewright.config import Limits
 from mergewright.graph import AgentDeps, AgentState, coder_step, tools_step
 from mergewright.prompts import TESTER_SYSTEM_PROMPT, repro_retry_message, tester_message
 from mergewright.repomap import repo_map
@@ -31,9 +32,6 @@ from mergewright.repro import ReproResult, check_reproduction, repro_section
 from mergewright.sandbox import CanaryLeakError
 from mergewright.sandbox.docker import GIT
 from mergewright.tools import TESTER_TOOLS
-
-TESTER_MAX_STEPS = 20  # the Tester's share of the run's 50 steps (LLD L6)
-REPRO_TRIES = 2  # the first try, plus one retry with the check's reason (LLD L8)
 
 
 class TesterState(AgentState):
@@ -44,12 +42,13 @@ class TesterState(AgentState):
     repro_reasons: list[str]  # the check's reason on each try: "ok", or why not valid
 
 
-def initial_tester_state(issue: str, workspace_root: Path) -> TesterState:
+def initial_tester_state(issue: str, workspace_root: Path, limits: Limits) -> TesterState:
     """The Tester's first messages: its rules, then the issue and the repo map."""
+    repo = repo_map(workspace_root, limits.repo_map_chars)
     return {
         "messages": [
             {"role": "system", "content": TESTER_SYSTEM_PROMPT},
-            {"role": "user", "content": tester_message(issue, repo_map(workspace_root))},
+            {"role": "user", "content": tester_message(issue, repo)},
         ],
         "steps": 0,
         "test_attempts": 0,
@@ -61,13 +60,13 @@ def initial_tester_state(issue: str, workspace_root: Path) -> TesterState:
     }
 
 
-def tester_deps(deps: AgentDeps, max_steps: int = TESTER_MAX_STEPS) -> AgentDeps:
+def tester_deps(deps: AgentDeps) -> AgentDeps:
     """The same deps, acting as the Tester: its name, its tools and its step cap.
 
     The cap never goes above the run's own cap, so all agents together stay within Base's
     budget.
     """
-    cap = min(max_steps, deps.limits.max_steps)
+    cap = min(deps.limits.tester_max_steps, deps.limits.max_steps)
     return replace(
         deps, agent="tester", tools=TESTER_TOOLS, limits=replace(deps.limits, max_steps=cap)
     )
@@ -85,7 +84,7 @@ def repro_check_step(state: TesterState, deps: AgentDeps) -> dict[str, Any]:
     if path:
         result = check_reproduction(
             deps.sandbox, _base_commit(deps), patch, deps.test_command, path,
-            timeout_s=deps.limits.tool_timeout_s,
+            timeout_s=deps.limits.tool_timeout_s, runs=deps.limits.repro_runs,
         )  # fmt: skip
     else:
         result = ReproResult(False, "no_file", [])
@@ -101,7 +100,7 @@ def repro_check_step(state: TesterState, deps: AgentDeps) -> dict[str, Any]:
     if result.valid:
         test_ids = sorted(result.outcomes_per_run[0])
         return {"repro_reasons": reasons, "repro_path": path, "repro_test_ids": test_ids}
-    if len(reasons) >= REPRO_TRIES:
+    if len(reasons) >= deps.limits.repro_tries:
         reason = f"no valid reproduction test after {len(reasons)} tries: {result.reason}"
         return {"repro_reasons": reasons, "status": "NOT_REPRODUCED", "reason": reason}
     retry = {"role": "user", "content": repro_retry_message(result.reason, result.output)}
@@ -147,10 +146,10 @@ def next_after_repro_check(state: TesterState) -> str:
 # --- Graphs --------------------------------------------------------------------------------
 
 
-def build_tester_only_graph(deps: AgentDeps, tester_max_steps: int = TESTER_MAX_STEPS):
+def build_tester_only_graph(deps: AgentDeps):
     """The tester-only system (step 18a): the Tester and the check, with no Coder."""
     started = deps.clock()
-    tester = tester_deps(deps, tester_max_steps)
+    tester = tester_deps(deps)
     graph = StateGraph(TesterState)
     # coder_step and tools_step are the shared agent nodes; tester_deps makes them the Tester.
     graph.add_node("tester", lambda state: coder_step(state, tester, started))

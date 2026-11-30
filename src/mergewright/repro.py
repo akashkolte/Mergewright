@@ -23,8 +23,6 @@ from mergewright.sandbox import Sandbox
 from mergewright.testing import parse_pytest_results
 from mergewright.tools import REPRO_TEST_FILE
 
-RUNS = 3  # a flaky test must not become the target, so the test must fail every time
-
 # These always mean the test cannot even run, so they never show the bug.
 _BROKEN_TEST_ERRORS = ("ImportError", "ModuleNotFoundError", "SyntaxError")
 # These show the bug when the repo's code raises them, and a typo when the test raises them.
@@ -69,7 +67,7 @@ def check_reproduction(
     test_command: str,
     repro_path: str,
     timeout_s: float,
-    runs: int = RUNS,
+    runs: int,
 ) -> ReproResult:
     """Run the Tester's test file on the unfixed code `runs` times and judge it.
 
