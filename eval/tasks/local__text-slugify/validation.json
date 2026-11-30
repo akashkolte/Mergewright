@@ -4,51 +4,12 @@
   "problems": [],
   "flaky": [],
   "image": "mergewright-python:1",
-  "fingerprint": "sha256:fd9a09bd5dedda795540371db3697981571f656863a4e4d1467e3fc78f975b66",
-  "validated_at": "2026-11-29T22:45:39Z",
-  "seconds": 7.02,
+  "fingerprint": "sha256:c82f6d321cc96adb50db6e5df5788aba41381ae54f5de6152fed3c23783ff5b7",
+  "validated_at": "2026-11-30T02:00:53Z",
+  "seconds": 7.14,
   "runs": [
     {
       "run": 1,
-      "empty": {
-        "resolved": false,
-        "tests": {
-          "tests/test_textutil.py::test_slugify_collapses_runs_of_separators": "FAILED",
-          "tests/test_textutil.py::test_slugify_lowercases_and_joins_words": "PASSED",
-          "tests/test_textutil.py::test_slugify_custom_separator": "PASSED",
-          "tests/test_textutil.py::test_slugify_strips_leading_and_trailing_punctuation": "PASSED",
-          "tests/test_textutil.py::test_truncate_keeps_short_text": "PASSED",
-          "tests/test_textutil.py::test_truncate_cuts_long_text": "PASSED"
-        },
-        "f2p_failing": [
-          "tests/test_textutil.py::test_slugify_collapses_runs_of_separators"
-        ],
-        "p2p_failing": [],
-        "patch_applies": true,
-        "timed_out": false,
-        "infra_error": "",
-        "seconds": 1.1
-      },
-      "gold": {
-        "resolved": true,
-        "tests": {
-          "tests/test_textutil.py::test_slugify_collapses_runs_of_separators": "PASSED",
-          "tests/test_textutil.py::test_slugify_lowercases_and_joins_words": "PASSED",
-          "tests/test_textutil.py::test_slugify_custom_separator": "PASSED",
-          "tests/test_textutil.py::test_slugify_strips_leading_and_trailing_punctuation": "PASSED",
-          "tests/test_textutil.py::test_truncate_keeps_short_text": "PASSED",
-          "tests/test_textutil.py::test_truncate_cuts_long_text": "PASSED"
-        },
-        "f2p_failing": [],
-        "p2p_failing": [],
-        "patch_applies": true,
-        "timed_out": false,
-        "infra_error": "",
-        "seconds": 1.04
-      }
-    },
-    {
-      "run": 2,
       "empty": {
         "resolved": false,
         "tests": {
@@ -83,7 +44,46 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 1.31
+        "seconds": 1.16
+      }
+    },
+    {
+      "run": 2,
+      "empty": {
+        "resolved": false,
+        "tests": {
+          "tests/test_textutil.py::test_slugify_collapses_runs_of_separators": "FAILED",
+          "tests/test_textutil.py::test_slugify_lowercases_and_joins_words": "PASSED",
+          "tests/test_textutil.py::test_slugify_custom_separator": "PASSED",
+          "tests/test_textutil.py::test_slugify_strips_leading_and_trailing_punctuation": "PASSED",
+          "tests/test_textutil.py::test_truncate_keeps_short_text": "PASSED",
+          "tests/test_textutil.py::test_truncate_cuts_long_text": "PASSED"
+        },
+        "f2p_failing": [
+          "tests/test_textutil.py::test_slugify_collapses_runs_of_separators"
+        ],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.26
+      },
+      "gold": {
+        "resolved": true,
+        "tests": {
+          "tests/test_textutil.py::test_slugify_collapses_runs_of_separators": "PASSED",
+          "tests/test_textutil.py::test_slugify_lowercases_and_joins_words": "PASSED",
+          "tests/test_textutil.py::test_slugify_custom_separator": "PASSED",
+          "tests/test_textutil.py::test_slugify_strips_leading_and_trailing_punctuation": "PASSED",
+          "tests/test_textutil.py::test_truncate_keeps_short_text": "PASSED",
+          "tests/test_textutil.py::test_truncate_cuts_long_text": "PASSED"
+        },
+        "f2p_failing": [],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.11
       }
     },
     {
@@ -105,7 +105,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 1.23
+        "seconds": 1.2
       },
       "gold": {
         "resolved": true,
@@ -122,7 +122,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 1.13
+        "seconds": 1.2
       }
     }
   ]
