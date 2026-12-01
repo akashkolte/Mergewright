@@ -15,6 +15,7 @@ OUTCOMES = {
     "no_fix": ("FAILED_NO_FIX", False, None),
     "not_reproduced": ("NOT_REPRODUCED", False, None),
     "reproduced": ("DONE", False, None),  # tester-only: a valid test, no fix
+    "test_disputed": ("TEST_DISPUTED", False, None),
     "infra": ("ERROR", False, "SandboxError: daemon gone"),
 }
 
@@ -223,3 +224,14 @@ def test_a_base_eval_has_no_tester_table(tmp_path: Path):
     text = report(write_eval(tmp_path, "e1", {"t1": ["resolved"]}))
 
     assert "## Tester" not in text
+
+
+def test_the_report_counts_disputes_and_how_many_were_right(tmp_path: Path):
+    trials = {"t1": ["test_disputed", "resolved"], "t2": ["test_disputed", "no_fix"]}
+    extra = {
+        "t1": [{**repro_record(True), "dispute_correct": True}, repro_record(True)],
+        "t2": [{**repro_record(True), "dispute_correct": False}, repro_record(True)],
+    }
+    text = report(write_eval(tmp_path, "e1", trials, system="b_t", extra=extra))
+
+    assert row(text, "b_t (e1)", "## Disputes")[1:] == ["2 of 4", "1 of 2"]

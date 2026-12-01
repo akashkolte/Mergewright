@@ -22,6 +22,7 @@ import shlex
 import shutil
 import subprocess
 import time
+from collections import Counter
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass
@@ -36,7 +37,7 @@ from mergewright.config import Limits, Price
 from mergewright.graph import GraphBuilder, StartState, build_graph, start_base
 from mergewright.llm import LLMClient
 from mergewright.oracle import OracleResult, evaluate, fingerprint, validation_state
-from mergewright.pipeline import build_tester_only_graph, initial_tester_state
+from mergewright.pipeline import build_bt_graph, build_tester_only_graph, initial_tester_state
 from mergewright.repro import repro_section
 from mergewright.runlog import RunLog
 from mergewright.runner import RunResult, run_agent
@@ -67,6 +68,8 @@ SYSTEMS: dict[str, System] = {
     "base": System(build=build_graph),  # the Milestone 2 agent, default config, frozen
     # Step 18a: the Tester and the reproduction check alone, measured against the gold patch.
     "tester-only": System(build=build_tester_only_graph, start=initial_tester_state, fixes=False),
+    # Step 18b: Base with the Tester as the gate. The Coder must make the Tester's test pass.
+    "b_t": System(build=build_bt_graph, start=initial_tester_state),
 }
 RUNTIME = "R0"  # in-process LangGraph; the durable runtimes come in Phase 3
 _PACKAGES = ("mergewright", "langgraph", "openai", "pydantic")
@@ -155,14 +158,22 @@ def failure_category(
     return _STATUS_CATEGORIES.get(status, "error")
 
 
-def run_usage(log_file: Path) -> dict[str, int]:
-    """Tokens and Coder tool calls from a run log (the Validator's runs are in test_attempts)."""
+def run_usage(log_file: Path) -> dict[str, Any]:
+    """Tokens and the agents' tool calls from a run log.
+
+    Every agent's calls count (the Tester's and the Coder's), not only the Coder's.
+    The Validator is code, not an agent: its test runs are in test_attempts.
+    """
     events = RunLog(log_file, echo=None).events() if log_file.is_file() else []
     calls = [e for e in events if e["event"] == "llm_call"]
+    by_agent = Counter(
+        e["agent"] for e in events if e["event"] == "tool_call" and e["agent"] != "validator"
+    )
     return {
         "tokens_in": sum(e.get("prompt_tokens", 0) for e in calls),
         "tokens_out": sum(e.get("completion_tokens", 0) for e in calls),
-        "tool_calls": sum(1 for e in events if e["event"] == "tool_call" and e["agent"] == "coder"),
+        "tool_calls": sum(by_agent.values()),
+        "tool_calls_by_agent": dict(sorted(by_agent.items())),  # for example {"tester": 9}
     }
 
 
@@ -269,6 +280,9 @@ def repro_fields(
     repro_valid: the reproduction check passed. repro_file_valid: every test in the file passes
     with the gold patch. repro_main_valid: the first (main) test passes with it. The gold check
     is eval-harness code: the system under test never sees the gold patch (LLD L9).
+
+    dispute_correct (TEST_DISPUTED runs only): the Coder was right that the test is wrong, that
+    is, a test in the file fails even with the gold patch (LLD L15).
     """
     reasons = result.details["repro_reasons"]
     test_ids = result.details["repro_test_ids"]
@@ -285,6 +299,8 @@ def repro_fields(
         outcomes = gold_check(task, path, patch, work_dir)
         fields["repro_file_valid"] = all(outcomes.get(t) == "PASSED" for t in test_ids)
         fields["repro_main_valid"] = outcomes.get(test_ids[0]) == "PASSED"
+    if result.status == "TEST_DISPUTED":
+        fields["dispute_correct"] = fields["repro_file_valid"] is False
     return fields
 
 
@@ -409,9 +425,17 @@ def run_eval(
     manifest["finished_at"] = invocation["finished_at"] = utc_stamp(now())
     _write_json(out / "manifest.json", manifest)
     if echo:
-        resolved = sum(record["resolved"] for record in records)
-        echo(f"resolved {resolved} of {len(records)} trials; results in {out}")
+        echo(f"{_outcome_line(spec, records)}; results in {out}")
     return out
+
+
+def _outcome_line(spec: EvalSpec, records: list[dict[str, Any]]) -> str:
+    """The eval's last line: resolved trials, or valid tests for a system that writes no fix."""
+    if SYSTEMS[spec.system].fixes:
+        resolved = sum(bool(r["resolved"]) for r in records)
+        return f"resolved {resolved} of {len(records)} trials"
+    valid = sum(bool(r.get("repro_valid")) for r in records)
+    return f"valid test in {valid} of {len(records)} trials"
 
 
 # Manifest fields that must match for a resumed eval: every trial comes from the same system.
