@@ -134,9 +134,11 @@ def _files_to_search(ws: Workspace, glob: str, path: str | None) -> Iterator[Pat
         dirnames[:] = sorted(d for d in dirnames if d not in SKIP_DIRS)
         for name in sorted(filenames):
             file = Path(dirpath) / name
-            # A symlink can point outside the workspace or to a missing file.
-            target = file.resolve()
-            if fnmatch.fnmatch(name, glob) and target.is_relative_to(ws.root) and target.is_file():
+            # A symlink can be broken or a loop (is_file is False; resolve can raise on a loop),
+            # or point outside the workspace.
+            if not fnmatch.fnmatch(name, glob) or not file.is_file():
+                continue
+            if file.resolve().is_relative_to(ws.root):
                 yield file
 
 

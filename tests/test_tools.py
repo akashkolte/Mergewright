@@ -155,6 +155,16 @@ def test_search_code_skips_a_symlink_to_a_missing_file(buggy_calc: Path, count: 
     assert len(hits) == count
 
 
+@pytest.mark.parametrize("name", ["loop.py", "loop.txt"])  # matches the glob, does not match
+def test_search_code_skips_a_symlink_loop(buggy_calc: Path, name: str):
+    (buggy_calc / "one.py").write_text("needle\n")
+    (buggy_calc / name).symlink_to(name)
+
+    hits = search_code(Workspace(buggy_calc), "needle")
+
+    assert [hit["path"] for hit in hits] == ["one.py"]
+
+
 @pytest.mark.parametrize("path", ["pkg/one.py", "pkg", "pkg/"])
 def test_search_code_path_limits_the_search(buggy_calc: Path, path: str):
     (buggy_calc / "pkg").mkdir()
