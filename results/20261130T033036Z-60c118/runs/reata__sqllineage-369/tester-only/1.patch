@@ -1,0 +1,31 @@
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..f34d2df
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,25 @@
++from sqllineage.runner import LineageRunner
++
++SQL = """INSERT INTO db.table1 ("date")
++WITH raw AS (
++  SELECT
++    date
++  FROM db.table2
++), model AS (
++  SELECT
++    raw.date
++  FROM raw
++  LEFT JOIN db.table3 USING (date)
++)
++SELECT * FROM model
++"""
++
++
++def test_explore_sqlparse():
++    lr = LineageRunner(SQL, dialect="non-validating")
++    raise AssertionError("SQLPARSE: " + str(lr._stmt_holders[0]))
++
++
++def test_explore_sqlfluff():
++    lr = LineageRunner(SQL, dialect="ansi")
++    raise AssertionError("SQLFLUFF: " + str(lr._stmt_holders[0]))

@@ -1,0 +1,154 @@
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..dcc6f44
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,148 @@
++import pytest
++
++from graphql import GraphQLError
++from graphql.language import parse
++from graphql.validation import validate
++
++from ariadne import make_executable_schema
++from ariadne.validation import cost_validator
++
++cost_directive = """
++directive @cost(complexity: Int, multipliers: [String!], useMultipliers: Boolean) on FIELD | FIELD_DEFINITION
++"""
++
++
++@pytest.fixture
++def schema():
++    type_defs = """
++        type Query {
++            news(promoted: Int, regular: Int): Int!
++        }
++    """
++
++    return make_executable_schema(type_defs)
++
++
++@pytest.fixture
++def schema_with_costs():
++    type_defs = """
++        type Query {
++            news(promoted: Int, regular: Int): Int! @cost(complexity: 1, multipliers: ["promoted", "regular"])
++        }
++    """
++
++    return make_executable_schema([type_defs, cost_directive])
++
++
++cost_map = {
++    "Query": {
++        "news": {"complexity": 1, "multipliers": ["promoted", "regular"]},
++    }
++}
++
++
++def test_query_cost_is_calculated_when_optional_arg_is_omitted_from_query(
++    schema_with_costs,
++):
++    query = "{ news(promoted: 5) }"
++    ast = parse(query)
++    rule = cost_validator(maximum_cost=3)
++    result = validate(schema_with_costs, ast, [rule])
++    assert result == [
++        GraphQLError(
++            "The query exceeds the maximum cost of 3. Actual cost is 5",
++            extensions={"cost": {"requestedQueryCost": 5, "maximumAvailable": 3}},
++        )
++    ]
++
++
++def test_query_cost_is_calculated_when_optional_arg_is_omitted_from_query_with_cost_map(
++    schema,
++):
++    query = "{ news(promoted: 5) }"
++    ast = parse(query)
++    rule = cost_validator(maximum_cost=3, cost_map=cost_map)
++    result = validate(schema, ast, [rule])
++    assert result == [
++        GraphQLError(
++            "The query exceeds the maximum cost of 3. Actual cost is 5",
++            extensions={"cost": {"requestedQueryCost": 5, "maximumAvailable": 3}},
++        )
++    ]
++
++
++def test_query_cost_is_calculated_when_variable_for_optional_arg_is_missing(
++    schema_with_costs,
++):
++    query = """
++        query testQuery($promoted: Int, $regular: Int) {
++            news(promoted: $promoted, regular: $regular)
++        }
++    """
++    ast = parse(query)
++    rule = cost_validator(maximum_cost=3, variables={"promoted": 5})
++    result = validate(schema_with_costs, ast, [rule])
++    assert result == [
++        GraphQLError(
++            "The query exceeds the maximum cost of 3. Actual cost is 5",
++            extensions={"cost": {"requestedQueryCost": 5, "maximumAvailable": 3}},
++        )
++    ]
++
++
++def test_query_cost_is_calculated_when_variable_for_optional_arg_is_missing_with_cost_map(
++    schema,
++):
++    query = """
++        query testQuery($promoted: Int, $regular: Int) {
++            news(promoted: $promoted, regular: $regular)
++        }
++    """
++    ast = parse(query)
++    rule = cost_validator(maximum_cost=3, variables={"promoted": 5}, cost_map=cost_map)
++    result = validate(schema, ast, [rule])
++    assert result == [
++        GraphQLError(
++            "The query exceeds the maximum cost of 3. Actual cost is 5",
++            extensions={"cost": {"requestedQueryCost": 5, "maximumAvailable": 3}},
++        )
++    ]
++
++
++def test_query_cost_is_calculated_when_all_optional_args_are_omitted(schema_with_costs):
++    query = "{ news }"
++    ast = parse(query)
++    rule = cost_validator(maximum_cost=0)
++    result = validate(schema_with_costs, ast, [rule])
++    assert result == [
++        GraphQLError(
++            "The query exceeds the maximum cost of 0. Actual cost is 1",
++            extensions={"cost": {"requestedQueryCost": 1, "maximumAvailable": 0}},
++        )
++    ]
++
++
++def test_negative_multipliers_are_excluded_from_query_cost(schema_with_costs):
++    query = "{ news(promoted: -5) }"
++    ast = parse(query)
++    rule = cost_validator(maximum_cost=0)
++    result = validate(schema_with_costs, ast, [rule])
++    assert result == [
++        GraphQLError(
++            "The query exceeds the maximum cost of 0. Actual cost is 1",
++            extensions={"cost": {"requestedQueryCost": 1, "maximumAvailable": 0}},
++        )
++    ]
++
++
++def test_negative_multipliers_are_excluded_from_query_cost_with_cost_map(schema):
++    query = "{ news(promoted: -5) }"
++    ast = parse(query)
++    rule = cost_validator(maximum_cost=0, cost_map=cost_map)
++    result = validate(schema, ast, [rule])
++    assert result == [
++        GraphQLError(
++            "The query exceeds the maximum cost of 0. Actual cost is 1",
++            extensions={"cost": {"requestedQueryCost": 1, "maximumAvailable": 0}},
++        )
++    ]

@@ -1,0 +1,34 @@
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..50646db
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,28 @@
++"""Temporary sanity check of expected maxclust result (will be overwritten)."""
++from pathlib import Path
++
++import MDAnalysis as mda
++import numpy as np
++from scipy.cluster.hierarchy import fcluster, linkage
++from scipy.spatial.distance import pdist
++
++from . import golden_data
++
++
++def test_expected_maxclust():
++    pdbpath = Path(golden_data, "1rypB_r_b.pdb")
++    mdu = mda.Universe(str(pdbpath))
++    u = mdu.select_atoms(
++        "name CA and resid 100 101 102 133 134 135"
++    )
++    resids = u.resids
++    distmap = pdist(u.positions)
++    print("RESIDS:", resids)
++    print("DISTMAP:", np.round(distmap, 2))
++    Z = linkage(distmap, "average")
++    print("LINKAGE:\n", np.round(Z, 2))
++    clusters = fcluster(Z, t=2, criterion="maxclust")
++    print("MAXCLUST CLUSTERS:", clusters)
++    clusters_dist = fcluster(Z, t=7.0, criterion="distance")
++    print("DISTANCE CLUSTERS (7.0):", clusters_dist)
++    assert True

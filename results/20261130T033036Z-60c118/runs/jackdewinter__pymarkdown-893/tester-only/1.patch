@@ -1,0 +1,90 @@
+diff --git a/test/test_mergewright_repro.py b/test/test_mergewright_repro.py
+new file mode 100644
+index 00000000..151a05b4
+--- /dev/null
++++ b/test/test_mergewright_repro.py
+@@ -0,0 +1,84 @@
++"""
++Reproduction tests for the issue where MD032 triggers wrongly with deeper
++levels of nesting (test_extra_034d and test_extra_034e).
++"""
++from test.markdown_scanner import MarkdownScanner
++
++import pytest
++
++from pymarkdown.general.tokenized_markdown import TokenizedMarkdown
++
++
++@pytest.mark.gfm
++def test_extra_034d_repro():
++    """
++    Test to make sure that MD032 does not trigger for a list that contains
++    a block quote with a nested list, followed by a fenced code block.
++    """
++
++    # Arrange
++    scanner = MarkdownScanner()
++    stdin_to_use = """- Test List
++  > 1) Test1
++  > 2) Test2
++
++```text
++block
++```
++"""
++
++    supplied_arguments = [
++        "scan-stdin",
++    ]
++
++    expected_return_code = 0
++    expected_output = ""
++    expected_error = ""
++
++    # Act
++    execute_results = scanner.invoke_main(
++        arguments=supplied_arguments, standard_input_to_use=stdin_to_use
++    )
++
++    # Assert
++    execute_results.assert_results(
++        expected_output, expected_error, expected_return_code
++    )
++
++
++@pytest.mark.gfm
++def test_extra_034e_repro():
++    """
++    Test to make sure that MD032 does not trigger for a list that contains
++    a block quote with a nested list, followed by an HTML comment.
++    """
++
++    # Arrange
++    scanner = MarkdownScanner()
++    stdin_to_use = """# Headline 1
++
++- Test List
++
++  > 1) Test1
++  > 2) Test2
++
++  <!-- this is html-->
++"""
++
++    supplied_arguments = [
++        "scan-stdin",
++    ]
++
++    expected_return_code = 0
++    expected_output = ""
++    expected_error = ""
++
++    # Act
++    execute_results = scanner.invoke_main(
++        arguments=supplied_arguments, standard_input_to_use=stdin_to_use
++    )
++
++    # Assert
++    execute_results.assert_results(
++        expected_output, expected_error, expected_return_code
++    )

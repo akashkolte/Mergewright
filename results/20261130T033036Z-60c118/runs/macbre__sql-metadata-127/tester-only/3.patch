@@ -1,0 +1,67 @@
+diff --git a/test/test_mergewright_repro.py b/test/test_mergewright_repro.py
+new file mode 100644
+index 0000000..8fdf0db
+--- /dev/null
++++ b/test/test_mergewright_repro.py
+@@ -0,0 +1,61 @@
++"""
++Reproduction tests for the issue: function names are returned as columns.
++
++Function names are currently recognised by comparing tokens against a
++hardcoded keyword list (FUNCTIONS_IGNORED in sql_metadata/keywords_lists.py)
++instead of matching them by a function pattern (a name token directly
++followed by "(").  Every function that is missing from that list - e.g. a
++custom UDF like custom_func() or a common function like nvl() - is wrongly
++reported as a column of the query.
++"""
++
++from sql_metadata import Parser
++
++
++def test_functions_should_not_be_reported_as_columns():
++    # demo queries from the issue
++    # avg/sum/max are functions and must not be reported as columns
++    assert Parser("select max(col3)+avg(col)+1+sum(col2) from dual").columns == [
++        "col3",
++        "col",
++        "col2",
++    ]
++
++    assert Parser("select avg(col)+sum(col2) from dual").columns == ["col", "col2"]
++
++    # custom_func is a function as well (it is directly followed by "(")
++    # and must not be reported as a column
++    assert Parser(
++        "select count(col)+max(col2)+ min(col3)+ count(distinct  col4) "
++        "+ custom_func(col5) from dual"
++    ).columns == ["col", "col2", "col3", "col4", "col5"]
++
++
++def test_custom_function_in_select():
++    assert Parser("select custom_func(col5) from dual").columns == ["col5"]
++
++    # columns following a call of an unknown function are still found
++    assert Parser("select custom_func(col5), col6 from dual").columns == [
++        "col5",
++        "col6",
++    ]
++
++
++def test_custom_function_in_where():
++    assert Parser("select col1 from dual where custom_func(col2) = 1").columns == [
++        "col1",
++        "col2",
++    ]
++
++
++def test_columns_dict_should_not_contain_function_names():
++    assert Parser(
++        "select count(col)+max(col2)+ min(col3)+ count(distinct  col4) "
++        "+ custom_func(col5) from dual"
++    ).columns_dict == {"select": ["col", "col2", "col3", "col4", "col5"]}
++
++
++def test_function_missing_from_the_ignored_list_is_not_a_column():
++    # nvl() is a function that is missing from FUNCTIONS_IGNORED - it should
++    # be detected by the function pattern, not by the keyword list
++    assert Parser("select nvl(sum(col1), 0) from dual").columns == ["col1"]

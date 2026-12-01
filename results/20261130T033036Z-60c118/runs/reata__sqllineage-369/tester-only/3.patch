@@ -1,0 +1,30 @@
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..7bcf867
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,24 @@
++import sqlparse
++
++SQL = """INSERT INTO db.table1 ("date")
++WITH raw AS (
++  SELECT
++    date
++  FROM db.table2
++), model AS (
++  SELECT
++    raw.date
++  FROM raw
++  LEFT JOIN db.table3 USING (date)
++)
++SELECT * FROM model"""
++
++
++def test_diagnose():
++    stmt = sqlparse.parse(SQL)[0]
++    for token in stmt.tokens:
++        print(type(token).__name__, repr(token)[:120])
++        if isinstance(token, sqlparse.sql.TokenList):
++            for t in token.tokens:
++                print("   ", type(t).__name__, repr(t)[:120])
++    assert False

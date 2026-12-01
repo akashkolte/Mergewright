@@ -1,0 +1,304 @@
+{
+  "eval_id": "20261130T033036Z-60c118",
+  "split": "dev",
+  "system": "tester-only",
+  "fixes": false,
+  "runtime": "R0",
+  "k": 3,
+  "n": 1,
+  "seed": null,
+  "temperature": 0,
+  "model": {
+    "requested": "zai-org/GLM-5.2",
+    "served": [
+      "zai-org/GLM-5.2"
+    ]
+  },
+  "price": {
+    "input_per_mtok": 0.0,
+    "output_per_mtok": 0.0
+  },
+  "started_at": "2026-11-30T03:30:36Z",
+  "finished_at": "2026-11-30T05:38:23Z",
+  "git": {
+    "sha": "b08a24e0c650671c40ef65c9c505d1b50ad61911",
+    "dirty": false
+  },
+  "versions": {
+    "python": "3.12.14",
+    "mergewright": "0.1.0",
+    "langgraph": "1.2.20",
+    "openai": "3.49.0",
+    "pydantic": "2.14.3"
+  },
+  "prompt_hash": "sha256:5ecf0ba80830244823df5793f6f6f5669d510a9fc2c61345bcbeb24da18b98ad",
+  "caps": {
+    "max_steps": 50,
+    "max_test_attempts": 3,
+    "tool_timeout_s": 900.0,
+    "llm_timeout_s": 120.0,
+    "wall_clock_s": 5400.0,
+    "tester_max_steps": 20,
+    "repro_tries": 2,
+    "repro_runs": 3,
+    "repo_map_chars": 8000
+  },
+  "tasks": {
+    "Sceptre__sceptre-1249": {
+      "image": "swerebench/sweb.eval.x86_64.sceptre_1776_sceptre-1249@sha256:d4966f2b7f9022d8a2ea40ba43f988dbcf3bae352d29617c1a3fd3482a6c86b3",
+      "image_id": "sha256:d4966f2b7f9022d8a2ea40ba43f988dbcf3bae352d29617c1a3fd3482a6c86b3",
+      "fingerprint": "sha256:b567089a7d17e5cac2a9a381ae9a80e2c9daea18a4f2b4747d2670f73a0a0d36",
+      "resources": {
+        "cpus": 2.0,
+        "mem_floor_mb": 1024,
+        "mem_ceiling_mb": 4096,
+        "pids": 512
+      },
+      "timeout_s": 1800
+    },
+    "Textualize__textual-3334": {
+      "image": "swerebench/sweb.eval.x86_64.textualize_1776_textual-3334@sha256:acd4efc865b49377d2e41876ceed0527aca230c6c884550733e4b7694038a22a",
+      "image_id": "sha256:acd4efc865b49377d2e41876ceed0527aca230c6c884550733e4b7694038a22a",
+      "fingerprint": "sha256:612e22cde8fb7e68d59fab6f9807318b2a022b968b49230b220e5bc8e44f5611",
+      "resources": {
+        "cpus": 2.0,
+        "mem_floor_mb": 1024,
+        "mem_ceiling_mb": 4096,
+        "pids": 512
+      },
+      "timeout_s": 1800
+    },
+    "gouline__dbt-metabase-158": {
+      "image": "swerebench/sweb.eval.x86_64.gouline_1776_dbt-metabase-158@sha256:f6b02562c5526b4f8928b5f5b6507c5086526e6774adf09bad3a056d06be5b29",
+      "image_id": "sha256:f6b02562c5526b4f8928b5f5b6507c5086526e6774adf09bad3a056d06be5b29",
+      "fingerprint": "sha256:c8a6311e6dd7bac0f6f01715a6e6d1258867a0d6ed4d8a80cf85ce915c3c2c5f",
+      "resources": {
+        "cpus": 2.0,
+        "mem_floor_mb": 1024,
+        "mem_ceiling_mb": 4096,
+        "pids": 512
+      },
+      "timeout_s": 1800
+    },
+    "haddocking__arctic3d-181": {
+      "image": "swerebench/sweb.eval.x86_64.haddocking_1776_arctic3d-181@sha256:45789e8e4addce2716393a067afd65ebc2d9cf1c5b17b145f6572969ce7f32be",
+      "image_id": "sha256:45789e8e4addce2716393a067afd65ebc2d9cf1c5b17b145f6572969ce7f32be",
+      "fingerprint": "sha256:da01c9ee69437c88f1aceaa2a2980ca01850246ad4e83791000a610912aa7b02",
+      "resources": {
+        "cpus": 2.0,
+        "mem_floor_mb": 1024,
+        "mem_ceiling_mb": 4096,
+        "pids": 512
+      },
+      "timeout_s": 1800
+    },
+    "jackdewinter__pymarkdown-893": {
+      "image": "swerebench/sweb.eval.x86_64.jackdewinter_1776_pymarkdown-893@sha256:00f59267e86928ae69a083942d1e2fb749de3074f1e35925a903c6a07de2d625",
+      "image_id": "sha256:00f59267e86928ae69a083942d1e2fb749de3074f1e35925a903c6a07de2d625",
+      "fingerprint": "sha256:7135e27c43dbfc1b97308f7f595e737f6232076d67249f5d0c1f0a78a8d6943c",
+      "resources": {
+        "cpus": 2.0,
+        "mem_floor_mb": 1024,
+        "mem_ceiling_mb": 4096,
+        "pids": 512
+      },
+      "timeout_s": 1800
+    },
+    "macbre__sql-metadata-127": {
+      "image": "swerebench/sweb.eval.x86_64.macbre_1776_sql-metadata-127@sha256:2979a7c7f0a90905356d97d4af0da68a344ba044a0f6476070ff363772bc12ba",
+      "image_id": "sha256:2979a7c7f0a90905356d97d4af0da68a344ba044a0f6476070ff363772bc12ba",
+      "fingerprint": "sha256:b005d9344edbfc5b2da725e7bfcaec94be99429d50c0aa087b89d6710b149e26",
+      "resources": {
+        "cpus": 2.0,
+        "mem_floor_mb": 1024,
+        "mem_ceiling_mb": 4096,
+        "pids": 512
+      },
+      "timeout_s": 1800
+    },
+    "marshmallow-code__flask-smorest-318": {
+      "image": "swerebench/sweb.eval.x86_64.marshmallow-code_1776_flask-smorest-318@sha256:3a7a6447707b887bc49926ea587a0d93025661d490ab3b65a8f9f221ec6160b1",
+      "image_id": "sha256:3a7a6447707b887bc49926ea587a0d93025661d490ab3b65a8f9f221ec6160b1",
+      "fingerprint": "sha256:9b2d9dfa9c1b15a24496f71aa214b0cc3b56e8440f50f1093f572c5fc76e1429",
+      "resources": {
+        "cpus": 2.0,
+        "mem_floor_mb": 1024,
+        "mem_ceiling_mb": 4096,
+        "pids": 512
+      },
+      "timeout_s": 1800
+    },
+    "mirumee__ariadne-719": {
+      "image": "swerebench/sweb.eval.x86_64.mirumee_1776_ariadne-719@sha256:59a3e95ff50dd6249a6d5a3f1f9ac404f5eb513f43445a889224b9e882ecbd5f",
+      "image_id": "sha256:59a3e95ff50dd6249a6d5a3f1f9ac404f5eb513f43445a889224b9e882ecbd5f",
+      "fingerprint": "sha256:db9dcb93749d0cb47a5d427a6bdc1a608dbfb2a2414ff20dc7221648a2632e4c",
+      "resources": {
+        "cpus": 2.0,
+        "mem_floor_mb": 1024,
+        "mem_ceiling_mb": 4096,
+        "pids": 512
+      },
+      "timeout_s": 1800
+    },
+    "ppizarror__pygame-menu-357": {
+      "image": "swerebench/sweb.eval.x86_64.ppizarror_1776_pygame-menu-357@sha256:e3cb9a510c71ca95a730c7abee98c3f6e3424511817fc613ce7d926ec561781f",
+      "image_id": "sha256:e3cb9a510c71ca95a730c7abee98c3f6e3424511817fc613ce7d926ec561781f",
+      "fingerprint": "sha256:9aaeeb25b6c145afb31c20b1818e522f009fcb88a07ea3f6a446552438250433",
+      "resources": {
+        "cpus": 2.0,
+        "mem_floor_mb": 1024,
+        "mem_ceiling_mb": 4096,
+        "pids": 512
+      },
+      "timeout_s": 1800
+    },
+    "pypa__hatch-377": {
+      "image": "swerebench/sweb.eval.x86_64.pypa_1776_hatch-377@sha256:aac600de3c7ea489ad52a372a336bad9ed85b700f3f15103edea296b59c5e80a",
+      "image_id": "sha256:aac600de3c7ea489ad52a372a336bad9ed85b700f3f15103edea296b59c5e80a",
+      "fingerprint": "sha256:d8398200d34e4a0343a5e874f574bc9296cda852cef942f23695b3c7d18479e0",
+      "resources": {
+        "cpus": 2.0,
+        "mem_floor_mb": 1024,
+        "mem_ceiling_mb": 4096,
+        "pids": 512
+      },
+      "timeout_s": 1800
+    },
+    "radiasoft__sirepo-6507": {
+      "image": "swerebench/sweb.eval.x86_64.radiasoft_1776_sirepo-6507@sha256:2f0c3e4a0be052c6bb05b57165b903c831eabdbc8fb8771363a3f6c0d6153b31",
+      "image_id": "sha256:2f0c3e4a0be052c6bb05b57165b903c831eabdbc8fb8771363a3f6c0d6153b31",
+      "fingerprint": "sha256:578f2b3398eced14f377f9ed891c56283d59c18303856cddb614174937497b8c",
+      "resources": {
+        "cpus": 2.0,
+        "mem_floor_mb": 1024,
+        "mem_ceiling_mb": 4096,
+        "pids": 512
+      },
+      "timeout_s": 1800
+    },
+    "reanahub__reana-client-647": {
+      "image": "swerebench/sweb.eval.x86_64.reanahub_1776_reana-client-647@sha256:a2ffe612c17267cc5b46ffb36ef431bd20e02f5c5262ce317f7b850ca8d8ea75",
+      "image_id": "sha256:a2ffe612c17267cc5b46ffb36ef431bd20e02f5c5262ce317f7b850ca8d8ea75",
+      "fingerprint": "sha256:040aba12335f6b25fa6dba4d3aa3529d9ad2d599092d2b49453b6165b6040cc1",
+      "resources": {
+        "cpus": 2.0,
+        "mem_floor_mb": 1024,
+        "mem_ceiling_mb": 4096,
+        "pids": 512
+      },
+      "timeout_s": 1800
+    },
+    "reata__sqllineage-369": {
+      "image": "swerebench/sweb.eval.x86_64.reata_1776_sqllineage-369@sha256:549ffd6efa489c88954fa0a75a14084ac5deb486bc7afb0f8f5db8f46f230d19",
+      "image_id": "sha256:549ffd6efa489c88954fa0a75a14084ac5deb486bc7afb0f8f5db8f46f230d19",
+      "fingerprint": "sha256:06a0396f0a6e9fa14e2d2971eee21af55bdda99a10b35a8bd1456362ce56f572",
+      "resources": {
+        "cpus": 2.0,
+        "mem_floor_mb": 1024,
+        "mem_ceiling_mb": 4096,
+        "pids": 512
+      },
+      "timeout_s": 1800
+    },
+    "rsagroup__rsatoolbox-350": {
+      "image": "swerebench/sweb.eval.x86_64.rsagroup_1776_rsatoolbox-350@sha256:d3ba3872d9eba2f18d143c6ebb48453171af8911e338d6d88bdf214f0c14fcd0",
+      "image_id": "sha256:d3ba3872d9eba2f18d143c6ebb48453171af8911e338d6d88bdf214f0c14fcd0",
+      "fingerprint": "sha256:31d83e317b4cc3fa8b3b9119842cbd7a49b1752974784f9fdaaea6aa73123636",
+      "resources": {
+        "cpus": 2.0,
+        "mem_floor_mb": 1024,
+        "mem_ceiling_mb": 4096,
+        "pids": 512
+      },
+      "timeout_s": 1800
+    },
+    "scikit-image__scikit-image-5271": {
+      "image": "swerebench/sweb.eval.x86_64.scikit-image_1776_scikit-image-5271@sha256:bedfeba5ec28bd52bde105fda06222bbedc1f4cf7df0ce89432a41cf855d2ccb",
+      "image_id": "sha256:bedfeba5ec28bd52bde105fda06222bbedc1f4cf7df0ce89432a41cf855d2ccb",
+      "fingerprint": "sha256:a7035f1e0353a73ef47327f60b43f76062a4a54412f68d042c3706dd5ee5dbac",
+      "resources": {
+        "cpus": 2.0,
+        "mem_floor_mb": 1024,
+        "mem_ceiling_mb": 4096,
+        "pids": 512
+      },
+      "timeout_s": 1800
+    },
+    "sqlfluff__sqlfluff-785": {
+      "image": "swerebench/sweb.eval.x86_64.sqlfluff_1776_sqlfluff-785@sha256:9dfb8bf38587c2b147eb9c5d34bdcf5f653ce1568cb7310573b3034e11e0ba8e",
+      "image_id": "sha256:9dfb8bf38587c2b147eb9c5d34bdcf5f653ce1568cb7310573b3034e11e0ba8e",
+      "fingerprint": "sha256:d44076f29359f4cf027629ec2ec58a09d1afbf306f25cb4962ab42a8d82ad8df",
+      "resources": {
+        "cpus": 2.0,
+        "mem_floor_mb": 1024,
+        "mem_ceiling_mb": 4096,
+        "pids": 512
+      },
+      "timeout_s": 1800
+    },
+    "tobymao__sqlglot-555": {
+      "image": "swerebench/sweb.eval.x86_64.tobymao_1776_sqlglot-555@sha256:86cdcca3fc27fb5e82bfd4f8e7791e2bebec4bf9f217681d80713abd21fbe4fb",
+      "image_id": "sha256:86cdcca3fc27fb5e82bfd4f8e7791e2bebec4bf9f217681d80713abd21fbe4fb",
+      "fingerprint": "sha256:620666eb4f8e6c81093a2cc3bc400ce71fd4b31cf9b1e235f62109d0afa44cc4",
+      "resources": {
+        "cpus": 2.0,
+        "mem_floor_mb": 1024,
+        "mem_ceiling_mb": 4096,
+        "pids": 512
+      },
+      "timeout_s": 1800
+    },
+    "xonsh__xonsh-5013": {
+      "image": "swerebench/sweb.eval.x86_64.xonsh_1776_xonsh-5013@sha256:c8b5561085ea0d90f5255015a0d7bcb10b64105936380e93696dd6c0f1d648a5",
+      "image_id": "sha256:c8b5561085ea0d90f5255015a0d7bcb10b64105936380e93696dd6c0f1d648a5",
+      "fingerprint": "sha256:10abe1c5bb151d1d0fa5ef212c8d3bfb285010050c468c10d4eb5b7a6aea216e",
+      "resources": {
+        "cpus": 2.0,
+        "mem_floor_mb": 1024,
+        "mem_ceiling_mb": 4096,
+        "pids": 512
+      },
+      "timeout_s": 1800
+    },
+    "yukinarit__pyserde-441": {
+      "image": "swerebench/sweb.eval.x86_64.yukinarit_1776_pyserde-441@sha256:6daf12ddd697e0909cddb1e6c83fc48c0e6af677347d6be033cf85d7b7676d64",
+      "image_id": "sha256:6daf12ddd697e0909cddb1e6c83fc48c0e6af677347d6be033cf85d7b7676d64",
+      "fingerprint": "sha256:aa4bf6133c42414ac69cdcf96e6dd525447fed28e4609c99c67eea26f68e0d60",
+      "resources": {
+        "cpus": 2.0,
+        "mem_floor_mb": 1024,
+        "mem_ceiling_mb": 4096,
+        "pids": 512
+      },
+      "timeout_s": 1800
+    }
+  },
+  "invocations": [
+    {
+      "started_at": "2026-11-30T03:30:36Z",
+      "finished_at": "2026-11-30T05:38:23Z",
+      "jobs": 3,
+      "tasks": [
+        "Sceptre__sceptre-1249",
+        "Textualize__textual-3334",
+        "gouline__dbt-metabase-158",
+        "haddocking__arctic3d-181",
+        "jackdewinter__pymarkdown-893",
+        "macbre__sql-metadata-127",
+        "marshmallow-code__flask-smorest-318",
+        "mirumee__ariadne-719",
+        "ppizarror__pygame-menu-357",
+        "pypa__hatch-377",
+        "radiasoft__sirepo-6507",
+        "reanahub__reana-client-647",
+        "reata__sqllineage-369",
+        "rsagroup__rsatoolbox-350",
+        "scikit-image__scikit-image-5271",
+        "sqlfluff__sqlfluff-785",
+        "tobymao__sqlglot-555",
+        "xonsh__xonsh-5013",
+        "yukinarit__pyserde-441"
+      ]
+    }
+  ]
+}

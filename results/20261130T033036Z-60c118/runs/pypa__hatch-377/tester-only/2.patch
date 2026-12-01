@@ -1,0 +1,56 @@
+diff --git a/tests/cli/env/test_mergewright_repro.py b/tests/cli/env/test_mergewright_repro.py
+new file mode 100644
+index 00000000..bbff2b9d
+--- /dev/null
++++ b/tests/cli/env/test_mergewright_repro.py
+@@ -0,0 +1,50 @@
++import pytest
++
++from hatch.project.core import Project
++from hatch.utils.structures import EnvVars
++
++
++@pytest.fixture(scope='module', autouse=True)
++def terminal_width():
++    with EnvVars({'COLUMNS': '200'}):
++        yield
++
++
++def test_probe(hatch, helpers, temp_dir, config_file):
++    config_file.model.template.plugins['default']['tests'] = False
++    config_file.save()
++
++    project_name = 'My.App'
++
++    with temp_dir.as_cwd():
++        result = hatch('new', project_name)
++
++    assert result.exit_code == 0, result.output
++
++    project_path = temp_dir / 'my-app'
++
++    project = Project(project_path)
++    helpers.update_project_environment(
++        project,
++        'lint',
++        {
++            'detached': True,
++            'dependencies': ['black', 'flake8'],
++            'scripts': {'lint': 'flake8'},
++        },
++    )
++    helpers.update_project_environment(
++        project,
++        'lint-action',
++        {
++            'template': 'lint',
++            'extra-dependencies': ['lintly23', 'markupsafe==2.0.1'],
++            'scripts': {'lint': 'lintly'},
++        },
++    )
++
++    with project_path.as_cwd():
++        result = hatch('env', 'show', '--ascii')
++
++    assert result.exit_code == 0, result.output
++    assert result.output == 'X'

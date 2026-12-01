@@ -1,0 +1,84 @@
+diff --git a/test/test_mergewright_repro.py b/test/test_mergewright_repro.py
+new file mode 100644
+index 00000000..4f350887
+--- /dev/null
++++ b/test/test_mergewright_repro.py
+@@ -0,0 +1,78 @@
++"""
++Reproduction tests for the issue where MD032 triggers wrongly with deeper
++levels of nesting (test_extra_034d and test_extra_034e).
++"""
++from test.markdown_scanner import MarkdownScanner
++
++import pytest
++
++
++@pytest.mark.gfm
++def test_mergewright_extra_034d():
++    """
++    Test to make sure that MD032 does not trigger when a list contains a
++    block quote with a nested list, followed by a fenced code block.
++    """
++
++    # Arrange
++    scanner = MarkdownScanner()
++    stdin_to_use = """- Test List
++  > 1) Test1
++  > 2) Test2
++
++```text
++block
++```
++"""
++
++    supplied_arguments = [
++        "scan-stdin",
++    ]
++
++    expected_return_code = 0
++    expected_output = ""
++    expected_error = ""
++
++    # Act
++    execute_results = scanner.invoke_main(
++        arguments=supplied_arguments, standard_input_to_use=stdin_to_use
++    )
++
++    # Assert
++    execute_results.assert_results(expected_output, expected_error, expected_return_code)
++
++
++@pytest.mark.gfm
++def test_mergewright_extra_034e():
++    """
++    Test to make sure that MD032 does not trigger when a list contains a
++    block quote with a nested list, followed by an HTML block.
++    """
++
++    # Arrange
++    scanner = MarkdownScanner()
++    stdin_to_use = """# Headline 1
++
++- Test List
++
++  > 1) Test1
++  > 2) Test2
++
++  <!-- this is html-->
++"""
++
++    supplied_arguments = [
++        "scan-stdin",
++    ]
++
++    expected_return_code = 0
++    expected_output = ""
++    expected_error = ""
++
++    # Act
++    execute_results = scanner.invoke_main(
++        arguments=supplied_arguments, standard_input_to_use=stdin_to_use
++    )
++
++    # Assert
++    execute_results.assert_results(expected_output, expected_error, expected_return_code)
