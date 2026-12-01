@@ -188,8 +188,8 @@ class DemoService:
                 self._finish(run, FAILED_POLICY, "The diff is over GitHub's comment size limit.")
                 return
             run.diff, run.diff_sha256, run.reason = result.diff, digest, result.reason
-            run.state = AWAITING_APPROVAL
             self._github.post_comment(trigger.repo, trigger.issue, run.run_id, body)
+            run.state = AWAITING_APPROVAL  # only now: nobody can approve a diff not yet posted
 
     # --- decision ----------------------------------------------------------------------------
 
@@ -241,8 +241,12 @@ class DemoService:
             trigger.repo, run.run_id, trigger.default_branch, f"Mergewright: {trigger.title}", body
         )
         run.state = PR_OPENED
-        self._post(run, PR_OPENED, "Approved; the pull request is open.", run.diff, url)
         self._log(f"{trigger.repo}#{trigger.issue}: run {run.run_id} opened {url}")
+        try:
+            self._post(run, PR_OPENED, "Approved; the pull request is open.", run.diff, url)
+        except Exception as exc:  # noqa: BLE001 - the PR exists: the run did not fail
+            reason = self._redact(f"{type(exc).__name__}: {exc}")
+            self._log(f"run {run.run_id}: the status comment failed: {reason}")
 
     # --- helpers -----------------------------------------------------------------------------
 
@@ -297,6 +301,8 @@ def make_server(service: DemoService, secret: bytes, host: str, port: int) -> Th
             try:
                 length = int(self.headers.get("Content-Length") or "0")
             except ValueError:
+                return self._reply(400, "bad Content-Length")
+            if length < 0:  # read(-1) would read without a limit
                 return self._reply(400, "bad Content-Length")
             if length > MAX_BODY_BYTES:
                 return self._reply(413, "body too large")

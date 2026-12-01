@@ -17,7 +17,7 @@ API = "https://api.github.com"
 MARKER_PREFIX = "<!-- mergewright-run:"
 # GitHub rejects comment bodies over 65,536 characters; keep a margin for the status text.
 COMMENT_LIMIT = 65_000
-WRITE_PERMISSIONS = frozenset({"admin", "maintain", "write"})
+WRITE_PERMISSIONS = frozenset({"admin", "write"})  # base levels: maintain reads as write
 AWAITING_APPROVAL = "AWAITING_APPROVAL"
 
 
@@ -71,6 +71,7 @@ class GitHub:
     def __init__(self, token: str, http: httpx.Client | None = None, api: str = API) -> None:
         self._http = http or httpx.Client(timeout=30.0)
         self._api = api.rstrip("/")
+        self._user_id: int | None = None  # the token's account, read once
         self._headers = {
             "Authorization": f"Bearer {token}",
             "Accept": "application/vnd.github+json",
@@ -104,13 +105,18 @@ class GitHub:
             response = self._request("GET", next_url)
 
     def post_comment(self, repo: str, issue: int, run_id: str, body: str) -> int:
-        """Create or edit the run's one status comment on the issue; return its id."""
+        """Create or edit the run's one status comment on the issue; return its id.
+
+        Only a comment by the token's own account is edited: the marker is public, so anyone
+        can copy it into a comment that they can still change.
+        """
         tag = marker(run_id)
         if tag not in body:
             body = f"{tag}\n{body}"
         comments = self._pages(f"/repos/{repo}/issues/{issue}/comments", {})
         for comment in comments:
-            if tag in (comment.get("body") or ""):
+            author = (comment.get("user") or {}).get("id")  # no user: a deleted account
+            if tag in (comment.get("body") or "") and author == self._own_id():
                 path = f"/repos/{repo}/issues/comments/{comment['id']}"
                 self._request("PATCH", path, json={"body": body})
                 return comment["id"]
@@ -118,6 +124,11 @@ class GitHub:
             "POST", f"/repos/{repo}/issues/{issue}/comments", json={"body": body}
         )
         return created.json()["id"]
+
+    def _own_id(self) -> int:
+        if self._user_id is None:
+            self._user_id = self._request("GET", "/user").json()["id"]
+        return self._user_id
 
     def open_pr(self, repo: str, run_id: str, base: str, title: str, body: str) -> tuple[int, str]:
         """Open the run's PR from branch mergewright/<run-id>, or reuse it; return number, URL."""
@@ -135,10 +146,10 @@ class GitHub:
         return pr["number"], pr["html_url"]
 
     def permission(self, repo: str, user: str) -> str:
-        """The user's permission on the repo: admin, maintain, write, triage, read or none."""
+        """The user's base permission on the repo: admin, write, read or none. GitHub reports
+        maintain as write and triage as read. Not role_name: a custom role has any name."""
         path = f"/repos/{repo}/collaborators/{user}/permission"
         response = self._request("GET", path, ok_404=True)
         if response.status_code == 404:
             return "none"
-        data = response.json()
-        return data.get("role_name") or data.get("permission") or "none"
+        return response.json().get("permission") or "none"

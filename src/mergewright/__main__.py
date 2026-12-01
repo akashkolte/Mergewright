@@ -9,6 +9,7 @@ import argparse
 import os
 import sys
 from collections.abc import Callable
+from functools import partial
 from pathlib import Path
 from typing import get_args
 
@@ -50,6 +51,8 @@ from mergewright.tasks import (
 )
 
 EXIT_DONE, EXIT_FAILED, EXIT_CONFIG = 0, 1, 2
+# The smoke task with recorded responses for every system; `serve --llm replay` plays them.
+MEDIAN_TASK = Path("eval/tasks/local__calc-median")
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -128,10 +131,14 @@ def _parser() -> argparse.ArgumentParser:
     )
     srv.add_argument("--llm", choices=["live", "replay"], required=True)
     srv.add_argument(
+        "--system",
+        choices=sorted(name for name, system in SYSTEMS.items() if system.fixes),
+        default="base",
+    )
+    srv.add_argument(
         "--replay-file",
         type=Path,
-        default=Path("examples/inputs/buggy_calc_replay.json"),
-        help="recorded model responses for --llm replay (a fresh copy per run)",
+        help="recorded model responses for --llm replay (default: the system's median script)",
     )
     srv.add_argument("--host", default="127.0.0.1")
     srv.add_argument("--port", type=int, default=8080)
@@ -315,12 +322,13 @@ def _serve(args: argparse.Namespace) -> int:
     try:
         github = load_github_settings()
         if args.llm == "replay":
-            if not args.replay_file.is_file():
-                raise ConfigError(f"replay file not found: {args.replay_file}")
-            replay_file = args.replay_file.resolve()
+            script = args.replay_file or MEDIAN_TASK / replay_file(args.system)
+            if not script.is_file():
+                raise ConfigError(f"replay file not found: {script}")
+            script = script.resolve()
 
             def make_llm() -> LLMClient:  # a fresh script per run
-                return ScriptedLLM.from_file(replay_file)
+                return ScriptedLLM.from_file(script)
         else:
             settings = load_live_settings()
 
@@ -329,9 +337,11 @@ def _serve(args: argparse.Namespace) -> int:
     except ConfigError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return EXIT_CONFIG
+    system = SYSTEMS[args.system]
     service = DemoService(
         GitHub(github.token), run_git, args.runs_dir.resolve(), github.approvers, github.token,
-        make_llm, image=args.image, log=lambda line: print(line, flush=True),
+        make_llm, run_agent_fn=partial(run_agent, build=system.build, start=system.start),
+        image=args.image, log=lambda line: print(line, flush=True),
     )  # fmt: skip
     server = make_server(service, github.webhook_secret.encode(), args.host, args.port)
     print(f"listening on http://{args.host}:{server.server_port}/webhooks/github (Ctrl-C stops)")

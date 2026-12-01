@@ -3,6 +3,7 @@ import hashlib
 import hmac
 import json
 import threading
+from http.client import HTTPConnection
 from pathlib import Path
 
 import httpx
@@ -11,7 +12,7 @@ import pytest
 from mergewright.environments import LocalRepo
 from mergewright.github import GitHub, marker
 from mergewright.runner import RunResult
-from mergewright.service import DemoService, make_server
+from mergewright.service import MAX_BODY_BYTES, DemoService, make_server
 from tests.fakes import FakeGitHub
 
 TOKEN = "ghp-test-token"
@@ -139,6 +140,38 @@ def test_failed_run_reports_its_status_and_asks_for_no_approval(world):
     assert git.pushes() == [] and fake.pulls == []
 
 
+def test_approve_counts_only_after_the_diff_comment_is_written(world, monkeypatch):
+    service, fake, git, _ = world
+    post = service._github.post_comment
+
+    def approve_while_posting(repo, issue, run_id, body):
+        if "AWAITING_APPROVAL" in body:
+            service.handle("issue_comment", "early", said("alice", "/approve"))
+            assert git.pushes() == []  # nobody has seen the diff yet
+        return post(repo, issue, run_id, body)
+
+    monkeypatch.setattr(service._github, "post_comment", approve_while_posting)
+    service.handle("issues", "d1", LABELED)
+
+    assert git.pushes() == [] and fake.pulls == []
+    service.handle("issue_comment", "d2", said("alice", "/approve"))
+    assert len(fake.pulls) == 1
+
+
+def test_a_failed_last_comment_does_not_turn_an_open_pr_into_a_failure(world, monkeypatch):
+    service, fake, _, _ = world
+    service.handle("issues", "d1", LABELED)
+
+    def down(*args):
+        raise RuntimeError("GitHub is down")
+
+    monkeypatch.setattr(service._github, "post_comment", down)
+    service.handle("issue_comment", "d2", said("alice", "/approve"))
+
+    assert len(fake.pulls) == 1
+    assert service.runs["octo/demo#7"].state == "PR_OPENED"
+
+
 def test_an_error_fails_the_run_without_leaking_the_token(world):
     service, fake, git, agent = world
 
@@ -150,6 +183,18 @@ def test_an_error_fails_the_run_without_leaking_the_token(world):
 
     body = status_comment(fake)
     assert "FAILED" in body and TOKEN not in body
+
+
+def status_for_length(port: int, value: str) -> int:
+    """The answer to a POST with this Content-Length and no body (httpx refuses to send -1)."""
+    connection = HTTPConnection("127.0.0.1", port, timeout=5)
+    try:
+        connection.putrequest("POST", "/webhooks/github")
+        connection.putheader("Content-Length", value)
+        connection.endheaders()
+        return connection.getresponse().status
+    finally:
+        connection.close()
 
 
 def test_http_endpoint_checks_the_signature_and_answers_202(tmp_path):
@@ -174,6 +219,10 @@ def test_http_endpoint_checks_the_signature_and_answers_202(tmp_path):
             )  # fmt: skip
             health = client.get("/healthz")
             other = client.get("/nope")
+        lengths = [
+            status_for_length(server.server_port, value)
+            for value in ("-1", "many", str(MAX_BODY_BYTES + 1))
+        ]
     finally:
         server.shutdown()
         server.server_close()
@@ -181,4 +230,5 @@ def test_http_endpoint_checks_the_signature_and_answers_202(tmp_path):
     assert (bad.status_code, good.status_code, health.status_code, other.status_code) == (
         401, 202, 200, 404,
     )  # fmt: skip
+    assert lengths == [400, 400, 413]
     assert seen == [("issues", "d1", LABELED)]

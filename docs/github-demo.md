@@ -63,7 +63,18 @@ Comments and the PR appear under your own GitHub account, because the demo uses 
    # or: mergewright serve --llm live # your model from .env
    ```
 
-   It prints `listening on http://127.0.0.1:8080/webhooks/github`.
+   Add `--system b_tp` for the newest agent: the Tester must first show the bug with a failing
+   test, the Planner plans the fix, then the Coder writes it. `--system b_t` is the same without
+   the Planner. The default is `base`. Recorded replies exist for all three.
+
+   To run the agent in Docker (the port is open on this laptop only):
+
+   ```bash
+   docker compose run --rm -p 127.0.0.1:8080:8080 agent \
+     mergewright serve --llm replay --system b_tp --host 0.0.0.0
+   ```
+
+   It prints `listening on http://127.0.0.1:8080/webhooks/github` (in Docker: `0.0.0.0:8080`).
 
 8. **Open an issue and add the label:**
 

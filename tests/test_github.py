@@ -20,7 +20,7 @@ def make(fake: FakeGitHub) -> GitHub:
 
 def test_post_comment_creates_once_then_edits_the_same_comment_across_pages():
     fake = FakeGitHub(page_size=1)  # the marker comment ends up on page 2
-    fake.comments[1] = {"id": 1, "issue": 7, "body": "someone else's comment"}
+    fake.comments[1] = {"id": 1, "issue": 7, "body": "someone else's comment", "user": {"id": 2}}
     github = make(fake)
 
     first = github.post_comment(REPO, 7, "r1", status_body("r1", "RUNNING", "working"))
@@ -30,6 +30,20 @@ def test_post_comment_creates_once_then_edits_the_same_comment_across_pages():
     run_comments = [c for c in fake.issue_comments(7) if marker("r1") in c["body"]]
     assert len(run_comments) == 1 and "DONE" in run_comments[0]["body"]
     assert all(r.headers["Authorization"] == "Bearer tok-secret" for r in fake.requests)
+
+
+def test_post_comment_never_reuses_another_users_comment_that_copies_the_marker():
+    fake = FakeGitHub()
+    fake.comments[1] = {"id": 1, "issue": 7, "body": f"{marker('r1')} mine", "user": {"id": 2}}
+    fake.comments[2] = {"id": 2, "issue": 7, "body": marker("r1"), "user": None}  # deleted account
+    github = make(fake)
+
+    posted = github.post_comment(REPO, 7, "r1", status_body("r1", "RUNNING", "working"))
+    edited = github.post_comment(REPO, 7, "r1", status_body("r1", "DONE", "finished"))
+
+    assert posted == edited and posted not in (1, 2)
+    assert fake.comments[1]["body"] == f"{marker('r1')} mine"
+    assert fake.comments[2]["body"] == marker("r1")
 
 
 def test_open_pr_reuses_the_open_pr_of_the_run():
@@ -44,10 +58,10 @@ def test_open_pr_reuses_the_open_pr_of_the_run():
     assert fake.pulls[0]["head"] == "mergewright/r1" and marker("r1") in fake.pulls[0]["body"]
 
 
-def test_permission_reads_the_role_and_404_is_none():
-    github = make(FakeGitHub(permissions={"alice": "maintain"}))
+def test_permission_reads_the_base_level_not_a_custom_role_and_404_is_none():
+    github = make(FakeGitHub(permissions={"alice": "write"}))
 
-    assert github.permission(REPO, "alice") == "maintain"
+    assert github.permission(REPO, "alice") == "write"
     assert github.permission(REPO, "mallory") == "none"
 
 

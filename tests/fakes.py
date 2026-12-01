@@ -152,9 +152,10 @@ class FakeGitHub:
     """The GitHub endpoints the demo uses, in memory. client() gives an httpx.Client on it."""
 
     API = "https://api.github.test"
+    USER_ID = 1  # the account the token belongs to
 
     def __init__(self, permissions: dict[str, str] | None = None, page_size: int = 100) -> None:
-        self.comments: dict[int, dict] = {}  # id -> {"id", "issue", "body"}
+        self.comments: dict[int, dict] = {}  # id -> {"id", "issue", "body", "user"}
         self.pulls: list[dict] = []
         self.permissions = permissions or {}
         self.page_size = page_size  # small values exercise pagination
@@ -183,11 +184,14 @@ class FakeGitHub:
         self.requests.append(request)
         path, method = request.url.path, request.method
         body = json.loads(request.content) if request.content else {}
+        if path == "/user":
+            return httpx.Response(200, json={"id": self.USER_ID})
         if m := re.fullmatch(r"/repos/[^/]+/[^/]+/issues/(\d+)/comments", path):
             issue = int(m[1])
             if method == "GET":
                 return self._page(request, self.issue_comments(issue))
-            comment = {"id": self._new_id(), "issue": issue, "body": body["body"]}
+            user = {"id": self.USER_ID}
+            comment = {"id": self._new_id(), "issue": issue, "body": body["body"], "user": user}
             self.comments[comment["id"]] = comment
             return httpx.Response(201, json=comment)
         if m := re.fullmatch(r"/repos/[^/]+/[^/]+/issues/comments/(\d+)", path):
@@ -205,5 +209,7 @@ class FakeGitHub:
         if m := re.fullmatch(r"/repos/[^/]+/[^/]+/collaborators/([^/]+)/permission", path):
             if m[1] not in self.permissions:
                 return httpx.Response(404, json={"message": "Not Found"})
-            return httpx.Response(200, json={"role_name": self.permissions[m[1]]})
+            # Like GitHub: permission is the base level, role_name may be a custom role's name.
+            answer = {"permission": self.permissions[m[1]], "role_name": "custom-role"}
+            return httpx.Response(200, json=answer)
         return httpx.Response(404, json={"message": "Not Found"})
