@@ -73,7 +73,7 @@ def _parser() -> argparse.ArgumentParser:
 
     ev = sub.add_parser("eval", help="run a system k times on each task of a split, then judge it")
     ev.add_argument("--split", choices=get_args(Split), required=True)
-    ev.add_argument("--system", choices=SYSTEMS, default="base")
+    ev.add_argument("--system", choices=sorted(SYSTEMS), default="base")
     ev.add_argument("--k", type=int, default=1, help="trials per task")
     ev.add_argument("--llm", choices=["live", "replay"], required=True)
     ev.add_argument("--tasks", nargs="+", metavar="ID", help="only these tasks of the split")
@@ -174,7 +174,7 @@ def _eval(args: argparse.Namespace) -> int:
             tasks = [by_id[i] for i in args.tasks]
         if not tasks:
             raise ConfigError(f"no {args.split} tasks in {args.tasks_dir}")
-        model, price, make_llm = _eval_llm(args.llm, tasks, limits)
+        model, price, make_llm = _eval_llm(args.llm, args.system, tasks, limits)
         spec = EvalSpec(args.split, args.system, args.k, model, price, limits)
         out = run_eval(
             tasks, spec, make_llm, args.out, args.work_dir, eval_id=args.resume or args.eval_id,
@@ -204,17 +204,25 @@ def _report(args: argparse.Namespace) -> int:
     return EXIT_DONE
 
 
+def replay_file(system: str) -> str:
+    """A task's recorded model responses for a system: replay.json for base (it predates the
+    other systems), replay.<system>.json for any other. Each system's agents ask different
+    questions, so each needs its own script."""
+    return REPLAY_FILE if system == "base" else f"replay.{system}.json"
+
+
 def _eval_llm(
-    mode: str, tasks: list[Task], limits: Limits
+    mode: str, system: str, tasks: list[Task], limits: Limits
 ) -> tuple[str, Price | None, Callable[[Task], LLMClient]]:
     """The model label, its price (None: unknown) and the client for each trial."""
     if mode == "replay":
-        missing = [task.id for task in tasks if not (task.path / REPLAY_FILE).is_file()]
+        name = replay_file(system)
+        missing = [task.id for task in tasks if not (task.path / name).is_file()]
         if missing:
-            raise ConfigError(f"no {REPLAY_FILE} (needed by --llm replay): {', '.join(missing)}")
+            raise ConfigError(f"no {name} (needed by --llm replay): {', '.join(missing)}")
 
         def replay(task: Task) -> LLMClient:  # a fresh script per trial
-            return ScriptedLLM.from_file(task.path / REPLAY_FILE)
+            return ScriptedLLM.from_file(task.path / name)
 
         return "replay", Price(0.0, 0.0), replay
     load_dotenv(Path(".env"), os.environ)

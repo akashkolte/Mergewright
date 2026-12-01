@@ -12,6 +12,7 @@ import pytest
 
 from mergewright.config import Limits, Price
 from mergewright.evaluation import EvalRefused, EvalSpec, failure_category, git_state, run_eval
+from mergewright.graph import build_graph
 from mergewright.llm import ScriptedLLM
 from mergewright.oracle import OracleResult, fingerprint
 from mergewright.report import load_eval, render
@@ -37,9 +38,13 @@ class FakeRun:
         self.outcomes = outcomes if isinstance(outcomes, dict) else list(outcomes)
         self.barrier = barrier
         self.calls: list[str] = []
+        self.builds: list = []  # the graph builder each run was given
 
-    def __call__(self, env, issue, llm, runs_dir, limits, run_id, echo=None) -> RunResult:
+    def __call__(
+        self, env, issue, llm, runs_dir, limits, run_id, echo=None, build=None
+    ) -> RunResult:
         self.calls.append(run_id)
+        self.builds.append(build)
         (runs_dir / run_id / "workspace").mkdir(parents=True)  # a copy of the repo
         log = RunLog(runs_dir / run_id / "run.jsonl", echo=None)
         log.event("llm_call", step=1, prompt_tokens=1000, completion_tokens=100)
@@ -110,6 +115,14 @@ def test_each_trial_is_judged_and_written_with_its_patch_trace_and_usage(tasks, 
     gave_up = trial(out, "org__repo-2", 2)  # the patch passes, but the agent did not deliver it
     assert gave_up["patch_resolves"] and not gave_up["resolved"]
     assert gave_up["failure_category"] == "budget"
+
+
+def test_each_trial_runs_the_graph_of_its_system(tasks, tmp_path: Path):
+    run = FakeRun([("FAILED_NO_FIX", "")] * 4)
+
+    evaluate_with(tmp_path, tasks, [], [], run=run)
+
+    assert run.builds == [build_graph] * 4  # base: the frozen Milestone 2 graph
 
 
 def test_a_trial_that_raises_is_recorded_and_the_eval_goes_on(tasks, tmp_path: Path):
