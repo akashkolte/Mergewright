@@ -1,0 +1,24 @@
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..2f0c9d3
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,18 @@
++import pytest
++from settings import parse_bool
++
++
++def test_parse_bool_false_words():
++    """Every word in FALSE_WORDS must parse as False (issue: DEBUG=0 turned debug on)."""
++    assert all(parse_bool(word) is False for word in ["0", "false", "no", "off"])
++
++
++def test_parse_bool_false_words_with_case_and_whitespace():
++    """Normalization (strip/lower) must not turn false words into True."""
++    assert all(parse_bool(word) is False for word in [" 0 ", "False", "NO", " Off "])
++
++
++def test_parse_bool_debug_env_style_values():
++    """DEBUG=0 and DEBUG=false must not enable debug mode."""
++    assert parse_bool("0") is False
++    assert parse_bool("false") is False

@@ -1,0 +1,120 @@
+diff --git a/tests/test_resolvers/test_mergewright_repro.py b/tests/test_resolvers/test_mergewright_repro.py
+new file mode 100644
+index 0000000..119dbd2
+--- /dev/null
++++ b/tests/test_resolvers/test_mergewright_repro.py
+@@ -0,0 +1,114 @@
++# -*- coding: utf-8 -*-
++"""Reproduction tests for the issue: "Sceptre fails when multiple resolvers
++return None".
++
++When more than one resolver living in the same list resolves to None, the
++resolvable container property gathers up all of the indexes to delete and then
++deletes them in ascending order.  Deleting an index from a list shifts every
++later index, so the second (and later) deletions either remove the wrong item
++or run off the end of the list, raising:
++
++    IndexError: list assignment index out of range
++"""
++from sceptre.resolvers import Resolver, ResolvableContainerProperty
++from sceptre.stack import Stack
++
++
++class NoneResolver(Resolver):
++    """A resolver that resolves to None (resolves to "nothing")."""
++
++    def resolve(self):
++        return None
++
++
++class ValueResolver(Resolver):
++    """A resolver that resolves to a fixed value."""
++
++    def __init__(self, value, argument=None, stack=None):
++        super(ValueResolver, self).__init__(argument, stack)
++        self.value = value
++
++    def resolve(self):
++        return self.value
++
++
++class MockClass(object):
++    resolvable_container_property = ResolvableContainerProperty(
++        "resolvable_container_property"
++    )
++
++
++class TestMultipleResolversResolvingToNone:
++
++    def setup_method(self, test_method):
++        self.mock_object = MockClass()
++
++    def test_get__multiple_resolvers_in_list_resolve_to_none__all_items_removed(self):
++        self.mock_object.resolvable_container_property = [
++            "first",
++            NoneResolver(),
++            NoneResolver(),
++            NoneResolver(),
++            "last",
++        ]
++
++        result = self.mock_object.resolvable_container_property
++
++        assert result == ["first", "last"]
++
++    def test_get__list_with_none_and_value_resolvers__only_none_items_removed(self):
++        self.mock_object.resolvable_container_property = [
++            NoneResolver(),
++            ValueResolver("x"),
++            NoneResolver(),
++            ValueResolver("y"),
++            NoneResolver(),
++        ]
++
++        result = self.mock_object.resolvable_container_property
++
++        assert result == ["x", "y"]
++
++    def test_get__multiple_lists_each_with_multiple_none_resolvers__all_items_removed(self):
++        self.mock_object.resolvable_container_property = {
++            "list1": [NoneResolver(), NoneResolver(), "a"],
++            "list2": [NoneResolver(), "b", NoneResolver()],
++        }
++
++        result = self.mock_object.resolvable_container_property
++
++        assert result == {"list1": ["a"], "list2": ["b"]}
++
++    def test_get__nested_list_with_multiple_none_resolvers__all_items_removed(self):
++        self.mock_object.resolvable_container_property = {
++            "some_structure": [
++                "a",
++                NoneResolver(),
++                NoneResolver(),
++                NoneResolver(),
++                "b",
++            ]
++        }
++
++        result = self.mock_object.resolvable_container_property
++
++        assert result == {"some_structure": ["a", "b"]}
++
++    def test_stack_sceptre_user_data__multiple_resolvers_in_list_resolve_to_none__does_not_raise(self):
++        stack = Stack(
++            name="dev/stack",
++            project_code="project",
++            region="eu-west-1",
++            template_path="templates/template.py",
++        )
++        stack.sceptre_user_data = {
++            "some_structure": [
++                NoneResolver(),
++                NoneResolver(),
++                NoneResolver(),
++            ]
++        }
++
++        result = stack.sceptre_user_data
++
++        assert result == {"some_structure": []}

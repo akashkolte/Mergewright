@@ -1,0 +1,23 @@
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 00000000..acf88b34
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,17 @@
++"""Diagnostic (temporary)."""
++
++import ast
++
++from xonsh.parser import Parser
++
++
++def test_diag():
++    p = Parser()
++    results = {}
++    for src in ["2>0", "2 > 0", "2<0", "2 < 0", "2>=0", "2>= 0", "2>0 ", "2>0;"]:
++        try:
++            tree = p.parse(src, mode="eval")
++            results[src] = "OK: " + ast.dump(tree)
++        except Exception as e:
++            results[src] = f"FAIL: {type(e).__name__}: {e}"
++    assert False, results

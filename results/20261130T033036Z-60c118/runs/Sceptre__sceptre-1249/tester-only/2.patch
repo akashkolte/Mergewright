@@ -1,0 +1,127 @@
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..36a9ca5
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,121 @@
++# -*- coding: utf-8 -*-
++"""Reproduction test for the issue: "Sceptre fails when multiple resolvers return None".
++
++When more than one resolver in the same list resolves to None,
++``ResolvableContainerProperty.get_resolved_value`` gathers the (container, key)
++pairs to delete and then deletes them one at a time with ``del attr[key]``.
++For lists, each deletion shifts the remaining indexes, so subsequent deletions
++use stale indexes, raising ``IndexError: list assignment index out of range``
++(the error in the issue's traceback) or silently deleting the wrong items.
++"""
++import pytest
++
++from sceptre.resolvers import Resolver, ResolvableContainerProperty
++from sceptre.stack import Stack
++
++
++class NoneResolver(Resolver):
++    """A resolver that resolves to None, like the resolvers in the issue."""
++
++    def resolve(self):
++        return None
++
++
++class ValueResolver(Resolver):
++    """A resolver that resolves to a fixed value."""
++
++    def __init__(self, value, argument=None, stack=None):
++        super().__init__(argument, stack)
++        self.value = value
++
++    def resolve(self):
++        return self.value
++
++
++class MockClass(object):
++    resolvable_container_property = ResolvableContainerProperty(
++        "resolvable_container_property"
++    )
++
++
++class TestMultipleResolversResolvingToNone:
++
++    def setup_method(self, test_method):
++        self.mock_object = MockClass()
++
++    def test_get__multiple_resolvers_in_list_resolve_to_none__all_items_removed(self):
++        self.mock_object.resolvable_container_property = [
++            1,
++            NoneResolver(),
++            2,
++            NoneResolver(),
++            3,
++        ]
++        expected = [1, 2, 3]
++        assert self.mock_object.resolvable_container_property == expected
++
++    def test_get__all_items_in_list_are_none_resolvers__list_becomes_empty(self):
++        self.mock_object.resolvable_container_property = [
++            NoneResolver(),
++            NoneResolver(),
++            NoneResolver(),
++        ]
++        expected = []
++        assert self.mock_object.resolvable_container_property == expected
++
++    def test_get__none_resolvers_mixed_with_value_resolvers__correct_items_removed(self):
++        self.mock_object.resolvable_container_property = [
++            1,
++            NoneResolver(),
++            ValueResolver("resolved"),
++            NoneResolver(),
++            5,
++        ]
++        expected = [1, "resolved", 5]
++        assert self.mock_object.resolvable_container_property == expected
++
++    def test_get__multiple_resolvers_in_nested_lists_resolve_to_none__all_items_removed(self):
++        self.mock_object.resolvable_container_property = [
++            NoneResolver(),
++            [
++                NoneResolver(),
++                NoneResolver(),
++                2,
++            ],
++            3,
++            NoneResolver(),
++        ]
++        expected = [[2], 3]
++        assert self.mock_object.resolvable_container_property == expected
++
++    def test_get__multiple_resolvers_in_list_of_lists_resolve_to_none__all_items_removed(self):
++        self.mock_object.resolvable_container_property = [
++            [1, NoneResolver(), NoneResolver()],
++            [NoneResolver(), 2, NoneResolver()],
++        ]
++        expected = [[1], [2]]
++        assert self.mock_object.resolvable_container_property == expected
++
++    def test_stack_sceptre_user_data__multiple_resolvers_resolve_to_none__does_not_raise(self):
++        """Accessing Stack.sceptre_user_data (as template generation does) with
++        several resolvers that resolve to None should not raise an IndexError.
++        """
++        stack = Stack(
++            name="dev/stack/app",
++            project_code="project",
++            region="us-east-1",
++            template_path="path/to/template",
++        )
++        stack.sceptre_user_data = {
++            "some_list": [1, NoneResolver(), 2, NoneResolver(), 3],
++            "another_list": [NoneResolver(), NoneResolver()],
++            "kept": ValueResolver("resolved"),
++        }
++
++        sceptre_user_data = stack.sceptre_user_data
++
++        assert sceptre_user_data == {
++            "some_list": [1, 2, 3],
++            "another_list": [],
++            "kept": "resolved",
++        }

@@ -1,0 +1,62 @@
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 00000000..2e9655b9
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,56 @@
++"""Reproduction test: calc_rdm_movie should set .dissimilarity_measure
++
++calc_rdm_movie takes a `method` argument and uses that method for every
++matrix in the RDMs object it returns. Because all returned matrices are
++guaranteed to use the same method, the returned RDMs object should have its
++`dissimilarity_measure` attribute set to that method. Currently the attribute
++stays None, because the internal `concat` call does not forward it.
++"""
++import unittest
++import numpy as np
++import rsatoolbox as rsa
++import rsatoolbox.rdm as rsr
++
++
++class TestCalcRDMMovieMeasure(unittest.TestCase):
++
++    def setUp(self):
++        self.rng = np.random.default_rng(0)
++        measurements_time = self.rng.random((20, 5, 15))
++        tim_des = {'time': np.linspace(0, 200, 15)}
++        des = {'session': 0, 'subj': 0}
++        obs_des = {
++            'conds': np.array(
++                [0, 0, 1, 1, 2, 2, 2, 3, 4, 5, 0, 0, 1, 1, 2, 2, 2, 3, 4, 5]
++            ),
++            'fold': np.array(
++                [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
++            ),
++        }
++        chn_des = {'rois': np.array(['V1', 'V1', 'IT', 'IT', 'V4'])}
++        self.test_data_time = rsa.data.TemporalDataset(
++            measurements=measurements_time,
++            descriptors=des,
++            obs_descriptors=obs_des,
++            channel_descriptors=chn_des,
++            time_descriptors=tim_des,
++        )
++
++    def test_calc_rdm_movie_dissimilarity_measure_correlation(self):
++        rdms = rsr.calc_rdm_movie(
++            self.test_data_time,
++            descriptor='conds',
++            method='correlation',
++            time_descriptor='time',
++        )
++        assert rdms.dissimilarity_measure == 'correlation'
++
++    def test_calc_rdm_movie_dissimilarity_measure_crossnobis(self):
++        rdms = rsr.calc_rdm_movie(
++            self.test_data_time,
++            descriptor='conds',
++            method='crossnobis',
++            time_descriptor='time',
++            cv_descriptor='fold',
++        )
++        assert rdms.dissimilarity_measure == 'crossnobis'

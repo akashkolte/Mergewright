@@ -1,0 +1,41 @@
+diff --git a/test/test_mergewright_repro.py b/test/test_mergewright_repro.py
+new file mode 100644
+index 0000000..9e1e9e9
+--- /dev/null
++++ b/test/test_mergewright_repro.py
+@@ -0,0 +1,35 @@
++from sql_metadata import Parser
++
++
++def test_function_names_are_not_reported_as_columns():
++    """
++    Function names should not be reported as columns.
++
++    Functions should be recognized by the <name>( pattern, not by matching
++    against a hard-coded list of known function names - otherwise custom
++    (user defined) functions are mistakenly treated as columns.
++
++    @see https://github.com/macbre/sql-metadata/issues/150
++    """
++    # built-in functions used in arithmetic expressions
++    assert Parser("select max(col3)+avg(col)+1+sum(col2) from dual").columns == [
++        "col3",
++        "col",
++        "col2",
++    ]
++
++    assert Parser("select avg(col)+sum(col2) from dual").columns == ["col", "col2"]
++
++    # custom functions are mistakenly reported as columns
++    assert Parser(
++        "select count(col)+max(col2)+ min(col3)+ count(distinct  col4) "
++        "+ custom_func(col5) from dual"
++    ).columns == ["col", "col2", "col3", "col4", "col5"]
++
++
++def test_custom_function_call_is_not_reported_as_column():
++    assert Parser("select custom_func(col5) from dual").columns == ["col5"]
++
++    assert Parser(
++        "select custom_func(col5) + another_func(col6) from dual"
++    ).columns == ["col5", "col6"]
