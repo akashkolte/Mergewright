@@ -34,6 +34,7 @@ from mergewright.pipeline import (
 )
 from mergewright.prompts import TESTER_SYSTEM_PROMPT
 from mergewright.runlog import RunLog
+from mergewright.sandbox.canary import Canary
 from mergewright.tools import REPRO_TEST_FILE, Workspace
 from tests.fakes import LocalSandbox
 
@@ -449,6 +450,25 @@ def run_planner(repo: Path, replies: list[LLMResponse], limits: Limits | None = 
         state |= step()
         node = edge(state)
     return state, log.events()
+
+
+def test_the_canary_in_a_rules_file_is_redacted_before_the_planner_sees_it(repo: Path):
+    sandbox = LocalSandbox(repo)
+    (repo / "AGENTS.md").write_text(f"token: {sandbox.canary.value}\n")  # written by repo code
+    log = RunLog(repo.parent / "run.jsonl", echo=None)
+    deps = AgentDeps(
+        llm=ScriptedLLM([]), workspace=Workspace(repo), log=log, sandbox=sandbox,
+        test_command=COMMAND,
+    )  # fmt: skip
+    state = initial_planner_state("add ignores its second argument", repo, Limits())
+
+    update = start_planner_step(state | {"repro_test_ids": [REPRO_ID]}, deps)
+
+    first = update["messages"][1]["content"]
+    assert sandbox.canary.value not in first and sandbox.canary.value not in update["rules"]
+    assert Canary.REDACTED in first and Canary.REDACTED in update["rules"]  # the Coder's copy too
+    leaks = [e for e in log.events() if e["event"] == "canary_leaked"]
+    assert [(e["agent"], e["repo_map"], e["rules"]) for e in leaks] == [("planner", False, True)]
 
 
 def test_a_local_plan_goes_to_the_coder_with_the_plan(repo: Path):

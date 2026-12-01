@@ -381,8 +381,13 @@ def start_planner_step(state: PlannerState, deps: AgentDeps) -> dict[str, Any]:
     root = deps.workspace.root
     sandbox_root = deps.sandbox.exec(["pwd"], timeout_s=60).output.strip()
     focus = traceback_files(state["repro_output"], root, sandbox_root)
-    repo = repo_map(root, deps.limits.repo_map_chars, focus)
-    rules = rules_files(root, deps.limits.rules_chars)
+    # Repo code has run in the sandbox by now (the reproduction check), and it can write the
+    # canary into a file or a file name. These texts go to the model, so they are redacted like
+    # every tool output (run_tool_call). The Coder gets the same redacted rules.
+    repo, map_leaked = deps.sandbox.canary.redact(repo_map(root, deps.limits.repo_map_chars, focus))
+    rules, rules_leaked = deps.sandbox.canary.redact(rules_files(root, deps.limits.rules_chars))
+    if map_leaked or rules_leaked:
+        deps.log.event("canary_leaked", agent="planner", repo_map=map_leaked, rules=rules_leaked)
     message = planner_message(
         state["issue"], state["repro_path"], state["repro_test_ids"], state["repro_output"],
         repo, rules,
