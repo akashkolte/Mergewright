@@ -362,7 +362,7 @@ _MYPY_FORMAT = re.compile(
 _TOOLS = (
     _Tool(
         "ruff",
-        "ruff check --no-cache --no-fix --force-exclude --output-format=pylint",
+        "ruff check --no-cache --no-fix --no-fix-only --force-exclude --output-format=pylint",
         _PYLINT_FORMAT,
         ("ruff.toml", ".ruff.toml"),
         {"pyproject.toml": r"\[+tool\.ruff\b"},

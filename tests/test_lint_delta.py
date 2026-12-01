@@ -226,8 +226,9 @@ def test_a_path_with_a_space_is_quoted():
     assert "'./a b.py'" in sandbox.commands[1][-1]
 
 
+@pytest.mark.parametrize("fix", ["fix", "fix-only"])  # settings that make ruff edit files
 @pytest.mark.parametrize(("config", "table"), [("ruff.toml", ""), ("pyproject.toml", "tool.ruff.")])
-def test_real_ruff_on_a_git_repo(tmp_path: Path, config: str, table: str):
+def test_real_ruff_on_a_git_repo(tmp_path: Path, config: str, table: str, fix: str):
     def git(*args: str) -> str:
         argv = ["git", "-c", "user.email=t@t", "-c", "user.name=t", *args]
         return subprocess.run(
@@ -235,7 +236,7 @@ def test_real_ruff_on_a_git_repo(tmp_path: Path, config: str, table: str):
         ).stdout.strip()
 
     top = f"[{table[:-1]}]\n" if table else ""
-    (tmp_path / config).write_text(f"{top}fix = true\n[{table}lint]\nselect = ['F401', 'F841']\n")
+    (tmp_path / config).write_text(f"{top}{fix} = true\n[{table}lint]\nselect = ['F401', 'F841']\n")
     code = "import os\n\n\ndef f():\n    a = 1\n    return 2\n"
     (tmp_path / "a.py").write_text(code)
     git("init", "-q")
@@ -253,5 +254,5 @@ def test_real_ruff_on_a_git_repo(tmp_path: Path, config: str, table: str):
 
     assert (finding.path, finding.line, finding.blocking) == ("a.py", 6, True)
     assert "F841" in finding.detail  # b only: os (unchanged line) and a (edited) are old
-    assert (tmp_path / "a.py").read_text() == edited  # fix = true changed nothing
+    assert (tmp_path / "a.py").read_text() == edited  # ruff fixed nothing
     assert sandbox.diff() == patch
