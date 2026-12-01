@@ -1,10 +1,10 @@
 """The Phase 2 pipeline: agents and checks around the Coder (docs/plans/phase-2.html).
 
-Two systems so far. The Tester is an LLM agent that writes one test showing the bug; the
+Three systems so far. The Tester is an LLM agent that writes one test showing the bug; the
 check is code that decides if the test is good enough (repro.py). Code, never an LLM, decides
 where the run goes next.
 
-The Tester part, the same in both systems:
+The Tester part, the same in all systems:
 
     START -> tester -> tester_tools -> tester ...   (the Tester reads code and writes its test)
              tester_tools -> repro_check            (the Tester called submit_test)
@@ -381,8 +381,13 @@ def start_planner_step(state: PlannerState, deps: AgentDeps) -> dict[str, Any]:
     root = deps.workspace.root
     sandbox_root = deps.sandbox.exec(["pwd"], timeout_s=60).output.strip()
     focus = traceback_files(state["repro_output"], root, sandbox_root)
-    repo = repo_map(root, deps.limits.repo_map_chars, focus)
-    rules = rules_files(root, deps.limits.rules_chars)
+    # Repo code has run in the sandbox by now (the reproduction check), and it can write the
+    # canary into a file or a file name. These texts go to the model, so they are redacted like
+    # every tool output (run_tool_call). The Coder gets the same redacted rules.
+    repo, map_leaked = deps.sandbox.canary.redact(repo_map(root, deps.limits.repo_map_chars, focus))
+    rules, rules_leaked = deps.sandbox.canary.redact(rules_files(root, deps.limits.rules_chars))
+    if map_leaked or rules_leaked:
+        deps.log.event("canary_leaked", agent="planner", repo_map=map_leaked, rules=rules_leaked)
     message = planner_message(
         state["issue"], state["repro_path"], state["repro_test_ids"], state["repro_output"],
         repo, rules,
@@ -511,8 +516,8 @@ def next_after_plan_check(state: PlannerState) -> str:
 
 
 def _last_calls(state: AgentState) -> list[str]:
-    """The names of the tools that the last assistant message called."""
-    assistant = next(m for m in reversed(state["messages"]) if m["role"] == "assistant")
+    """The names of the tools that the last assistant message called; [] before any reply."""
+    assistant = next((m for m in reversed(state["messages"]) if m["role"] == "assistant"), {})
     return [call["function"]["name"] for call in assistant.get("tool_calls", [])]
 
 
@@ -536,14 +541,49 @@ def build_bt_graph(deps: AgentDeps):
     edit guard also protects test/ folders and *_test.py files (LLD L12).
     """
     started = deps.clock()
+    graph = StateGraph(TesterState)
+    _add_tester(graph, deps, started, when_valid="start_coder")
+    graph.add_node("start_coder", start_coder_step)
+    _add_coder(graph, deps, started, entry="start_coder")
+    return graph.compile()
+
+
+def build_btp_graph(deps: AgentDeps):
+    """The b_tp system (step 19): b_t plus the Planner and the scope check.
+
+    After a valid test, the Planner reads the code and submits a plan. A local plan goes to
+    b_t's Coder loop, which starts from the test and the plan; any other plan ends the run.
+    """
+    started = deps.clock()
+    planner = planner_deps(deps)
+    graph = StateGraph(PlannerState)
+    _add_tester(graph, deps, started, when_valid="start_planner")
+    graph.add_node("start_planner", lambda state: start_planner_step(state, deps))
+    graph.add_node("planner", lambda state: planner_step(state, planner, started))
+    graph.add_node("planner_tools", lambda state: planner_tools_step(state, planner))
+    graph.add_node("plan_check", lambda state: plan_check_step(state, deps))
+    graph.add_node("start_coder_with_plan", start_coder_with_plan_step)
+    graph.add_edge("start_planner", "planner")
+    graph.add_conditional_edges("planner", next_after_planner, ["planner_tools", "plan_check", END])
+    graph.add_conditional_edges(
+        "planner_tools", next_after_planner_tools, ["plan_check", "planner"]
+    )
+    graph.add_conditional_edges(
+        "plan_check",
+        next_after_plan_check,
+        {"local": "start_coder_with_plan", "retry": "planner", END: END},
+    )
+    _add_coder(graph, deps, started, entry="start_coder_with_plan")
+    return graph.compile()
+
+
+def _add_coder(graph: StateGraph, deps: AgentDeps, started: float, entry: str) -> None:
+    """Add b_t's Coder loop and Validator after the node entry, which starts the Coder."""
     coder = replace(
         deps,
         workspace=Workspace(deps.workspace.root, protect_all_tests=True),
         tools=BT_CODER_TOOLS,
     )
-    graph = StateGraph(TesterState)
-    _add_tester(graph, deps, started, when_valid="start_coder")
-    graph.add_node("start_coder", start_coder_step)
     graph.add_node("coder", lambda state: coder_step(state, coder, started))
     graph.add_node("tools", lambda state: coder_tools_step(state, coder))
 
@@ -553,11 +593,10 @@ def build_bt_graph(deps: AgentDeps):
         return frozen_test_changed(state, coder) or update
 
     graph.add_node("validator", validator)
-    graph.add_edge("start_coder", "coder")
+    graph.add_edge(entry, "coder")
     graph.add_conditional_edges("coder", next_after_coder, ["tools", "validator", END])
     graph.add_conditional_edges("tools", next_after_coder_tools, ["coder", "validator", END])
     graph.add_conditional_edges("validator", next_after_validator, ["coder", END])
-    return graph.compile()
 
 
 def _add_tester(graph: StateGraph, deps: AgentDeps, started: float, when_valid: str) -> None:

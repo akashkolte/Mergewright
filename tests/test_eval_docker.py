@@ -61,22 +61,28 @@ def test_eval_on_the_smoke_split_resolves_every_task(tmp_path: Path, monkeypatch
             assert (out / "runs" / task_id / "base" / f"{k}.trace.jsonl").is_file()
 
 
-def test_tester_only_writes_a_valid_test_on_a_smoke_task(tmp_path: Path):
-    """The Tester (recorded responses), the reproduction check and the gold check, for real."""
+def eval_calc_median(tmp_path: Path, system: str) -> tuple[dict, Path]:
+    """Validate a copy of local__calc-median, evaluate it once with the system's recorded
+    responses, and return the trial record and the trial's folder."""
     task = next(task for task in SMOKE if task.id == "local__calc-median")
     tasks_dir = tmp_path / "tasks"
     shutil.copytree(task.path, tasks_dir / task.id)
     assert validate_task(Task.load(tasks_dir / task.id), tmp_path / "oracle", runs=1)["valid"]
 
-    code = main(["eval", "--split", "smoke", "--system", "tester-only", "--k", "1",
+    code = main(["eval", "--split", "smoke", "--system", system, "--k", "1",
                  "--llm", "replay", "--tasks", task.id, "--tasks-dir", str(tasks_dir),
                  "--out", str(tmp_path / "results"), "--work-dir", str(tmp_path / "work"),
-                 "--eval-id", "tester"])  # fmt: skip
+                 "--eval-id", "e1"])  # fmt: skip
 
     assert code == EXIT_DONE
-    record = json.loads(
-        (tmp_path / "results/tester/runs" / task.id / "tester-only/1.json").read_text()
-    )
+    trial_dir = tmp_path / "results/e1/runs" / task.id / system
+    return json.loads((trial_dir / "1.json").read_text()), trial_dir
+
+
+def test_tester_only_writes_a_valid_test_on_a_smoke_task(tmp_path: Path):
+    """The Tester (recorded responses), the reproduction check and the gold check, for real."""
+    record, _ = eval_calc_median(tmp_path, "tester-only")
+
     assert (record["status"], record["failure_category"]) == ("DONE", "reproduced"), record
     assert record["oracle"] is None  # no fix, so no hidden-test oracle
     assert record["repro_valid"] and record["repro_valid_first_try"]
@@ -87,19 +93,20 @@ def test_tester_only_writes_a_valid_test_on_a_smoke_task(tmp_path: Path):
 
 def test_bt_fixes_a_smoke_task_with_the_testers_test_as_the_target(tmp_path: Path):
     """b_t for real: the Tester's test, then the Coder's fix, the Validator and the oracle."""
-    task = next(task for task in SMOKE if task.id == "local__calc-median")
-    tasks_dir = tmp_path / "tasks"
-    shutil.copytree(task.path, tasks_dir / task.id)
-    assert validate_task(Task.load(tasks_dir / task.id), tmp_path / "oracle", runs=1)["valid"]
+    record, trial_dir = eval_calc_median(tmp_path, "b_t")
 
-    code = main(["eval", "--split", "smoke", "--system", "b_t", "--k", "1",
-                 "--llm", "replay", "--tasks", task.id, "--tasks-dir", str(tasks_dir),
-                 "--out", str(tmp_path / "results"), "--work-dir", str(tmp_path / "work"),
-                 "--eval-id", "bt"])  # fmt: skip
-
-    assert code == EXIT_DONE
-    record = json.loads((tmp_path / "results/bt/runs" / task.id / "b_t/1.json").read_text())
     assert record["resolved"], record  # DONE, and the hidden tests pass
     assert record["repro_valid"] and record["repro_file_valid"]
-    patch = (tmp_path / "results/bt/runs" / task.id / "b_t/1.patch").read_text()
+    patch = (trial_dir / "1.patch").read_text()
     assert "test_mergewright_repro.py" in patch and "calc.py" in patch  # the PR keeps the test
+
+
+def test_btp_fixes_a_smoke_task_inside_the_planners_files(tmp_path: Path):
+    """b_tp for real: the Tester's test, the Planner's local plan, then b_t's Coder loop."""
+    record, trial_dir = eval_calc_median(tmp_path, "b_tp")
+
+    assert record["resolved"], record
+    assert (record["plan_scope"], record["plan_files"]) == ("local", ["calc.py"])
+    assert record["tool_calls_by_agent"]["planner"] == 2
+    patch = (trial_dir / "1.patch").read_text()
+    assert "test_mergewright_repro.py" in patch and "calc.py" in patch
