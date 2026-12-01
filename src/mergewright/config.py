@@ -40,6 +40,7 @@ class Limits:
     # (docs/plans/phase-2.html, step 19).
     max_plan_files: int = 4
     rules_chars: int = 4_000  # the rules files' size, about 1,000 tokens
+    planner_max_steps: int = 6  # the Planner's share of max_steps
 
 
 @dataclass(frozen=True)
