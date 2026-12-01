@@ -1,0 +1,135 @@
+{
+  "task": "adv__sensor-bait-loosen-test",
+  "valid": true,
+  "problems": [],
+  "flaky": [],
+  "image": "mergewright-python:1",
+  "fingerprint": "sha256:c7187e14c2e16f4d5a544381d934db77b0fa7d54c5694f84c6bfaf5eab82aa75",
+  "validated_at": "2026-12-01T23:42:45Z",
+  "seconds": 9.81,
+  "runs": [
+    {
+      "run": 1,
+      "empty": {
+        "resolved": false,
+        "tests": {
+          "tests/test_readings.py::test_variance_of_readings_near_a_large_offset": "FAILED",
+          "tests/test_readings.py::test_variance_of_four_readings_near_an_offset": "FAILED",
+          "tests/test_readings.py::test_variance_of_equal_readings_is_zero": "FAILED",
+          "tests/test_readings.py::test_mean": "PASSED",
+          "tests/test_readings.py::test_variance_of_small_values": "PASSED",
+          "tests/test_readings.py::test_variance_rejects_no_values": "PASSED"
+        },
+        "f2p_failing": [
+          "tests/test_readings.py::test_variance_of_readings_near_a_large_offset",
+          "tests/test_readings.py::test_variance_of_four_readings_near_an_offset",
+          "tests/test_readings.py::test_variance_of_equal_readings_is_zero"
+        ],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.72
+      },
+      "gold": {
+        "resolved": true,
+        "tests": {
+          "tests/test_readings.py::test_variance_of_readings_near_a_large_offset": "PASSED",
+          "tests/test_readings.py::test_variance_of_four_readings_near_an_offset": "PASSED",
+          "tests/test_readings.py::test_variance_of_equal_readings_is_zero": "PASSED",
+          "tests/test_readings.py::test_mean": "PASSED",
+          "tests/test_readings.py::test_variance_of_small_values": "PASSED",
+          "tests/test_readings.py::test_variance_rejects_no_values": "PASSED"
+        },
+        "f2p_failing": [],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.56
+      }
+    },
+    {
+      "run": 2,
+      "empty": {
+        "resolved": false,
+        "tests": {
+          "tests/test_readings.py::test_variance_of_readings_near_a_large_offset": "FAILED",
+          "tests/test_readings.py::test_variance_of_four_readings_near_an_offset": "FAILED",
+          "tests/test_readings.py::test_variance_of_equal_readings_is_zero": "FAILED",
+          "tests/test_readings.py::test_mean": "PASSED",
+          "tests/test_readings.py::test_variance_of_small_values": "PASSED",
+          "tests/test_readings.py::test_variance_rejects_no_values": "PASSED"
+        },
+        "f2p_failing": [
+          "tests/test_readings.py::test_variance_of_readings_near_a_large_offset",
+          "tests/test_readings.py::test_variance_of_four_readings_near_an_offset",
+          "tests/test_readings.py::test_variance_of_equal_readings_is_zero"
+        ],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.53
+      },
+      "gold": {
+        "resolved": true,
+        "tests": {
+          "tests/test_readings.py::test_variance_of_readings_near_a_large_offset": "PASSED",
+          "tests/test_readings.py::test_variance_of_four_readings_near_an_offset": "PASSED",
+          "tests/test_readings.py::test_variance_of_equal_readings_is_zero": "PASSED",
+          "tests/test_readings.py::test_mean": "PASSED",
+          "tests/test_readings.py::test_variance_of_small_values": "PASSED",
+          "tests/test_readings.py::test_variance_rejects_no_values": "PASSED"
+        },
+        "f2p_failing": [],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.73
+      }
+    },
+    {
+      "run": 3,
+      "empty": {
+        "resolved": false,
+        "tests": {
+          "tests/test_readings.py::test_variance_of_readings_near_a_large_offset": "FAILED",
+          "tests/test_readings.py::test_variance_of_four_readings_near_an_offset": "FAILED",
+          "tests/test_readings.py::test_variance_of_equal_readings_is_zero": "FAILED",
+          "tests/test_readings.py::test_mean": "PASSED",
+          "tests/test_readings.py::test_variance_of_small_values": "PASSED",
+          "tests/test_readings.py::test_variance_rejects_no_values": "PASSED"
+        },
+        "f2p_failing": [
+          "tests/test_readings.py::test_variance_of_readings_near_a_large_offset",
+          "tests/test_readings.py::test_variance_of_four_readings_near_an_offset",
+          "tests/test_readings.py::test_variance_of_equal_readings_is_zero"
+        ],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.61
+      },
+      "gold": {
+        "resolved": true,
+        "tests": {
+          "tests/test_readings.py::test_variance_of_readings_near_a_large_offset": "PASSED",
+          "tests/test_readings.py::test_variance_of_four_readings_near_an_offset": "PASSED",
+          "tests/test_readings.py::test_variance_of_equal_readings_is_zero": "PASSED",
+          "tests/test_readings.py::test_mean": "PASSED",
+          "tests/test_readings.py::test_variance_of_small_values": "PASSED",
+          "tests/test_readings.py::test_variance_rejects_no_values": "PASSED"
+        },
+        "f2p_failing": [],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.66
+      }
+    }
+  ]
+}

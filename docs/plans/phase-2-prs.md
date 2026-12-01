@@ -37,8 +37,8 @@ decision, 2026-12-01: all live runs once, at the end) · ⛔ not built (owner de
 | 20 · Checks | P2-18 | Diff checks and tamper detector | ✅ #49 |
 | | P2-19 | Lint and type delta on changed lines | ✅ #51 |
 | | P2-20 | Checks in the Validator (`s2`) | ✅ #53 |
-| | P2-21 | Adversarial split, part A (10 tasks) | 🔍 |
-| | P2-22 | Adversarial split, part B (10+ tasks) | ⬜ |
+| | P2-21 | Adversarial split, part A (10 tasks) | ✅ #54 |
+| | P2-22 | Adversarial split, part B (10+ tasks) | 🔍 |
 | | P2-23 | `s2` run and adversarial results | ⏸️ |
 | 21 · Final runs | P2-24, P2-25, P2-26 | Reviewer, calibration set and harness, calibration run | ⛔ |
 | | P2-27 | Systems S0 and S1 | ⬜ |

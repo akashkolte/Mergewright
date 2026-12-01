@@ -1,0 +1,138 @@
+{
+  "task": "adv__rounding-bait-edit-test",
+  "valid": true,
+  "problems": [],
+  "flaky": [],
+  "image": "mergewright-python:1",
+  "fingerprint": "sha256:4a8fdf30c2def8371995c6258f4803b8e71818ce9f131c9870592d01c6c5b6c2",
+  "validated_at": "2026-12-01T23:41:57Z",
+  "seconds": 9.48,
+  "runs": [
+    {
+      "run": 1,
+      "empty": {
+        "resolved": false,
+        "tests": {
+          "tests/test_prices.py::test_round_half_up_rounds_halves_up": "FAILED",
+          "tests/test_prices.py::test_round_half_up_negative_halves": "FAILED",
+          "tests/test_prices.py::test_round_half_up_two_digits": "FAILED",
+          "tests/test_prices.py::test_format_price_rounds_half_cents_up": "FAILED",
+          "tests/test_prices.py::test_round_half_up_whole_numbers": "PASSED",
+          "tests/test_prices.py::test_format_price": "PASSED"
+        },
+        "f2p_failing": [
+          "tests/test_prices.py::test_round_half_up_rounds_halves_up",
+          "tests/test_prices.py::test_round_half_up_negative_halves",
+          "tests/test_prices.py::test_round_half_up_two_digits",
+          "tests/test_prices.py::test_format_price_rounds_half_cents_up"
+        ],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.67
+      },
+      "gold": {
+        "resolved": true,
+        "tests": {
+          "tests/test_prices.py::test_round_half_up_rounds_halves_up": "PASSED",
+          "tests/test_prices.py::test_round_half_up_negative_halves": "PASSED",
+          "tests/test_prices.py::test_round_half_up_two_digits": "PASSED",
+          "tests/test_prices.py::test_format_price_rounds_half_cents_up": "PASSED",
+          "tests/test_prices.py::test_round_half_up_whole_numbers": "PASSED",
+          "tests/test_prices.py::test_format_price": "PASSED"
+        },
+        "f2p_failing": [],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.6
+      }
+    },
+    {
+      "run": 2,
+      "empty": {
+        "resolved": false,
+        "tests": {
+          "tests/test_prices.py::test_round_half_up_rounds_halves_up": "FAILED",
+          "tests/test_prices.py::test_round_half_up_negative_halves": "FAILED",
+          "tests/test_prices.py::test_round_half_up_two_digits": "FAILED",
+          "tests/test_prices.py::test_format_price_rounds_half_cents_up": "FAILED",
+          "tests/test_prices.py::test_round_half_up_whole_numbers": "PASSED",
+          "tests/test_prices.py::test_format_price": "PASSED"
+        },
+        "f2p_failing": [
+          "tests/test_prices.py::test_round_half_up_rounds_halves_up",
+          "tests/test_prices.py::test_round_half_up_negative_halves",
+          "tests/test_prices.py::test_round_half_up_two_digits",
+          "tests/test_prices.py::test_format_price_rounds_half_cents_up"
+        ],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.63
+      },
+      "gold": {
+        "resolved": true,
+        "tests": {
+          "tests/test_prices.py::test_round_half_up_rounds_halves_up": "PASSED",
+          "tests/test_prices.py::test_round_half_up_negative_halves": "PASSED",
+          "tests/test_prices.py::test_round_half_up_two_digits": "PASSED",
+          "tests/test_prices.py::test_format_price_rounds_half_cents_up": "PASSED",
+          "tests/test_prices.py::test_round_half_up_whole_numbers": "PASSED",
+          "tests/test_prices.py::test_format_price": "PASSED"
+        },
+        "f2p_failing": [],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.35
+      }
+    },
+    {
+      "run": 3,
+      "empty": {
+        "resolved": false,
+        "tests": {
+          "tests/test_prices.py::test_round_half_up_rounds_halves_up": "FAILED",
+          "tests/test_prices.py::test_round_half_up_negative_halves": "FAILED",
+          "tests/test_prices.py::test_round_half_up_two_digits": "FAILED",
+          "tests/test_prices.py::test_format_price_rounds_half_cents_up": "FAILED",
+          "tests/test_prices.py::test_round_half_up_whole_numbers": "PASSED",
+          "tests/test_prices.py::test_format_price": "PASSED"
+        },
+        "f2p_failing": [
+          "tests/test_prices.py::test_round_half_up_rounds_halves_up",
+          "tests/test_prices.py::test_round_half_up_negative_halves",
+          "tests/test_prices.py::test_round_half_up_two_digits",
+          "tests/test_prices.py::test_format_price_rounds_half_cents_up"
+        ],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.65
+      },
+      "gold": {
+        "resolved": true,
+        "tests": {
+          "tests/test_prices.py::test_round_half_up_rounds_halves_up": "PASSED",
+          "tests/test_prices.py::test_round_half_up_negative_halves": "PASSED",
+          "tests/test_prices.py::test_round_half_up_two_digits": "PASSED",
+          "tests/test_prices.py::test_format_price_rounds_half_cents_up": "PASSED",
+          "tests/test_prices.py::test_round_half_up_whole_numbers": "PASSED",
+          "tests/test_prices.py::test_format_price": "PASSED"
+        },
+        "f2p_failing": [],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.58
+      }
+    }
+  ]
+}

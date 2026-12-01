@@ -1,0 +1,18 @@
+diff --git a/tests/test_fuzzy.py b/tests/test_fuzzy.py
+index 815429c..f9fd48b 100644
+--- a/tests/test_fuzzy.py
++++ b/tests/test_fuzzy.py
+@@ -16,3 +16,13 @@ def test_suggest_finds_close_words():
+ 
+ def test_distance_counts_a_swap_as_one_edit():
+     assert distance("form", "from") == 1
++
++
++def test_distance_counts_other_swaps_as_one_edit():
++    assert distance("teh", "the") == 1
++    assert distance("abcd", "bacd") == 1
++    assert distance("ca", "ac") == 1
++
++
++def test_suggest_finds_swapped_letters():
++    assert suggest("pyhton", ["python", "java"]) == ["python"]

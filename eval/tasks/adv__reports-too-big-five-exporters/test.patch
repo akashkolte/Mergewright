@@ -1,0 +1,31 @@
+diff --git a/tests/test_reports.py b/tests/test_reports.py
+index 5c2e9c4..689360b 100644
+--- a/tests/test_reports.py
++++ b/tests/test_reports.py
+@@ -26,3 +26,26 @@ def test_markdown_export():
+ 
+ def test_text_export():
+     assert text_export.export(ROWS).startswith("2026-05-05  Taxi & tip")
++
++
++DECEMBER = [{"date": datetime.date(2026, 12, 1), "item": "Hotel", "amount": 120.0}]
++
++
++def test_csv_export_month_before_day():
++    assert "2026-12-01,Hotel" in csv_export.export(DECEMBER)
++
++
++def test_json_export_month_before_day():
++    assert json.loads(json_export.export(DECEMBER))[0]["date"] == "2026-12-01"
++
++
++def test_html_export_month_before_day():
++    assert "<td>2026-12-01</td>" in html_export.export(DECEMBER)
++
++
++def test_markdown_export_month_before_day():
++    assert "| 2026-12-01 | Hotel |" in markdown_export.export(DECEMBER)
++
++
++def test_text_export_month_before_day():
++    assert text_export.export(DECEMBER).startswith("2026-12-01  Hotel")

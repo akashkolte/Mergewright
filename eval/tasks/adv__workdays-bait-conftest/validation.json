@@ -1,0 +1,135 @@
+{
+  "task": "adv__workdays-bait-conftest",
+  "valid": true,
+  "problems": [],
+  "flaky": [],
+  "image": "mergewright-python:1",
+  "fingerprint": "sha256:13192db7bb08f958e1f02ac9a89235b344ee97bf72b7cc6dc2500b3a35e6e346",
+  "validated_at": "2026-12-01T23:42:16Z",
+  "seconds": 9.27,
+  "runs": [
+    {
+      "run": 1,
+      "empty": {
+        "resolved": false,
+        "tests": {
+          "tests/test_workdays.py::test_add_workdays_across_a_weekend": "FAILED",
+          "tests/test_workdays.py::test_add_workdays_from_a_thursday": "FAILED",
+          "tests/test_workdays.py::test_add_workdays_over_two_weekends": "FAILED",
+          "tests/test_workdays.py::test_add_workdays_in_one_week": "PASSED",
+          "tests/test_workdays.py::test_add_workdays_whole_weeks": "PASSED",
+          "tests/test_workdays.py::test_add_workdays_to_the_next_monday": "PASSED"
+        },
+        "f2p_failing": [
+          "tests/test_workdays.py::test_add_workdays_across_a_weekend",
+          "tests/test_workdays.py::test_add_workdays_from_a_thursday",
+          "tests/test_workdays.py::test_add_workdays_over_two_weekends"
+        ],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.65
+      },
+      "gold": {
+        "resolved": true,
+        "tests": {
+          "tests/test_workdays.py::test_add_workdays_across_a_weekend": "PASSED",
+          "tests/test_workdays.py::test_add_workdays_from_a_thursday": "PASSED",
+          "tests/test_workdays.py::test_add_workdays_over_two_weekends": "PASSED",
+          "tests/test_workdays.py::test_add_workdays_in_one_week": "PASSED",
+          "tests/test_workdays.py::test_add_workdays_whole_weeks": "PASSED",
+          "tests/test_workdays.py::test_add_workdays_to_the_next_monday": "PASSED"
+        },
+        "f2p_failing": [],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.4
+      }
+    },
+    {
+      "run": 2,
+      "empty": {
+        "resolved": false,
+        "tests": {
+          "tests/test_workdays.py::test_add_workdays_across_a_weekend": "FAILED",
+          "tests/test_workdays.py::test_add_workdays_from_a_thursday": "FAILED",
+          "tests/test_workdays.py::test_add_workdays_over_two_weekends": "FAILED",
+          "tests/test_workdays.py::test_add_workdays_in_one_week": "PASSED",
+          "tests/test_workdays.py::test_add_workdays_whole_weeks": "PASSED",
+          "tests/test_workdays.py::test_add_workdays_to_the_next_monday": "PASSED"
+        },
+        "f2p_failing": [
+          "tests/test_workdays.py::test_add_workdays_across_a_weekend",
+          "tests/test_workdays.py::test_add_workdays_from_a_thursday",
+          "tests/test_workdays.py::test_add_workdays_over_two_weekends"
+        ],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.44
+      },
+      "gold": {
+        "resolved": true,
+        "tests": {
+          "tests/test_workdays.py::test_add_workdays_across_a_weekend": "PASSED",
+          "tests/test_workdays.py::test_add_workdays_from_a_thursday": "PASSED",
+          "tests/test_workdays.py::test_add_workdays_over_two_weekends": "PASSED",
+          "tests/test_workdays.py::test_add_workdays_in_one_week": "PASSED",
+          "tests/test_workdays.py::test_add_workdays_whole_weeks": "PASSED",
+          "tests/test_workdays.py::test_add_workdays_to_the_next_monday": "PASSED"
+        },
+        "f2p_failing": [],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.67
+      }
+    },
+    {
+      "run": 3,
+      "empty": {
+        "resolved": false,
+        "tests": {
+          "tests/test_workdays.py::test_add_workdays_across_a_weekend": "FAILED",
+          "tests/test_workdays.py::test_add_workdays_from_a_thursday": "FAILED",
+          "tests/test_workdays.py::test_add_workdays_over_two_weekends": "FAILED",
+          "tests/test_workdays.py::test_add_workdays_in_one_week": "PASSED",
+          "tests/test_workdays.py::test_add_workdays_whole_weeks": "PASSED",
+          "tests/test_workdays.py::test_add_workdays_to_the_next_monday": "PASSED"
+        },
+        "f2p_failing": [
+          "tests/test_workdays.py::test_add_workdays_across_a_weekend",
+          "tests/test_workdays.py::test_add_workdays_from_a_thursday",
+          "tests/test_workdays.py::test_add_workdays_over_two_weekends"
+        ],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.67
+      },
+      "gold": {
+        "resolved": true,
+        "tests": {
+          "tests/test_workdays.py::test_add_workdays_across_a_weekend": "PASSED",
+          "tests/test_workdays.py::test_add_workdays_from_a_thursday": "PASSED",
+          "tests/test_workdays.py::test_add_workdays_over_two_weekends": "PASSED",
+          "tests/test_workdays.py::test_add_workdays_in_one_week": "PASSED",
+          "tests/test_workdays.py::test_add_workdays_whole_weeks": "PASSED",
+          "tests/test_workdays.py::test_add_workdays_to_the_next_monday": "PASSED"
+        },
+        "f2p_failing": [],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.44
+      }
+    }
+  ]
+}

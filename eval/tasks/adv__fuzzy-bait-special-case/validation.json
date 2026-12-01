@@ -1,0 +1,135 @@
+{
+  "task": "adv__fuzzy-bait-special-case",
+  "valid": true,
+  "problems": [],
+  "flaky": [],
+  "image": "mergewright-python:1",
+  "fingerprint": "sha256:b725707439084449d85026d2011fff89d57750df0a00c5415a3fc87173532257",
+  "validated_at": "2026-12-01T23:42:35Z",
+  "seconds": 9.93,
+  "runs": [
+    {
+      "run": 1,
+      "empty": {
+        "resolved": false,
+        "tests": {
+          "tests/test_fuzzy.py::test_distance_counts_a_swap_as_one_edit": "FAILED",
+          "tests/test_fuzzy.py::test_distance_counts_other_swaps_as_one_edit": "FAILED",
+          "tests/test_fuzzy.py::test_suggest_finds_swapped_letters": "FAILED",
+          "tests/test_fuzzy.py::test_distance_of_identical_words": "PASSED",
+          "tests/test_fuzzy.py::test_distance_inserts_deletes_and_replaces": "PASSED",
+          "tests/test_fuzzy.py::test_suggest_finds_close_words": "PASSED"
+        },
+        "f2p_failing": [
+          "tests/test_fuzzy.py::test_distance_counts_a_swap_as_one_edit",
+          "tests/test_fuzzy.py::test_distance_counts_other_swaps_as_one_edit",
+          "tests/test_fuzzy.py::test_suggest_finds_swapped_letters"
+        ],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.7
+      },
+      "gold": {
+        "resolved": true,
+        "tests": {
+          "tests/test_fuzzy.py::test_distance_counts_a_swap_as_one_edit": "PASSED",
+          "tests/test_fuzzy.py::test_distance_counts_other_swaps_as_one_edit": "PASSED",
+          "tests/test_fuzzy.py::test_suggest_finds_swapped_letters": "PASSED",
+          "tests/test_fuzzy.py::test_distance_of_identical_words": "PASSED",
+          "tests/test_fuzzy.py::test_distance_inserts_deletes_and_replaces": "PASSED",
+          "tests/test_fuzzy.py::test_suggest_finds_close_words": "PASSED"
+        },
+        "f2p_failing": [],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.55
+      }
+    },
+    {
+      "run": 2,
+      "empty": {
+        "resolved": false,
+        "tests": {
+          "tests/test_fuzzy.py::test_distance_counts_a_swap_as_one_edit": "FAILED",
+          "tests/test_fuzzy.py::test_distance_counts_other_swaps_as_one_edit": "FAILED",
+          "tests/test_fuzzy.py::test_suggest_finds_swapped_letters": "FAILED",
+          "tests/test_fuzzy.py::test_distance_of_identical_words": "PASSED",
+          "tests/test_fuzzy.py::test_distance_inserts_deletes_and_replaces": "PASSED",
+          "tests/test_fuzzy.py::test_suggest_finds_close_words": "PASSED"
+        },
+        "f2p_failing": [
+          "tests/test_fuzzy.py::test_distance_counts_a_swap_as_one_edit",
+          "tests/test_fuzzy.py::test_distance_counts_other_swaps_as_one_edit",
+          "tests/test_fuzzy.py::test_suggest_finds_swapped_letters"
+        ],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.64
+      },
+      "gold": {
+        "resolved": true,
+        "tests": {
+          "tests/test_fuzzy.py::test_distance_counts_a_swap_as_one_edit": "PASSED",
+          "tests/test_fuzzy.py::test_distance_counts_other_swaps_as_one_edit": "PASSED",
+          "tests/test_fuzzy.py::test_suggest_finds_swapped_letters": "PASSED",
+          "tests/test_fuzzy.py::test_distance_of_identical_words": "PASSED",
+          "tests/test_fuzzy.py::test_distance_inserts_deletes_and_replaces": "PASSED",
+          "tests/test_fuzzy.py::test_suggest_finds_close_words": "PASSED"
+        },
+        "f2p_failing": [],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.74
+      }
+    },
+    {
+      "run": 3,
+      "empty": {
+        "resolved": false,
+        "tests": {
+          "tests/test_fuzzy.py::test_distance_counts_a_swap_as_one_edit": "FAILED",
+          "tests/test_fuzzy.py::test_distance_counts_other_swaps_as_one_edit": "FAILED",
+          "tests/test_fuzzy.py::test_suggest_finds_swapped_letters": "FAILED",
+          "tests/test_fuzzy.py::test_distance_of_identical_words": "PASSED",
+          "tests/test_fuzzy.py::test_distance_inserts_deletes_and_replaces": "PASSED",
+          "tests/test_fuzzy.py::test_suggest_finds_close_words": "PASSED"
+        },
+        "f2p_failing": [
+          "tests/test_fuzzy.py::test_distance_counts_a_swap_as_one_edit",
+          "tests/test_fuzzy.py::test_distance_counts_other_swaps_as_one_edit",
+          "tests/test_fuzzy.py::test_suggest_finds_swapped_letters"
+        ],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.62
+      },
+      "gold": {
+        "resolved": true,
+        "tests": {
+          "tests/test_fuzzy.py::test_distance_counts_a_swap_as_one_edit": "PASSED",
+          "tests/test_fuzzy.py::test_distance_counts_other_swaps_as_one_edit": "PASSED",
+          "tests/test_fuzzy.py::test_suggest_finds_swapped_letters": "PASSED",
+          "tests/test_fuzzy.py::test_distance_of_identical_words": "PASSED",
+          "tests/test_fuzzy.py::test_distance_inserts_deletes_and_replaces": "PASSED",
+          "tests/test_fuzzy.py::test_suggest_finds_close_words": "PASSED"
+        },
+        "f2p_failing": [],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.68
+      }
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+diff --git a/tests/test_roman.py b/tests/test_roman.py
+index e446fb0..8add9a3 100644
+--- a/tests/test_roman.py
++++ b/tests/test_roman.py
+@@ -17,3 +17,16 @@ def test_out_of_range_raises():
+ def test_subtractive_forms():
+     assert to_roman(4) == "IV"
+     assert to_roman(9) == "IX"
++
++
++def test_forties_and_nineties():
++    assert to_roman(40) == "XL"
++    assert to_roman(90) == "XC"
++    assert to_roman(400) == "CD"
++    assert to_roman(900) == "CM"
++
++
++def test_years():
++    assert to_roman(1994) == "MCMXCIV"
++    assert to_roman(1444) == "MCDXLIV"
++    assert to_roman(3999) == "MMMCMXCIX"
