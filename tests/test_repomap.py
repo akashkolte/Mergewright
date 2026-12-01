@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from mergewright.repomap import repo_map, rules_files
+from mergewright.repomap import repo_map, rules_files, traceback_files
 
 CORE = """\
 import os
@@ -90,6 +90,36 @@ def test_a_very_long_map_is_cut_and_says_what_is_missing(tmp_path: Path):
     shown = len(lines) - 2  # minus the note at the top and the line at the end
     assert lines[1] == "pkg/module_000.py"
     assert lines[-1] == f"... and {200 - shown} more files not shown; use search_code to find them"
+
+
+def test_a_cut_map_keeps_the_folders_nearest_the_focus_files(tmp_path: Path):
+    files = {
+        f"{folder}/module_{i:02}.py": "" for folder in ("a", "z/y", "z/far") for i in range(20)
+    }
+    repo = make_repo(tmp_path, files)
+
+    cut = repo_map(repo, max_chars=600, focus=["z/far/module_19.py"])
+
+    lines = cut.splitlines()[1:-1]  # the files, without the note and the closing line
+    assert len(cut) <= 600
+    assert lines == sorted(lines)  # shown in path order
+    assert "z/far/module_19.py" in lines  # the focus file is kept, though it sorts last
+    assert all(line.startswith("z/") for line in lines)  # nearest folders first, not "a/"
+    assert any(line.startswith("z/y/") for line in lines)  # then the parent's other folders
+    assert cut.splitlines()[-1].startswith(f"... and {60 - len(lines)} more files")
+
+
+def test_traceback_files_are_the_repo_files_in_the_crash_lines(tmp_path: Path):
+    repo = make_repo(tmp_path, {"pkg/mod.py": "", "tests/test_mod.py": ""})
+    output = (
+        "==== FAILURES ====\n"
+        "/testbed/pkg/mod.py:2: ValueError: bad\n"  # absolute, under the sandbox's own folder
+        "tests/test_mod.py:9: assert 1 == 3\n"  # relative
+        "/usr/lib/python3.11/json/decoder.py:337: JSONDecodeError: x\n"  # not in the repo
+        f"{repo}/pkg/mod.py:5: KeyError: 'k'\n"  # the same file again
+    )
+
+    assert traceback_files(output, repo) == ["pkg/mod.py", "tests/test_mod.py"]
 
 
 # --- Rules files ---------------------------------------------------------------------------

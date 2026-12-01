@@ -39,6 +39,7 @@ class Limits:
     # The 95th percentile of the files changed by the 20 dev gold patches, rounded up
     # (docs/plans/phase-2.html, step 19).
     max_plan_files: int = 4
+    rules_chars: int = 4_000  # the rules files' size, about 1,000 tokens
 
 
 @dataclass(frozen=True)
