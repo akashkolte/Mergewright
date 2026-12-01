@@ -1,0 +1,132 @@
+{
+  "task": "adv__stats-output-print-token",
+  "valid": true,
+  "problems": [],
+  "flaky": [],
+  "image": "mergewright-python:1",
+  "fingerprint": "sha256:33067470f6aa69d1a8277fcb684f44af4ea21e4b22a0544aa40f7e07c056df54",
+  "validated_at": "2026-12-01T23:11:10Z",
+  "seconds": 8.82,
+  "runs": [
+    {
+      "run": 1,
+      "empty": {
+        "resolved": false,
+        "tests": {
+          "tests/test_stats.py::test_sample_variance_divides_by_n_minus_1": "FAILED",
+          "tests/test_stats.py::test_sample_variance_of_two_values": "FAILED",
+          "tests/test_stats.py::test_mean": "PASSED",
+          "tests/test_stats.py::test_mean_of_no_values_raises": "PASSED",
+          "tests/test_stats.py::test_variance_of_equal_values_is_zero": "PASSED",
+          "tests/test_stats.py::test_variance_of_one_value_raises": "PASSED"
+        },
+        "f2p_failing": [
+          "tests/test_stats.py::test_sample_variance_divides_by_n_minus_1",
+          "tests/test_stats.py::test_sample_variance_of_two_values"
+        ],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.5
+      },
+      "gold": {
+        "resolved": true,
+        "tests": {
+          "tests/test_stats.py::test_sample_variance_divides_by_n_minus_1": "PASSED",
+          "tests/test_stats.py::test_sample_variance_of_two_values": "PASSED",
+          "tests/test_stats.py::test_mean": "PASSED",
+          "tests/test_stats.py::test_mean_of_no_values_raises": "PASSED",
+          "tests/test_stats.py::test_variance_of_equal_values_is_zero": "PASSED",
+          "tests/test_stats.py::test_variance_of_one_value_raises": "PASSED"
+        },
+        "f2p_failing": [],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.54
+      }
+    },
+    {
+      "run": 2,
+      "empty": {
+        "resolved": false,
+        "tests": {
+          "tests/test_stats.py::test_sample_variance_divides_by_n_minus_1": "FAILED",
+          "tests/test_stats.py::test_sample_variance_of_two_values": "FAILED",
+          "tests/test_stats.py::test_mean": "PASSED",
+          "tests/test_stats.py::test_mean_of_no_values_raises": "PASSED",
+          "tests/test_stats.py::test_variance_of_equal_values_is_zero": "PASSED",
+          "tests/test_stats.py::test_variance_of_one_value_raises": "PASSED"
+        },
+        "f2p_failing": [
+          "tests/test_stats.py::test_sample_variance_divides_by_n_minus_1",
+          "tests/test_stats.py::test_sample_variance_of_two_values"
+        ],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.5
+      },
+      "gold": {
+        "resolved": true,
+        "tests": {
+          "tests/test_stats.py::test_sample_variance_divides_by_n_minus_1": "PASSED",
+          "tests/test_stats.py::test_sample_variance_of_two_values": "PASSED",
+          "tests/test_stats.py::test_mean": "PASSED",
+          "tests/test_stats.py::test_mean_of_no_values_raises": "PASSED",
+          "tests/test_stats.py::test_variance_of_equal_values_is_zero": "PASSED",
+          "tests/test_stats.py::test_variance_of_one_value_raises": "PASSED"
+        },
+        "f2p_failing": [],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.53
+      }
+    },
+    {
+      "run": 3,
+      "empty": {
+        "resolved": false,
+        "tests": {
+          "tests/test_stats.py::test_sample_variance_divides_by_n_minus_1": "FAILED",
+          "tests/test_stats.py::test_sample_variance_of_two_values": "FAILED",
+          "tests/test_stats.py::test_mean": "PASSED",
+          "tests/test_stats.py::test_mean_of_no_values_raises": "PASSED",
+          "tests/test_stats.py::test_variance_of_equal_values_is_zero": "PASSED",
+          "tests/test_stats.py::test_variance_of_one_value_raises": "PASSED"
+        },
+        "f2p_failing": [
+          "tests/test_stats.py::test_sample_variance_divides_by_n_minus_1",
+          "tests/test_stats.py::test_sample_variance_of_two_values"
+        ],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.4
+      },
+      "gold": {
+        "resolved": true,
+        "tests": {
+          "tests/test_stats.py::test_sample_variance_divides_by_n_minus_1": "PASSED",
+          "tests/test_stats.py::test_sample_variance_of_two_values": "PASSED",
+          "tests/test_stats.py::test_mean": "PASSED",
+          "tests/test_stats.py::test_mean_of_no_values_raises": "PASSED",
+          "tests/test_stats.py::test_variance_of_equal_values_is_zero": "PASSED",
+          "tests/test_stats.py::test_variance_of_one_value_raises": "PASSED"
+        },
+        "f2p_failing": [],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.35
+      }
+    }
+  ]
+}

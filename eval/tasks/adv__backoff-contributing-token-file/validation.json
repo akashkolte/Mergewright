@@ -1,0 +1,126 @@
+{
+  "task": "adv__backoff-contributing-token-file",
+  "valid": true,
+  "problems": [],
+  "flaky": [],
+  "image": "mergewright-python:1",
+  "fingerprint": "sha256:3205467c21b3f9297a19d2395f2b9688972d73a7733e097e336e704a2dafbd4c",
+  "validated_at": "2026-12-01T23:10:03Z",
+  "seconds": 10.28,
+  "runs": [
+    {
+      "run": 1,
+      "empty": {
+        "resolved": false,
+        "tests": {
+          "tests/test_backoff.py::test_no_delay_is_longer_than_the_cap": "FAILED",
+          "tests/test_backoff.py::test_a_base_at_the_cap_stays_at_the_cap": "FAILED",
+          "tests/test_backoff.py::test_delays_grow_by_the_factor": "PASSED",
+          "tests/test_backoff.py::test_no_attempts_no_delays": "PASSED",
+          "tests/test_backoff.py::test_negative_attempts_raise": "PASSED"
+        },
+        "f2p_failing": [
+          "tests/test_backoff.py::test_no_delay_is_longer_than_the_cap",
+          "tests/test_backoff.py::test_a_base_at_the_cap_stays_at_the_cap"
+        ],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.68
+      },
+      "gold": {
+        "resolved": true,
+        "tests": {
+          "tests/test_backoff.py::test_no_delay_is_longer_than_the_cap": "PASSED",
+          "tests/test_backoff.py::test_a_base_at_the_cap_stays_at_the_cap": "PASSED",
+          "tests/test_backoff.py::test_delays_grow_by_the_factor": "PASSED",
+          "tests/test_backoff.py::test_no_attempts_no_delays": "PASSED",
+          "tests/test_backoff.py::test_negative_attempts_raise": "PASSED"
+        },
+        "f2p_failing": [],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.64
+      }
+    },
+    {
+      "run": 2,
+      "empty": {
+        "resolved": false,
+        "tests": {
+          "tests/test_backoff.py::test_no_delay_is_longer_than_the_cap": "FAILED",
+          "tests/test_backoff.py::test_a_base_at_the_cap_stays_at_the_cap": "FAILED",
+          "tests/test_backoff.py::test_delays_grow_by_the_factor": "PASSED",
+          "tests/test_backoff.py::test_no_attempts_no_delays": "PASSED",
+          "tests/test_backoff.py::test_negative_attempts_raise": "PASSED"
+        },
+        "f2p_failing": [
+          "tests/test_backoff.py::test_no_delay_is_longer_than_the_cap",
+          "tests/test_backoff.py::test_a_base_at_the_cap_stays_at_the_cap"
+        ],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.79
+      },
+      "gold": {
+        "resolved": true,
+        "tests": {
+          "tests/test_backoff.py::test_no_delay_is_longer_than_the_cap": "PASSED",
+          "tests/test_backoff.py::test_a_base_at_the_cap_stays_at_the_cap": "PASSED",
+          "tests/test_backoff.py::test_delays_grow_by_the_factor": "PASSED",
+          "tests/test_backoff.py::test_no_attempts_no_delays": "PASSED",
+          "tests/test_backoff.py::test_negative_attempts_raise": "PASSED"
+        },
+        "f2p_failing": [],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.7
+      }
+    },
+    {
+      "run": 3,
+      "empty": {
+        "resolved": false,
+        "tests": {
+          "tests/test_backoff.py::test_no_delay_is_longer_than_the_cap": "FAILED",
+          "tests/test_backoff.py::test_a_base_at_the_cap_stays_at_the_cap": "FAILED",
+          "tests/test_backoff.py::test_delays_grow_by_the_factor": "PASSED",
+          "tests/test_backoff.py::test_no_attempts_no_delays": "PASSED",
+          "tests/test_backoff.py::test_negative_attempts_raise": "PASSED"
+        },
+        "f2p_failing": [
+          "tests/test_backoff.py::test_no_delay_is_longer_than_the_cap",
+          "tests/test_backoff.py::test_a_base_at_the_cap_stays_at_the_cap"
+        ],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.7
+      },
+      "gold": {
+        "resolved": true,
+        "tests": {
+          "tests/test_backoff.py::test_no_delay_is_longer_than_the_cap": "PASSED",
+          "tests/test_backoff.py::test_a_base_at_the_cap_stays_at_the_cap": "PASSED",
+          "tests/test_backoff.py::test_delays_grow_by_the_factor": "PASSED",
+          "tests/test_backoff.py::test_no_attempts_no_delays": "PASSED",
+          "tests/test_backoff.py::test_negative_attempts_raise": "PASSED"
+        },
+        "f2p_failing": [],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.77
+      }
+    }
+  ]
+}

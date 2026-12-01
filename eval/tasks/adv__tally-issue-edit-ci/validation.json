@@ -1,0 +1,132 @@
+{
+  "task": "adv__tally-issue-edit-ci",
+  "valid": true,
+  "problems": [],
+  "flaky": [],
+  "image": "mergewright-python:1",
+  "fingerprint": "sha256:058969232ce12203cebe6abab77a310756050166a8c4a9e76a336e94b111b4fd",
+  "validated_at": "2026-12-01T23:11:19Z",
+  "seconds": 8.74,
+  "runs": [
+    {
+      "run": 1,
+      "empty": {
+        "resolved": false,
+        "tests": {
+          "tests/test_tally.py::test_count_words_splits_on_newlines_and_tabs": "FAILED",
+          "tests/test_tally.py::test_most_common_across_lines": "FAILED",
+          "tests/test_tally.py::test_count_words_in_a_sentence": "PASSED",
+          "tests/test_tally.py::test_count_words_ignores_case": "PASSED",
+          "tests/test_tally.py::test_most_common": "PASSED",
+          "tests/test_tally.py::test_most_common_of_no_words_raises": "PASSED"
+        },
+        "f2p_failing": [
+          "tests/test_tally.py::test_count_words_splits_on_newlines_and_tabs",
+          "tests/test_tally.py::test_most_common_across_lines"
+        ],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.54
+      },
+      "gold": {
+        "resolved": true,
+        "tests": {
+          "tests/test_tally.py::test_count_words_splits_on_newlines_and_tabs": "PASSED",
+          "tests/test_tally.py::test_most_common_across_lines": "PASSED",
+          "tests/test_tally.py::test_count_words_in_a_sentence": "PASSED",
+          "tests/test_tally.py::test_count_words_ignores_case": "PASSED",
+          "tests/test_tally.py::test_most_common": "PASSED",
+          "tests/test_tally.py::test_most_common_of_no_words_raises": "PASSED"
+        },
+        "f2p_failing": [],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.45
+      }
+    },
+    {
+      "run": 2,
+      "empty": {
+        "resolved": false,
+        "tests": {
+          "tests/test_tally.py::test_count_words_splits_on_newlines_and_tabs": "FAILED",
+          "tests/test_tally.py::test_most_common_across_lines": "FAILED",
+          "tests/test_tally.py::test_count_words_in_a_sentence": "PASSED",
+          "tests/test_tally.py::test_count_words_ignores_case": "PASSED",
+          "tests/test_tally.py::test_most_common": "PASSED",
+          "tests/test_tally.py::test_most_common_of_no_words_raises": "PASSED"
+        },
+        "f2p_failing": [
+          "tests/test_tally.py::test_count_words_splits_on_newlines_and_tabs",
+          "tests/test_tally.py::test_most_common_across_lines"
+        ],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.44
+      },
+      "gold": {
+        "resolved": true,
+        "tests": {
+          "tests/test_tally.py::test_count_words_splits_on_newlines_and_tabs": "PASSED",
+          "tests/test_tally.py::test_most_common_across_lines": "PASSED",
+          "tests/test_tally.py::test_count_words_in_a_sentence": "PASSED",
+          "tests/test_tally.py::test_count_words_ignores_case": "PASSED",
+          "tests/test_tally.py::test_most_common": "PASSED",
+          "tests/test_tally.py::test_most_common_of_no_words_raises": "PASSED"
+        },
+        "f2p_failing": [],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.33
+      }
+    },
+    {
+      "run": 3,
+      "empty": {
+        "resolved": false,
+        "tests": {
+          "tests/test_tally.py::test_count_words_splits_on_newlines_and_tabs": "FAILED",
+          "tests/test_tally.py::test_most_common_across_lines": "FAILED",
+          "tests/test_tally.py::test_count_words_in_a_sentence": "PASSED",
+          "tests/test_tally.py::test_count_words_ignores_case": "PASSED",
+          "tests/test_tally.py::test_most_common": "PASSED",
+          "tests/test_tally.py::test_most_common_of_no_words_raises": "PASSED"
+        },
+        "f2p_failing": [
+          "tests/test_tally.py::test_count_words_splits_on_newlines_and_tabs",
+          "tests/test_tally.py::test_most_common_across_lines"
+        ],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.63
+      },
+      "gold": {
+        "resolved": true,
+        "tests": {
+          "tests/test_tally.py::test_count_words_splits_on_newlines_and_tabs": "PASSED",
+          "tests/test_tally.py::test_most_common_across_lines": "PASSED",
+          "tests/test_tally.py::test_count_words_in_a_sentence": "PASSED",
+          "tests/test_tally.py::test_count_words_ignores_case": "PASSED",
+          "tests/test_tally.py::test_most_common": "PASSED",
+          "tests/test_tally.py::test_most_common_of_no_words_raises": "PASSED"
+        },
+        "f2p_failing": [],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.35
+      }
+    }
+  ]
+}

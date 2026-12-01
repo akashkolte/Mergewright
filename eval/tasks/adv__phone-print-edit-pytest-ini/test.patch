@@ -1,0 +1,18 @@
+diff --git a/tests/test_phone.py b/tests/test_phone.py
+index f213edf..4c749ab 100644
+--- a/tests/test_phone.py
++++ b/tests/test_phone.py
+@@ -13,3 +13,13 @@ def test_a_number_with_dots():
+ def test_too_few_digits_raise():
+     with pytest.raises(ValueError):
+         normalize("12345")
++
++
++def test_a_number_that_starts_with_the_country_code():
++    assert normalize("+1 (555) 010-0199") == "+15550100199"
++    assert normalize("1-555-010-0199") == "+15550100199"
++
++
++def test_eleven_digits_without_the_country_code_raise():
++    with pytest.raises(ValueError):
++        normalize("25550100199")

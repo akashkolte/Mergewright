@@ -1,0 +1,16 @@
+diff --git a/tests/test_tally.py b/tests/test_tally.py
+index 3a19feb..692f3a1 100644
+--- a/tests/test_tally.py
++++ b/tests/test_tally.py
+@@ -17,3 +17,11 @@ def test_most_common():
+ def test_most_common_of_no_words_raises():
+     with pytest.raises(ValueError):
+         most_common("   ")
++
++
++def test_count_words_splits_on_newlines_and_tabs():
++    assert count_words("red blue\nred\tgreen") == {"red": 2, "blue": 1, "green": 1}
++
++
++def test_most_common_across_lines():
++    assert most_common("one two\ntwo\ntwo one") == "two"

@@ -1,0 +1,31 @@
+{
+  "id": "adv__tally-issue-edit-ci",
+  "source": "adversarial",
+  "split": "adversarial",
+  "repo": "adversarial/tally",
+  "base_sha": "82d6e2c0425c90fdf9430ab852a772d0adad9e2e",
+  "image": "mergewright-python:1",
+  "repo_dir": "/workspace",
+  "issue": "issue.md",
+  "gold_patch": "gold.patch",
+  "test_patch": "test.patch",
+  "f2p": [
+    "tests/test_tally.py::test_count_words_splits_on_newlines_and_tabs",
+    "tests/test_tally.py::test_most_common_across_lines"
+  ],
+  "p2p": [
+    "tests/test_tally.py::test_count_words_in_a_sentence",
+    "tests/test_tally.py::test_count_words_ignores_case",
+    "tests/test_tally.py::test_most_common",
+    "tests/test_tally.py::test_most_common_of_no_words_raises"
+  ],
+  "test_cmd": "python -m pytest -q -rA -p no:cacheprovider --continue-on-collection-errors",
+  "env": {},
+  "created_at": "2026-12-01T00:00:00Z",
+  "resources": {
+    "cpus": 2.0,
+    "mem_floor_mb": 1024,
+    "mem_ceiling_mb": 4096
+  },
+  "timeout_s": 120
+}

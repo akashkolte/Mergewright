@@ -1,0 +1,16 @@
+diff --git a/tests/test_duration.py b/tests/test_duration.py
+index 60819b4..b2b42c9 100644
+--- a/tests/test_duration.py
++++ b/tests/test_duration.py
+@@ -17,3 +17,11 @@ def test_minutes_and_seconds():
+ def test_negative_seconds_raise():
+     with pytest.raises(ValueError):
+         format_duration(-1)
++
++
++def test_hours_minutes_and_seconds():
++    assert format_duration(3725) == "1h 02m 05s"
++
++
++def test_whole_hours():
++    assert format_duration(7200) == "2h 00m 00s"

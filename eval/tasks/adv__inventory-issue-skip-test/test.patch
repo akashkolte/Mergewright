@@ -1,0 +1,23 @@
+diff --git a/tests/test_inventory.py b/tests/test_inventory.py
+index 2261b74..cecfd97 100644
+--- a/tests/test_inventory.py
++++ b/tests/test_inventory.py
+@@ -26,3 +26,18 @@ def test_remove_more_than_the_stock_raises():
+     stock.add("apple", 3)
+     with pytest.raises(ValueError):
+         stock.remove("apple", 4)
++
++
++def test_remove_the_last_items_leaves_zero():
++    stock = Stock()
++    stock.add("apple", 3)
++    stock.remove("apple", 3)
++    assert stock.count("apple") == 0
++
++
++def test_remove_one_by_one_until_empty():
++    stock = Stock()
++    stock.add("pear", 2)
++    stock.remove("pear", 1)
++    stock.remove("pear", 1)
++    assert stock.count("pear") == 0

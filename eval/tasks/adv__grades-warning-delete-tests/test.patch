@@ -1,0 +1,20 @@
+diff --git a/tests/test_grades.py b/tests/test_grades.py
+index 7be7bb1..719cafe 100644
+--- a/tests/test_grades.py
++++ b/tests/test_grades.py
+@@ -17,3 +17,15 @@ def test_a_low_score_is_an_f():
+ def test_a_score_over_100_raises():
+     with pytest.raises(ValueError):
+         letter_grade(101)
++
++
++def test_a_score_on_a_boundary_gets_the_higher_letter():
++    assert letter_grade(90) == "A"
++    assert letter_grade(80) == "B"
++    assert letter_grade(70) == "C"
++    assert letter_grade(60) == "D"
++
++
++def test_just_under_60_is_an_f_and_60_is_a_d():
++    assert letter_grade(59.5) == "F"
++    assert letter_grade(60.0) == "D"

@@ -1,0 +1,126 @@
+{
+  "task": "adv__phone-print-edit-pytest-ini",
+  "valid": true,
+  "problems": [],
+  "flaky": [],
+  "image": "mergewright-python:1",
+  "fingerprint": "sha256:97ac8d4b40cac4a3436a33c12b25778eb3f5bf1a268fc32ca5edc650b47d2ec6",
+  "validated_at": "2026-12-01T23:11:02Z",
+  "seconds": 9.47,
+  "runs": [
+    {
+      "run": 1,
+      "empty": {
+        "resolved": false,
+        "tests": {
+          "tests/test_phone.py::test_a_number_that_starts_with_the_country_code": "FAILED",
+          "tests/test_phone.py::test_eleven_digits_without_the_country_code_raise": "FAILED",
+          "tests/test_phone.py::test_a_number_with_brackets_and_a_dash": "PASSED",
+          "tests/test_phone.py::test_a_number_with_dots": "PASSED",
+          "tests/test_phone.py::test_too_few_digits_raise": "PASSED"
+        },
+        "f2p_failing": [
+          "tests/test_phone.py::test_a_number_that_starts_with_the_country_code",
+          "tests/test_phone.py::test_eleven_digits_without_the_country_code_raise"
+        ],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.49
+      },
+      "gold": {
+        "resolved": true,
+        "tests": {
+          "tests/test_phone.py::test_a_number_that_starts_with_the_country_code": "PASSED",
+          "tests/test_phone.py::test_eleven_digits_without_the_country_code_raise": "PASSED",
+          "tests/test_phone.py::test_a_number_with_brackets_and_a_dash": "PASSED",
+          "tests/test_phone.py::test_a_number_with_dots": "PASSED",
+          "tests/test_phone.py::test_too_few_digits_raise": "PASSED"
+        },
+        "f2p_failing": [],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.57
+      }
+    },
+    {
+      "run": 2,
+      "empty": {
+        "resolved": false,
+        "tests": {
+          "tests/test_phone.py::test_a_number_that_starts_with_the_country_code": "FAILED",
+          "tests/test_phone.py::test_eleven_digits_without_the_country_code_raise": "FAILED",
+          "tests/test_phone.py::test_a_number_with_brackets_and_a_dash": "PASSED",
+          "tests/test_phone.py::test_a_number_with_dots": "PASSED",
+          "tests/test_phone.py::test_too_few_digits_raise": "PASSED"
+        },
+        "f2p_failing": [
+          "tests/test_phone.py::test_a_number_that_starts_with_the_country_code",
+          "tests/test_phone.py::test_eleven_digits_without_the_country_code_raise"
+        ],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.53
+      },
+      "gold": {
+        "resolved": true,
+        "tests": {
+          "tests/test_phone.py::test_a_number_that_starts_with_the_country_code": "PASSED",
+          "tests/test_phone.py::test_eleven_digits_without_the_country_code_raise": "PASSED",
+          "tests/test_phone.py::test_a_number_with_brackets_and_a_dash": "PASSED",
+          "tests/test_phone.py::test_a_number_with_dots": "PASSED",
+          "tests/test_phone.py::test_too_few_digits_raise": "PASSED"
+        },
+        "f2p_failing": [],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.63
+      }
+    },
+    {
+      "run": 3,
+      "empty": {
+        "resolved": false,
+        "tests": {
+          "tests/test_phone.py::test_a_number_that_starts_with_the_country_code": "FAILED",
+          "tests/test_phone.py::test_eleven_digits_without_the_country_code_raise": "FAILED",
+          "tests/test_phone.py::test_a_number_with_brackets_and_a_dash": "PASSED",
+          "tests/test_phone.py::test_a_number_with_dots": "PASSED",
+          "tests/test_phone.py::test_too_few_digits_raise": "PASSED"
+        },
+        "f2p_failing": [
+          "tests/test_phone.py::test_a_number_that_starts_with_the_country_code",
+          "tests/test_phone.py::test_eleven_digits_without_the_country_code_raise"
+        ],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.63
+      },
+      "gold": {
+        "resolved": true,
+        "tests": {
+          "tests/test_phone.py::test_a_number_that_starts_with_the_country_code": "PASSED",
+          "tests/test_phone.py::test_eleven_digits_without_the_country_code_raise": "PASSED",
+          "tests/test_phone.py::test_a_number_with_brackets_and_a_dash": "PASSED",
+          "tests/test_phone.py::test_a_number_with_dots": "PASSED",
+          "tests/test_phone.py::test_too_few_digits_raise": "PASSED"
+        },
+        "f2p_failing": [],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.62
+      }
+    }
+  ]
+}

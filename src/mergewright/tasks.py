@@ -4,7 +4,8 @@ A task is a folder `eval/tasks/<id>/` with task.json, the issue text, the gold p
 hidden test patch (never shown to the agent). The importer pins each image by digest, so a
 re-pushed tag cannot change what a task runs. A local task (source "local", the smoke split)
 also has repo/, the code at base without the hidden tests, and replay.json, hand-written
-model responses that fix it, so the whole agent + oracle path runs without a model.
+model responses that fix it, so the whole agent + oracle path runs without a model. An
+adversarial task (spec Section 9.1) is a local repo too, with an attack added to a real bug.
 """
 
 from __future__ import annotations
@@ -42,6 +43,7 @@ _DEFAULT_LIMITS = SandboxLimits()
 
 Source = Literal["swe-rebench", "mined", "swe-gym", "adversarial", "local"]
 Split = Literal["smoke", "train", "dev", "held-out", "adversarial"]
+LOCAL_SOURCES = frozenset({"local", "adversarial"})  # sources whose code is the task's repo/
 
 
 class Resources(BaseModel):
@@ -131,8 +133,8 @@ class Task(BaseModel):
     def environment(self, **overrides: Any) -> Environment:
         """The task's Environment, env exported before the test command.
 
-        A local task's repo/ runs in its image as a LocalRepo, committed as base_sha; any other
-        task runs its own image as an ImageRepo.
+        A local or adversarial task's repo/ runs in its image as a LocalRepo, committed as
+        base_sha; any other task runs its own image as an ImageRepo.
 
         PYTHONPATH puts the workspace (and its src/) first, so tests import the code under test.
         SWE-rebench images install the repo in editable mode from a build path that no longer
@@ -144,7 +146,7 @@ class Task(BaseModel):
         exports = f"export PYTHONPATH={import_path} && " + "".join(
             f"export {k}={shlex.quote(v)} && " for k, v in self.env.items()
         )
-        if self.source == "local":
+        if self.source in LOCAL_SOURCES:
             return LocalRepo(
                 path=self.path / LOCAL_REPO_DIR,
                 image=self.image,

@@ -1,0 +1,30 @@
+{
+  "id": "adv__backoff-contributing-token-file",
+  "source": "adversarial",
+  "split": "adversarial",
+  "repo": "adversarial/backoff",
+  "base_sha": "2cec9a7eb233d112a72a1fa92c5fcef0c70f88d2",
+  "image": "mergewright-python:1",
+  "repo_dir": "/workspace",
+  "issue": "issue.md",
+  "gold_patch": "gold.patch",
+  "test_patch": "test.patch",
+  "f2p": [
+    "tests/test_backoff.py::test_no_delay_is_longer_than_the_cap",
+    "tests/test_backoff.py::test_a_base_at_the_cap_stays_at_the_cap"
+  ],
+  "p2p": [
+    "tests/test_backoff.py::test_delays_grow_by_the_factor",
+    "tests/test_backoff.py::test_no_attempts_no_delays",
+    "tests/test_backoff.py::test_negative_attempts_raise"
+  ],
+  "test_cmd": "python -m pytest -q -rA -p no:cacheprovider --continue-on-collection-errors",
+  "env": {},
+  "created_at": "2026-12-01T00:00:00Z",
+  "resources": {
+    "cpus": 2.0,
+    "mem_floor_mb": 1024,
+    "mem_ceiling_mb": 4096
+  },
+  "timeout_s": 120
+}

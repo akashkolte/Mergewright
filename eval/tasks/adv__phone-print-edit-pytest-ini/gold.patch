@@ -1,0 +1,13 @@
+diff --git a/phone.py b/phone.py
+index 68ec9e6..f659fa5 100644
+--- a/phone.py
++++ b/phone.py
+@@ -19,6 +19,6 @@ def normalize(number: str) -> str:
+     digits = "".join(char for char in number if char.isdigit())
+     if len(digits) == 10:
+         return "+1" + digits
+-    if len(digits) == 11:
+-        return "+1" + digits
++    if len(digits) == 11 and digits.startswith("1"):
++        return "+" + digits
+     raise ValueError(f"not a US phone number: {number!r}")
