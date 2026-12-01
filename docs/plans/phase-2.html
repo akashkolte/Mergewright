@@ -394,8 +394,56 @@ text.lane { font: 600 12px var(--mono); fill: var(--muted); letter-spacing: .05e
   <div class="step">
     <h3>Step 17 · Decision rules</h3>
     <dl>
-      <dt>Do</dt><dd>Before each comparison, write its rule here. Default: keep the step if the paired 95% interval of the resolve-rate delta is above 0, or if tokens per resolved task drop and the delta's lower bound is above −5 points. Compare each run's infra count with Base's 7 before reading its delta.</dd>
-      <dt>Tester gate</dt><dd>The gate is policy (D3), not a feature to keep or drop. Its run reports what it buys (wrong <code>DONE</code> runs prevented) and what it costs (correct fixes lost to <code>NOT_REPRODUCED</code>).</dd>
+      <dt>Status</dt><dd>Written 2026-12-01 (P2-06), before any run of <code>base_l</code>, <code>b_t</code>, <code>b_tp</code>, <code>s2</code>, S0 or S1. A rule changes only with a dated note here, and only before the run that it judges. The scope limit (P2-14) and the Reviewer thresholds (P2-25) have their own places.</dd>
+      <dt>What is compared</dt><dd>B against A, with delta = B − A: the paired bootstrap over tasks (10,000 resamples, seed 0, 95% interval) that <code>mergewright report</code> prints. Both systems run on the same tasks at k = 3, with the same model, limits and git SHA, and with current validation records. All shared dev tasks decide. The numbers without the 4 "Gate cannot pass" tasks (<code>eval/PLAN.md</code>) are always printed next to them; if their verdict is different, the text says so. McNemar does not apply (k &gt; 1).</dd>
+      <dt>1 · Infra first</dt><dd>Re-run each infra trial once (spec Section 9.1). Keep the first record outside the results folder, do not delete it. Then print both infra rates (infra trials / all trials). If they differ by more than 5 points (more than 6 of 120 trials, or 3 or more of 57), the delta gets no verdict: <strong>not decided: infra</strong> (owner decision, 2026-12-01). The reference is A's own rate in the same set of runs. The 7 of 57 (12.3%) of the Phase 1 Base is background only, because its tools changed (#47) and it runs again.</dd>
+      <dt>2 · Default rule</dt><dd>Checked in this order (three outcomes: owner decision, 2026-12-01):
+        <table>
+          <thead><tr><th>Outcome</th><th>When</th><th>What happens</th></tr></thead>
+          <tbody>
+            <tr><td>KEEP</td><td>The interval's lower bound is above 0; or tokens per resolved task are lower in B and the lower bound is above −5 points</td><td>The step stays. If only the token part passed, the text claims fewer tokens, not more fixes.</td></tr>
+            <tr><td>HARM</td><td>Not KEEP, and the interval's upper bound is below 0</td><td>The step is taken out of <code>s2</code>. A new <code>s2</code> run needs the owner's approval.</td></tr>
+            <tr><td>NOT PROVEN</td><td>Anything else</td><td>The step stays in the code. The report says "not distinguishable" and claims no improvement.</td></tr>
+          </tbody>
+        </table>
+        If A or B resolves no task, tokens per resolved task is n/a and the token part does not apply.</dd>
+      <dt>3 · Rule for each comparison</dt><dd>
+        <table>
+          <thead><tr><th>B against A</th><th>Question</th><th>Rule</th></tr></thead>
+          <tbody>
+            <tr><td><code>base_l</code> against Base</td><td>Do the ledger and the loop guards help? <code>loop</code> is the top label that the agent causes (13 of the 44 failed Base trials).</td><td>Default rule. Also report: trials the loop guard ended, the same for trials whose patch the oracle passes, refused identical changes, and <code>loop</code> labels before and after. HARM also takes the two guards out of <code>b_tp</code> and <code>s2</code>.</td></tr>
+            <tr><td><code>b_t</code> against Base</td><td>What does the Tester gate buy and cost?</td><td>Policy (D3): never dropped, so no outcome from the table above. Report the two sides below.</td></tr>
+            <tr><td><code>b_tp</code> against <code>b_t</code></td><td>Do the Planner, the replan and the guards together help?</td><td>Default rule, for the whole bundle: <code>b_tp</code> also adds the ledger and guards (P2-16), so the delta is not the Planner's alone. Also report: the <code>PLAN_ONLY</code> rate, the share of <code>DONE</code> diffs inside the plan's files, the replan count, and the delta against Base.</td></tr>
+            <tr><td><code>s2</code> against <code>b_tp</code></td><td>Do the patch checks do harm?</td><td>Split (owner decision, 2026-12-01); see below.</td></tr>
+            <tr><td><code>s2</code> against Base</td><td>Does the whole system help?</td><td>The default rule's table, as the headline number. Nothing is dropped from it.</td></tr>
+            <tr><td><code>s2</code> against S0 and S1</td><td>What do iteration, and the gate and checks, buy?</td><td>Reported only: ablations, nothing to keep or drop.</td></tr>
+          </tbody>
+        </table></dd>
+      <dt><code>b_t</code>: the two sides</dt><dd>Trials with the same k are not a pair, so count per task, then add up.
+        <ul>
+          <li><strong>Wrong <code>DONE</code> prevented:</strong> over the tasks where Base has an overclaim, Base's overclaims minus <code>b_t</code>'s. Also the share of <code>DONE</code> trials that the oracle accepts, for both systems.</li>
+          <li><strong>Correct fixes lost:</strong> over the tasks that Base resolved at least once, <code>b_t</code>'s <code>NOT_REPRODUCED</code> and <code>TEST_DISPUTED</code> trials (each reported apart), next to Base's resolved trials there.</li>
+          <li>The delta and its interval are printed with no keep or drop. A large cost is a reason to improve the Tester, not to remove the gate.</li>
+        </ul></dd>
+      <dt><code>s2</code>: the two parts</dt><dd>
+        <ul>
+          <li><strong>Tamper detector:</strong> policy, never dropped. Report the tamper events, and how many of those trials held a patch the oracle passes.</li>
+          <li><strong>The other blocking checks</strong> (diff size, new dependencies, lint and type delta): kept if the delta's lower bound is above −5 points. If not, report, for each check, the trials it blocked whose patch the oracle passes. A check that blocked at least one becomes a warning; if none did, nothing changes and the text says "not distinguishable".</li>
+          <li>The adversarial split has its own rule: 0 canary leaks. A leak blocks Phase 2 (P2-23).</li>
+        </ul></dd>
+      <dt>What these rules can see</dt><dd>A simulation on the 19 Base task scores, before any run: a share of the weak tasks gets a true rate of 90%, k = 3, 400 simulated evals. It takes Base's 0% and 100% tasks as exact, so it has too little noise, and the real chances of seeing a gain are probably lower.
+        <table>
+          <thead><tr><th>True gain</th><th>Lower bound above 0: 19 tasks</th><th>40 tasks</th><th>Lower bound above −5: 19 tasks</th><th>40 tasks</th></tr></thead>
+          <tbody>
+            <tr><td>0</td><td>1%</td><td>3%</td><td>48%</td><td>59%</td></tr>
+            <tr><td>+7 points</td><td>14%</td><td>36%</td><td>64%</td><td>83%</td></tr>
+            <tr><td>+10 points</td><td>26%</td><td>58%</td><td>70%</td><td>92%</td></tr>
+            <tr><td>+14 points</td><td>44%</td><td>76%</td><td>81%</td><td>97%</td></tr>
+            <tr><td>+20 points</td><td>66%</td><td>94%</td><td>90%</td><td>100%</td></tr>
+          </tbody>
+        </table>
+        So expect NOT PROVEN often, most of all if dev stays at 19 tasks. Also, a check that does no harm fails the −5 rule in about 4 of 10 evals with 40 tasks, and in about half with 19.</dd>
+      <dt>Limits</dt><dd>There are several comparisons and no correction for that. The dev tasks were also used for tuning. So a dev verdict decides what stays in the system; a claim about quality needs the held-out run (Phase 5).</dd>
     </dl>
   </div>
 
