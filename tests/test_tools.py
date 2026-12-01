@@ -104,8 +104,45 @@ def test_search_code_output_stays_small_when_every_hit_is_a_long_line(buggy_calc
         "search_code", json.dumps({"pattern": "^row"}), Workspace(buggy_calc), CODER_TOOLS
     )
 
-    assert len(json.loads(result.output)) == MAX_SEARCH_HITS
+    assert len(json.loads(result.output)) == MAX_SEARCH_HITS + 1  # the last entry is the note
     assert len(result.output) < 25_000
+
+
+@pytest.mark.parametrize("before, after", [(1_000, 1_000), (1_000, 0), (160, 1_000)])
+def test_search_code_cut_keeps_the_match(buggy_calc: Path, before: int, after: int):
+    # 280 characters: the match fits the limit only if the cut is centered on it.
+    match = "needle" + "n" * 268 + "needle"
+    line = "    " + "a" * before + match + "b" * after
+    (buggy_calc / "table.py").write_text(line + "\n")
+
+    (hit,) = search_code(Workspace(buggy_calc), "needlen+needle")
+
+    assert match in hit["text"]
+    assert hit["text"].startswith("[truncated] ")
+    assert hit["text"].endswith(" [truncated]") == (after > 0)
+    shown = hit["text"].removeprefix("[truncated] ").removesuffix(" [truncated]")
+    assert len(shown) == MAX_SEARCH_LINE_CHARS
+
+
+def test_search_code_cut_shows_the_start_of_a_match_over_the_limit(buggy_calc: Path):
+    (buggy_calc / "table.py").write_text("a" * 1_000 + "needle" + "n" * 1_000 + "\n")
+
+    (hit,) = search_code(Workspace(buggy_calc), "needlen+")
+
+    assert hit["text"].startswith("[truncated] needlen")
+
+
+@pytest.mark.parametrize("extra", [0, 1])
+def test_search_code_says_when_matches_are_left_out(buggy_calc: Path, extra: int):
+    (buggy_calc / "many.py").write_text("needle\n" * (MAX_SEARCH_HITS + extra))
+
+    hits = search_code(Workspace(buggy_calc), "needle")
+
+    assert [h["line"] for h in hits[:MAX_SEARCH_HITS]] == list(range(1, MAX_SEARCH_HITS + 1))
+    notes = hits[MAX_SEARCH_HITS:]
+    assert len(notes) == extra
+    for note in notes:
+        assert f"only the first {MAX_SEARCH_HITS} matches" in note["note"]
 
 
 @pytest.mark.parametrize("path", ["pkg/one.py", "pkg", "pkg/"])

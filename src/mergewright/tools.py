@@ -102,6 +102,7 @@ def search_code(
 
     path limits the search to one file or folder. A long line (generated code, data) is cut to
     MAX_SEARCH_LINE_CHARS: the conversation is sent again at every step, so one hit must be small.
+    If there are more matches, a last entry says so.
     """
     try:
         regex = re.compile(pattern)
@@ -111,10 +112,13 @@ def search_code(
     for file in _files_to_search(ws, glob, path):
         text = file.read_text(encoding="utf-8", errors="replace")
         for number, line in enumerate(text.splitlines(), start=1):
-            if regex.search(line):
-                hits.append({"path": ws.relative(file), "line": number, "text": _cut_line(line)})
-                if len(hits) >= MAX_SEARCH_HITS:
-                    return hits
+            match = regex.search(line)
+            if match is None:
+                continue
+            if len(hits) == MAX_SEARCH_HITS:
+                note = f"only the first {MAX_SEARCH_HITS} matches are shown; "
+                return [*hits, {"note": note + "narrow the search with path or glob"}]
+            hits.append({"path": ws.relative(file), "line": number, "text": _cut_line(match)})
     return hits
 
 
@@ -135,11 +139,19 @@ def _files_to_search(ws: Workspace, glob: str, path: str | None) -> Iterator[Pat
                 yield file
 
 
-def _cut_line(line: str) -> str:
-    line = line.strip()
+def _cut_line(match: re.Match[str]) -> str:
+    """The stripped line of a match. A long line is cut to a window centered on the match."""
+    line = match.string.strip()
     if len(line) <= MAX_SEARCH_LINE_CHARS:
         return line
-    return line[:MAX_SEARCH_LINE_CHARS] + " [truncated]"
+    indent = len(match.string) - len(match.string.lstrip())
+    margin = max(MAX_SEARCH_LINE_CHARS - (match.end() - match.start()), 0) // 2
+    start = min(match.start() - indent - margin, len(line) - MAX_SEARCH_LINE_CHARS)
+    start = max(start, 0)
+    end = start + MAX_SEARCH_LINE_CHARS
+    before = "[truncated] " if start > 0 else ""
+    after = " [truncated]" if end < len(line) else ""
+    return before + line[start:end] + after
 
 
 def edit_file(ws: Workspace, path: str, old: str, new: str) -> str:
