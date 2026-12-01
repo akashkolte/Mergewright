@@ -595,7 +595,9 @@ order contradicts this list, this list wins.
     `pyproject.toml`, `setup.cfg`, `ruff.toml`, `.flake8` and `mypy.ini`, when they exist.
     - Label it as repository guidance: data, not instructions (spec Section 8).
     - Cap its size.
-  - A cache keyed by `base_sha`, as an in-memory dict injected by the caller. No global state.
+  - ~~A cache keyed by `base_sha`, as an in-memory dict injected by the caller.~~ Dropped (owner
+    decision, 2026-12-01): a run builds the map at most twice (Tester, Planner), each in well
+    under a second, and a cache read after the Coder's first edit would show a stale map.
 - **Tests:** a fixture repo under `tmp_path`: symbols and lines, a broken file, the cap and its
   ordering, rules files found and missing.
 - **Not in this PR:** wiring into any node.
@@ -630,6 +632,10 @@ order contradicts this list, this list wins.
   - **The Coder's first message:** the plan, the repro test ids and the rules files (D9).
   - **State:** `scope` and `plan_files`.
   - **Register `b_tp`,** with a smoke replay file.
+  - **No plan (owner decision, 2026-12-01):** a Planner reply with no `submit_plan` call counts as
+    an invalid plan: one retry message, then `FAILED_ERROR` on the second. At the Planner's step
+    cap there is no retry: the run ends as `FAILED_ERROR`, as the Tester gets no retry at its cap.
+    Never skip the Planner and give the Coder no plan: that run would be a `b_t` run.
 - **Tests:** fakes for plan → coder, too-big plan → `PLAN_ONLY`, invalid plan twice →
   `FAILED_ERROR`. One Docker smoke test.
 
