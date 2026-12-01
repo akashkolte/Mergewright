@@ -14,7 +14,7 @@ Numbers in this report come from saved run records (results/<eval-id>/report.md)
 
 ## Abstract
 
-Mergewright turns a GitHub bug report into a draft pull request (PR). The PR has a minimal diff, a regression test that proves the bug and the fix, and a written rationale. The system is a pipeline of four LLM agents: a **Tester** that reproduces the bug, a **Planner** that finds the root cause, a **Coder** that changes the code, and a **Reviewer** that comments on the result. Plain code, not an LLM, decides every transition between them. Code also enforces every limit and permission. All repository code runs in a Docker sandbox with no network, no secrets and fixed resource limits. A human reviews and merges every PR, and Mergewright never merges.
+Mergewright turns a GitHub bug report into a draft pull request (PR). The PR has a minimal diff, a regression test that proves the bug and the fix, and a written rationale. The system is a pipeline of three LLM agents: a **Tester** that reproduces the bug, a **Planner** that finds the root cause, and a **Coder** that changes the code. A fourth agent, a Reviewer that comments on the result, is designed but not built. Plain code, not an LLM, decides every transition between them. Code also enforces every limit and permission. All repository code runs in a Docker sandbox with no network, no secrets and fixed resource limits. A human reviews and merges every PR, and Mergewright never merges.
 
 We evaluate on real GitHub issues from SWE-rebench. A hidden-test oracle, which the agents never see, decides every result. The frozen single-agent baseline (Base) resolves **22.8% [95% CI 7.0, 40.4]** of 19 dev tasks at k = 3. Of its 17 "done" claims, **4 were wrong**. 31 of its 57 trials ended at the step cap. Run alone, the Tester agent writes a test that reproduces the bug in **31.6% [14.0, 50.9]** of trials. Only 18 of its 44 trials without a gateway error succeeded, so the test it writes, not the fix, is the hard part. The full factory (S2) resolves **[PENDING: S2 resolved % [CI]]**, and **[PENDING: share of opened PRs that pass the hidden tests]** of the PRs it opens pass the hidden tests.
 
@@ -39,7 +39,7 @@ A fixed script cannot fix a bug in an unknown repository. The steps depend on wh
 
 1. **Independent evidence.** The test that proves a fix must not come from the agent that wrote the fix. A separate Tester writes the reproduction test before any code changes, from the issue alone.
 2. **Least privilege.** Each role gets only the tools its job needs. The Tester can write one test file. Only the Coder can edit source files. No agent can touch GitHub.
-3. **Separate measurement.** Each role returns a typed result that we can score on its own: Tester reproduction rate, Planner scope, Reviewer calibration.
+3. **Separate measurement.** Each role returns a typed result that we can score on its own: Tester reproduction rate, Planner scope.
 
 The agentic parts are kept small and bounded. Following the distinction between _workflows_ and _agents_ (Anthropic, 2024), Mergewright is a deterministic workflow whose nodes contain bounded agents. LLMs do the open-ended work. Code makes every decision that must be reliable.
 
@@ -96,7 +96,7 @@ flowchart LR
     end
 
     subgraph EXEC["Execution layer"]
-        AGENTS["LLM agents<br/>Tester, Planner, Coder, Reviewer"]
+        AGENTS["LLM agents<br/>Tester, Planner, Coder"]
         LLM["Model endpoint<br/>OpenAI-compatible or Bedrock"]
         SBX["Docker sandbox<br/>no network, non-root, limits, canary"]
     end
@@ -140,8 +140,7 @@ stateDiagram-v2
     Validator --> Coder: tests fail, attempts left
     Validator --> FAILED_POLICY: tamper detected
     Validator --> FAILED_NO_FIX: 3 attempts used
-    Validator --> Reviewer: all checks pass
-    Reviewer --> DRAFT_PR: comments attached
+    Validator --> DRAFT_PR: all checks pass
     Coder --> FAILED_BUDGET: step, token or time cap
     NOT_REPRODUCED --> [*]
     PLAN_ONLY --> [*]
@@ -156,7 +155,7 @@ Any LLM node can end the run at `FAILED_BUDGET`, `FAILED_INFRA` (the model endpo
 
 | End state                                         | Meaning                                                                                         | Visible result                                               |
 | ------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| `DRAFT_PR`                                        | The reproduction test fails on base and passes with the fix; all checks pass                    | Draft PR with the diff, the test and the Reviewer's comments |
+| `DRAFT_PR`                                        | The reproduction test fails on base and passes with the fix; all checks pass                    | Draft PR with the diff and the test                          |
 | `NOT_REPRODUCED`                                  | The Tester could not write a valid failing test in two tries                                    | Comment with the attempts; no code written                   |
 | `PLAN_ONLY`                                       | The fix is too big for an autonomous change (too many files, a public API change, a new module) | The plan posted as a comment; no code written                |
 | `TEST_DISPUTED`                                   | The Coder gives evidence that the reproduction test is wrong                                    | Comment with the dispute; no PR                              |
@@ -176,7 +175,7 @@ The three "abstain" states (`NOT_REPRODUCED`, `PLAN_ONLY`, `TEST_DISPUTED`) are 
 | –   | Scope check        | Code      | The plan                                               | –                     | –                                                                                            | `local` or `architectural`                       |
 | 3   | Coder              | LLM agent | Issue, plan, failing test, rules files, attempt ledger | The hidden tests      | `read_file`, `search_code`, `edit_file`, `run_tests`, `finish`, `dispute_test`, `plan_wrong` | A diff                                           |
 | –   | Validator          | Code      | The diff                                               | –                     | Full test suite, lint and type delta, diff checks, tamper detector                           | Pass or fail, with the failing items             |
-| 4   | Reviewer           | LLM agent | Issue, plan, diff, rules files                         | The Coder's reasoning | Read-only tools                                                                              | Ranked, verified review comments                 |
+| 4   | Reviewer (not built) | LLM agent | Issue, plan, diff, rules files                         | The Coder's reasoning | Read-only tools                                                                              | Ranked, verified review comments                 |
 
 **The reproduction rule.** A test counts as a reproduction only if it fails on the unfixed code in 3 of 3 runs, and fails for the right reason. pytest must report `FAILED`, never `ERROR`. The exception must not be an `ImportError`, `ModuleNotFoundError`, `SyntaxError` or `NameError`, because those show a broken test, not a bug. An exception raised by the code under test does count, because many real bugs are crashes.
 
@@ -194,7 +193,6 @@ sequenceDiagram
     participant P as Planner
     participant C as Coder
     participant V as Validator (code)
-    participant R as Reviewer
 
     GH->>O: webhook: issue labelled 'mergewright'
     O->>O: verify HMAC, dedupe delivery, start run
@@ -214,8 +212,6 @@ sequenceDiagram
         V->>S: full suite + checks + tamper detector
         V-->>O: pass or failing items
     end
-    O->>R: issue + plan + diff
-    R-->>O: verified, ranked comments
     O->>GH: open_pr (draft, idempotent) + post_comment
 ```
 
@@ -223,15 +219,15 @@ sequenceDiagram
 
 | ID  | Decision       | Choice                                                                                                    | Reason                                                                                |
 | --- | -------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| D1  | Order          | Tester → reproduction check → Planner → scope check → Coder → Validator → Reviewer                        | The proof comes first and is independent of the fix                                   |
+| D1  | Order          | Tester → reproduction check → Planner → scope check → Coder → Validator                                   | The proof comes first and is independent of the fix                                   |
 | D2  | Scope          | Bug fixes only                                                                                            | A bug has an objective test; a feature has a specification that someone must agree to |
 | D3  | Human gate     | A draft PR from a branch on Mergewright's fork, opened only with a failing-then-passing reproduction test | One review, at the point where the evidence is complete                               |
 | D4  | Large fixes    | A too-big plan is posted as a comment, and no code is written                                             | Architectural changes need a human decision                                           |
-| D5  | Build order    | Error analysis, Tester alone, Tester as gate, Planner, checks, Reviewer                                   | Each step is measured against the frozen baseline                                     |
+| D5  | Build order    | Error analysis, Tester alone, Tester as gate, Planner, checks                                             | Each step is measured against the frozen baseline                                     |
 | D6  | Models         | Every role uses the Base model; model per role is set in config                                           | One variable at a time; the code stays model-agnostic                                 |
 | D7  | Dev size       | Grow dev to 40 tasks before the end-to-end comparison                                                     | 19 tasks give intervals of about ±17 points                                           |
-| D8  | Reviewer       | Find, verify each finding, rank by severity; comments only until calibrated                               | An uncalibrated reviewer that blocks PRs adds noise, not quality                      |
-| D9  | Repo rules     | The Planner, Coder and Reviewer read the repo's `AGENTS.md`, `CONTRIBUTING.md`, lint and type config      | Fixes follow the project's own style and rules                                        |
+| D8  | Reviewer       | Not built (2026-12-01). Design: find, verify each finding, rank by severity; comments only                | It cannot change a result, and its calibration needs live runs we have no tokens for  |
+| D9  | Repo rules     | The Planner and Coder read the repo's `AGENTS.md`, `CONTRIBUTING.md`, lint and type config      | Fixes follow the project's own style and rules                                        |
 | D10 | Code index     | A repo map built by code: file tree plus classes and functions from Python's `ast`                        | Deterministic, cheap, no embedding service                                            |
 | D11 | Attempt ledger | A record of rejected attempts with loop guards                                                            | Retries do not repeat a dead end                                                      |
 
@@ -253,7 +249,8 @@ sequenceDiagram
 ### 2.7 Trade-offs and constraints
 
 - **Abstaining costs coverage.** The reproduction gate refuses some bugs that the Coder could fix. We measure this cost directly: correct fixes lost, against wrong "done" claims prevented.
-- **Same model for every role.** This makes comparisons fair, but it leaves possible gains from a stronger Planner or Reviewer unmeasured (a later experiment).
+- **Same model for every role.** This makes comparisons fair, but it leaves possible gains from a stronger Planner unmeasured (a later experiment).
+- **No agent reviews code quality.** We did not build the Reviewer. Tests and code checks decide, and a human reviews every PR. Problems that tests and lint do not see, such as duplicated code or a security flaw, are left to that human.
 - **Python and pytest only.** The oracle, the reproduction rule and the repo map depend on pytest and Python's `ast`.
 - **Budgets bound quality.** A run has 50 LLM steps, 3 test attempts, a 900 s timeout per test run and a 5,400 s wall clock. Hard limits end some runs that would succeed with more budget. This is the dominant failure of Base.
 - **Benchmark constraints.** SWE-rebench task images are x86-64 and several GB each. Evals run on x86 hosts and pull one image at a time.
@@ -287,7 +284,7 @@ The LangGraph graph is written so that it can move onto Temporal without rework.
 | Module                                   | Responsibility                                                                                                                          |
 | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | `graph.py`                               | Base agent: Coder ⇄ tools ⇄ Validator loop, step cap, end states                                                                        |
-| `pipeline.py` † | Phase 2 pipeline: Tester nodes, reproduction check, the `tester-only` and `b_t` graphs, and the later Planner, Reviewer and check nodes |
+| `pipeline.py` † | Phase 2 pipeline: Tester nodes, reproduction check, the `tester-only` and `b_t` graphs, and the later Planner and check nodes           |
 | `tools.py`                               | Tool specs with JSON schemas, per-role tool lists, path guard, protected files                                                          |
 | `repro.py` † | The reproduction rule (3 runs, `FAILED` not `ERROR`, allowed exception types)                                                           |
 | `repomap.py` † | Repo map from the file tree and `ast` (about 2,000 tokens)                                                                              |
@@ -349,7 +346,7 @@ mergewright serve
 | A human approves the plan (below a confidence threshold) and the final diff | The draft PR is the only human gate                                                        | One review with complete evidence costs less than two                               |
 | Temporal from the start                                                     | Eval core and a frozen baseline first, then agent features, then Temporal                  | Measure before building; the agent design changed after the baseline                |
 | SWE-bench Verified as the benchmark                                         | SWE-rebench, post-release tasks, with published images                                     | SWE-bench Verified is contaminated and has flawed tests                             |
-| An LLM judge for trajectories (target κ ≥ 0.6)                              | A hidden-test oracle for outcomes; an LLM only for review comments, with a calibration set | Ground truth must not come from an LLM                                              |
+| An LLM judge for trajectories (target κ ≥ 0.6)                              | A hidden-test oracle for outcomes; no LLM judge                                            | Ground truth must not come from an LLM                                              |
 | LiteLLM as the gateway                                                      | The `openai` SDK plus a Bedrock Converse client                                            | Works with every endpoint we use; one dependency fewer                              |
 | Retrieval variants for localization                                         | A repo map from `ast` plus a Planner                                                       | Deterministic and cheap; embeddings only if they beat it                            |
 | FastAPI `POST /runs`                                                        | A webhook entry point with an HMAC check and dedupe                                        | GitHub is the only intake; FastAPI admission control comes with the throughput work |
