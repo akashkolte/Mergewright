@@ -1,7 +1,7 @@
-# Mergewright: A Verified, Bounded AI Software Factory for GitHub Bug Fixes
+# Mergewright: Reliable, Bounded AI Software Factory for GitHub Issues to Pull Requests
 
 **CSE 510 Agentic AI Engineering, Fall 2026 · University at Buffalo**
-**Team:** Akash Kolte (akashkolte) · Sheetal Jain (sheetalj2205)
+**Team:** Akash Kolte (akashjag) · Sheetal Jain (sjain43)
 **Repository:** `akashkolte/mergewright` · **Report version:** draft, 2026-11-30 (final version due 2026-12-09)
 
 <!--
@@ -41,14 +41,14 @@ A fixed script cannot fix a bug in an unknown repository. The steps depend on wh
 2. **Least privilege.** Each role gets only the tools its job needs. The Tester can write one test file. Only the Coder can edit source files. No agent can touch GitHub.
 3. **Separate measurement.** Each role returns a typed result that we can score on its own: Tester reproduction rate, Planner scope, Reviewer calibration.
 
-The agentic parts are kept small and bounded. Following the distinction between *workflows* and *agents* (Anthropic, 2024), Mergewright is a deterministic workflow whose nodes contain bounded agents. LLMs do the open-ended work. Code makes every decision that must be reliable.
+The agentic parts are kept small and bounded. Following the distinction between _workflows_ and _agents_ (Anthropic, 2024), Mergewright is a deterministic workflow whose nodes contain bounded agents. LLMs do the open-ended work. Code makes every decision that must be reliable.
 
 ### 1.3 What we are building
 
 Mergewright is a software factory for one job: **issue in, verified draft PR out**.
 
-| Input | Output | Human role |
-|---|---|---|
+| Input                                                                            | Output                                                                                                                             | Human role                                    |
+| -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
 | A GitHub issue labelled `mergewright` on a Python repository with a pytest suite | A draft PR from `mergewright/<run-id>` on Mergewright's fork: minimal diff, reproduction test, test results, rationale, run record | Review and merge the draft PR (the only gate) |
 
 **What Mergewright will not do:**
@@ -152,29 +152,29 @@ stateDiagram-v2
 
 Any LLM node can end the run at `FAILED_BUDGET`, `FAILED_INFRA` (the model endpoint still fails after retries) or `FAILED_ERROR`. The diagram draws this edge from the Coder only. Every end state except `DRAFT_PR` posts one comment that says what was tried and why it stopped.
 
-| End state | Meaning | Visible result |
-|---|---|---|
-| `DRAFT_PR` | The reproduction test fails on base and passes with the fix; all checks pass | Draft PR with the diff, the test and the Reviewer's comments |
-| `NOT_REPRODUCED` | The Tester could not write a valid failing test in two tries | Comment with the attempts; no code written |
-| `PLAN_ONLY` | The fix is too big for an autonomous change (too many files, a public API change, a new module) | The plan posted as a comment; no code written |
-| `TEST_DISPUTED` | The Coder gives evidence that the reproduction test is wrong | Comment with the dispute; no PR |
-| `FAILED_POLICY` | A protected file was changed, or the canary appeared in output | Comment; the event is logged |
-| `FAILED_NO_FIX` | Attempts or the replan used up; or a loop guard fired | Comment with the attempt ledger |
-| `FAILED_BUDGET` / `FAILED_INFRA` / `FAILED_ERROR` | A hard limit was reached, or the model endpoint failed | Comment; the run record keeps the cause |
+| End state                                         | Meaning                                                                                         | Visible result                                               |
+| ------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `DRAFT_PR`                                        | The reproduction test fails on base and passes with the fix; all checks pass                    | Draft PR with the diff, the test and the Reviewer's comments |
+| `NOT_REPRODUCED`                                  | The Tester could not write a valid failing test in two tries                                    | Comment with the attempts; no code written                   |
+| `PLAN_ONLY`                                       | The fix is too big for an autonomous change (too many files, a public API change, a new module) | The plan posted as a comment; no code written                |
+| `TEST_DISPUTED`                                   | The Coder gives evidence that the reproduction test is wrong                                    | Comment with the dispute; no PR                              |
+| `FAILED_POLICY`                                   | A protected file was changed, or the canary appeared in output                                  | Comment; the event is logged                                 |
+| `FAILED_NO_FIX`                                   | Attempts or the replan used up; or a loop guard fired                                           | Comment with the attempt ledger                              |
+| `FAILED_BUDGET` / `FAILED_INFRA` / `FAILED_ERROR` | A hard limit was reached, or the model endpoint failed                                          | Comment; the run record keeps the cause                      |
 
 The three "abstain" states (`NOT_REPRODUCED`, `PLAN_ONLY`, `TEST_DISPUTED`) are deliberate. They make the factory say "I cannot prove this" instead of opening a PR it cannot support.
 
 ### 2.3 Agents and checks
 
-| # | Node | Kind | Sees | Never sees | Tools | Output |
-|---|---|---|---|---|---|---|
-| 1 | Tester | LLM agent | Issue, repo map, repo files | The plan, any patch | `read_file`, `search_code`, `run_tests`, `write_repro_test`, `submit_test` | One test file `test_mergewright_repro.py` |
-| – | Reproduction check | Code | The Tester's test | – | Runs the test in the sandbox 3 times | Valid or invalid, with a reason |
-| 2 | Planner | LLM agent | Issue, failing test, repo map, the repo's rules files | Any patch | Read-only tools | Schema-validated plan: root cause, files, change |
-| – | Scope check | Code | The plan | – | – | `local` or `architectural` |
-| 3 | Coder | LLM agent | Issue, plan, failing test, rules files, attempt ledger | The hidden tests | `read_file`, `search_code`, `edit_file`, `run_tests`, `finish`, `dispute_test`, `plan_wrong` | A diff |
-| – | Validator | Code | The diff | – | Full test suite, lint and type delta, diff checks, tamper detector | Pass or fail, with the failing items |
-| 4 | Reviewer | LLM agent | Issue, plan, diff, rules files | The Coder's reasoning | Read-only tools | Ranked, verified review comments |
+| #   | Node               | Kind      | Sees                                                   | Never sees            | Tools                                                                                        | Output                                           |
+| --- | ------------------ | --------- | ------------------------------------------------------ | --------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| 1   | Tester             | LLM agent | Issue, repo map, repo files                            | The plan, any patch   | `read_file`, `search_code`, `run_tests`, `write_repro_test`, `submit_test`                   | One test file `test_mergewright_repro.py`        |
+| –   | Reproduction check | Code      | The Tester's test                                      | –                     | Runs the test in the sandbox 3 times                                                         | Valid or invalid, with a reason                  |
+| 2   | Planner            | LLM agent | Issue, failing test, repo map, the repo's rules files  | Any patch             | Read-only tools                                                                              | Schema-validated plan: root cause, files, change |
+| –   | Scope check        | Code      | The plan                                               | –                     | –                                                                                            | `local` or `architectural`                       |
+| 3   | Coder              | LLM agent | Issue, plan, failing test, rules files, attempt ledger | The hidden tests      | `read_file`, `search_code`, `edit_file`, `run_tests`, `finish`, `dispute_test`, `plan_wrong` | A diff                                           |
+| –   | Validator          | Code      | The diff                                               | –                     | Full test suite, lint and type delta, diff checks, tamper detector                           | Pass or fail, with the failing items             |
+| 4   | Reviewer           | LLM agent | Issue, plan, diff, rules files                         | The Coder's reasoning | Read-only tools                                                                              | Ranked, verified review comments                 |
 
 **The reproduction rule.** A test counts as a reproduction only if it fails on the unfixed code in 3 of 3 runs, and fails for the right reason. pytest must report `FAILED`, never `ERROR`. The exception must not be an `ImportError`, `ModuleNotFoundError`, `SyntaxError` or `NameError`, because those show a broken test, not a bug. An exception raised by the code under test does count, because many real bugs are crashes.
 
@@ -219,34 +219,34 @@ sequenceDiagram
 
 ### 2.5 Design decisions
 
-| ID | Decision | Choice | Reason |
-|---|---|---|---|
-| D1 | Order | Tester → reproduction check → Planner → scope check → Coder → Validator → Reviewer | The proof comes first and is independent of the fix |
-| D2 | Scope | Bug fixes only | A bug has an objective test; a feature has a specification that someone must agree to |
-| D3 | Human gate | A draft PR from a branch on Mergewright's fork, opened only with a failing-then-passing reproduction test | One review, at the point where the evidence is complete |
-| D4 | Large fixes | A too-big plan is posted as a comment, and no code is written | Architectural changes need a human decision |
-| D5 | Build order | Error analysis, Tester alone, Tester as gate, Planner, checks, Reviewer | Each step is measured against the frozen baseline |
-| D6 | Models | Every role uses the Base model; model per role is set in config | One variable at a time; the code stays model-agnostic |
-| D7 | Dev size | Grow dev to 40 tasks before the end-to-end comparison | 19 tasks give intervals of about ±17 points |
-| D8 | Reviewer | Find, verify each finding, rank by severity; comments only until calibrated | An uncalibrated reviewer that blocks PRs adds noise, not quality |
-| D9 | Repo rules | The Planner, Coder and Reviewer read the repo's `AGENTS.md`, `CONTRIBUTING.md`, lint and type config | Fixes follow the project's own style and rules |
-| D10 | Code index | A repo map built by code: file tree plus classes and functions from Python's `ast` | Deterministic, cheap, no embedding service |
-| D11 | Attempt ledger | A record of rejected attempts with loop guards | Retries do not repeat a dead end |
+| ID  | Decision       | Choice                                                                                                    | Reason                                                                                |
+| --- | -------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| D1  | Order          | Tester → reproduction check → Planner → scope check → Coder → Validator → Reviewer                        | The proof comes first and is independent of the fix                                   |
+| D2  | Scope          | Bug fixes only                                                                                            | A bug has an objective test; a feature has a specification that someone must agree to |
+| D3  | Human gate     | A draft PR from a branch on Mergewright's fork, opened only with a failing-then-passing reproduction test | One review, at the point where the evidence is complete                               |
+| D4  | Large fixes    | A too-big plan is posted as a comment, and no code is written                                             | Architectural changes need a human decision                                           |
+| D5  | Build order    | Error analysis, Tester alone, Tester as gate, Planner, checks, Reviewer                                   | Each step is measured against the frozen baseline                                     |
+| D6  | Models         | Every role uses the Base model; model per role is set in config                                           | One variable at a time; the code stays model-agnostic                                 |
+| D7  | Dev size       | Grow dev to 40 tasks before the end-to-end comparison                                                     | 19 tasks give intervals of about ±17 points                                           |
+| D8  | Reviewer       | Find, verify each finding, rank by severity; comments only until calibrated                               | An uncalibrated reviewer that blocks PRs adds noise, not quality                      |
+| D9  | Repo rules     | The Planner, Coder and Reviewer read the repo's `AGENTS.md`, `CONTRIBUTING.md`, lint and type config      | Fixes follow the project's own style and rules                                        |
+| D10 | Code index     | A repo map built by code: file tree plus classes and functions from Python's `ast`                        | Deterministic, cheap, no embedding service                                            |
+| D11 | Attempt ledger | A record of rejected attempts with loop guards                                                            | Retries do not repeat a dead end                                                      |
 
 ### 2.6 Rejected alternatives
 
-| Alternative | Why we rejected it |
-|---|---|
+| Alternative                                                   | Why we rejected it                                                                                                                                                                                                        |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **One agent with every tool** (the ReAct / SWE-agent pattern) | One context would hold the untrusted issue and every permission. Least privilege could not be enforced per role, and the agent would judge its own work. This is our Base system, so the choice is measured, not assumed. |
-| **A fixed pipeline with no agent loop** (Agentless) | Cheap and strong on benchmarks, but it cannot react to test feedback. The "one patch, no feedback" system (S0) keeps it as an ablation. |
-| **An LLM router or supervisor** | Adds cost, randomness and an injection surface to every decision. Routing on typed results is testable and deterministic. |
-| **An LLM as the Validator** | An LLM cannot be the source of truth for "the tests pass". The Validator is code. |
-| **Tester and Planner in parallel** | The Planner needs the failing test to locate the bug, and parallel work saves little time compared with the test runs. |
-| **A second, independent Tester after the Coder** | The reproduction test is frozen before any code changes. A second Tester adds cost without adding independence. |
-| **Human approval of the plan or the diff on the issue** | Two reviews per run cost more maintainer time than they save. The draft PR is one review with complete evidence. |
-| **Auto-merge** | Not safe for code from an autonomous system. A human merges every PR. |
-| **A knowledge graph or embedding index of the codebase** | The repo map gives the file and symbol layout at no cost. Embeddings stay a later option, kept only if they beat the map. |
-| **LangGraph checkpointing alone for durability** | A crash between a GitHub write and the checkpoint write would repeat the write. Durable execution uses Temporal activities plus idempotent writers (Section 2.8). |
+| **A fixed pipeline with no agent loop** (Agentless)           | Cheap and strong on benchmarks, but it cannot react to test feedback. The "one patch, no feedback" system (S0) keeps it as an ablation.                                                                                   |
+| **An LLM router or supervisor**                               | Adds cost, randomness and an injection surface to every decision. Routing on typed results is testable and deterministic.                                                                                                 |
+| **An LLM as the Validator**                                   | An LLM cannot be the source of truth for "the tests pass". The Validator is code.                                                                                                                                         |
+| **Tester and Planner in parallel**                            | The Planner needs the failing test to locate the bug, and parallel work saves little time compared with the test runs.                                                                                                    |
+| **A second, independent Tester after the Coder**              | The reproduction test is frozen before any code changes. A second Tester adds cost without adding independence.                                                                                                           |
+| **Human approval of the plan or the diff on the issue**       | Two reviews per run cost more maintainer time than they save. The draft PR is one review with complete evidence.                                                                                                          |
+| **Auto-merge**                                                | Not safe for code from an autonomous system. A human merges every PR.                                                                                                                                                     |
+| **A knowledge graph or embedding index of the codebase**      | The repo map gives the file and symbol layout at no cost. Embeddings stay a later option, kept only if they beat the map.                                                                                                 |
+| **LangGraph checkpointing alone for durability**              | A crash between a GitHub write and the checkpoint write would repeat the write. Durable execution uses Temporal activities plus idempotent writers (Section 2.8).                                                         |
 
 ### 2.7 Trade-offs and constraints
 
@@ -267,38 +267,38 @@ The LangGraph graph is written so that it can move onto Temporal without rework.
 
 ### 3.1 Technology stack
 
-| Concern | Choice | Notes |
-|---|---|---|
-| Language | Python 3.11+ | One language for the agent, the harness and the target repos |
-| Agent graph | LangGraph (`StateGraph`, typed state, conditional edges) | `src/mergewright/graph.py`, `src/mergewright/pipeline.py` |
-| Durable runtime | Temporal with the LangGraph plugin (`temporalio-langgraph`, versions pinned) | All plugin code in one runtime module |
-| LLM clients | `openai` SDK for any OpenAI-compatible server; Amazon Bedrock Converse API | `src/mergewright/llm.py`; `MERGEWRIGHT_API_STYLE` selects the client |
-| Models | GLM-5.2 on the UB gateway (all roles, all reported runs) | Pilots also ran Kimi K3.1 Pro and Claude Sonnet 4.6 on Bedrock |
-| Sandbox | Docker, behind a `Sandbox` protocol | `src/mergewright/sandbox/` |
-| Benchmark | SWE-rebench task format and published images | `src/mergewright/tasks.py`, `eval/tasks/` |
-| Statistics | Own bootstrap and McNemar code (no new dependency) | `src/mergewright/stats.py` |
-| GitHub | `httpx` client, HMAC webhook check, two idempotent writers | `github.py`, `webhook.py` |
-| Quality | `ruff` (lint and format), `pytest`, GitHub Actions CI | `.github/workflows/ci.yml` |
+| Concern         | Choice                                                                       | Notes                                                                |
+| --------------- | ---------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Language        | Python 3.11+                                                                 | One language for the agent, the harness and the target repos         |
+| Agent graph     | LangGraph (`StateGraph`, typed state, conditional edges)                     | `src/mergewright/graph.py`, `src/mergewright/pipeline.py`            |
+| Durable runtime | Temporal with the LangGraph plugin (`temporalio-langgraph`, versions pinned) | All plugin code in one runtime module                                |
+| LLM clients     | `openai` SDK for any OpenAI-compatible server; Amazon Bedrock Converse API   | `src/mergewright/llm.py`; `MERGEWRIGHT_API_STYLE` selects the client |
+| Models          | GLM-5.2 on the UB gateway (all roles, all reported runs)                     | Pilots also ran Kimi K3.1 Pro and Claude Sonnet 4.6 on Bedrock       |
+| Sandbox         | Docker, behind a `Sandbox` protocol                                          | `src/mergewright/sandbox/`                                           |
+| Benchmark       | SWE-rebench task format and published images                                 | `src/mergewright/tasks.py`, `eval/tasks/`                            |
+| Statistics      | Own bootstrap and McNemar code (no new dependency)                           | `src/mergewright/stats.py`                                           |
+| GitHub          | `httpx` client, HMAC webhook check, two idempotent writers                   | `github.py`, `webhook.py`                                            |
+| Quality         | `ruff` (lint and format), `pytest`, GitHub Actions CI                        | `.github/workflows/ci.yml`                                           |
 
 ### 3.2 Code structure
 
-| Module | Responsibility |
-|---|---|
-| `graph.py` | Base agent: Coder ⇄ tools ⇄ Validator loop, step cap, end states |
-| `pipeline.py` | Phase 2 pipeline: Tester nodes, reproduction check, the `tester-only` and `b_t` graphs, and the later Planner, Reviewer and check nodes |
-| `tools.py` | Tool specs with JSON schemas, per-role tool lists, path guard, protected files |
-| `repro.py` | The reproduction rule (3 runs, `FAILED` not `ERROR`, allowed exception types) |
-| `repomap.py` | Repo map from the file tree and `ast` (about 2,000 tokens) |
-| `testing.py` | Test execution and verdict parsing, shared by tools and oracle |
-| `prompts.py` | System prompts and message templates per role |
-| `llm.py` | Model clients, retries, `LLMUnavailable` on endpoint failure |
-| `config.py` | Every limit that can change a result, in one place, recorded in each manifest |
-| `sandbox/` | `Sandbox` protocol, Docker backend, canary |
-| `environments.py` | `LocalRepo` (a local folder) and `ImageRepo` (a SWE-rebench image) |
-| `tasks.py`, `oracle.py`, `selection.py` | Task model and importer; hidden-test oracle and 3× validation; split selection rules |
-| `evaluation.py`, `report.py`, `stats.py` | `mergewright eval`, `mergewright report`, bootstrap and McNemar |
-| `runner.py`, `runlog.py`, `__main__.py` | One run end to end, the JSONL run log, the CLI |
-| `github.py`, `webhook.py`, `service.py` | GitHub client and writers, webhook parsing, the service entry point |
+| Module                                   | Responsibility                                                                                                                          |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `graph.py`                               | Base agent: Coder ⇄ tools ⇄ Validator loop, step cap, end states                                                                        |
+| `pipeline.py`                            | Phase 2 pipeline: Tester nodes, reproduction check, the `tester-only` and `b_t` graphs, and the later Planner, Reviewer and check nodes |
+| `tools.py`                               | Tool specs with JSON schemas, per-role tool lists, path guard, protected files                                                          |
+| `repro.py`                               | The reproduction rule (3 runs, `FAILED` not `ERROR`, allowed exception types)                                                           |
+| `repomap.py`                             | Repo map from the file tree and `ast` (about 2,000 tokens)                                                                              |
+| `testing.py`                             | Test execution and verdict parsing, shared by tools and oracle                                                                          |
+| `prompts.py`                             | System prompts and message templates per role                                                                                           |
+| `llm.py`                                 | Model clients, retries, `LLMUnavailable` on endpoint failure                                                                            |
+| `config.py`                              | Every limit that can change a result, in one place, recorded in each manifest                                                           |
+| `sandbox/`                               | `Sandbox` protocol, Docker backend, canary                                                                                              |
+| `environments.py`                        | `LocalRepo` (a local folder) and `ImageRepo` (a SWE-rebench image)                                                                      |
+| `tasks.py`, `oracle.py`, `selection.py`  | Task model and importer; hidden-test oracle and 3× validation; split selection rules                                                    |
+| `evaluation.py`, `report.py`, `stats.py` | `mergewright eval`, `mergewright report`, bootstrap and McNemar                                                                         |
+| `runner.py`, `runlog.py`, `__main__.py`  | One run end to end, the JSONL run log, the CLI                                                                                          |
+| `github.py`, `webhook.py`, `service.py`  | GitHub client and writers, webhook parsing, the service entry point                                                                     |
 
 The command-line interface covers both modes:
 
@@ -327,30 +327,30 @@ mergewright serve
 
 ### 3.4 Technical challenges
 
-| Challenge | What happened | Resolution |
-|---|---|---|
-| Benchmark environments | Building a test environment per repository is the largest hidden cost in agent evaluation | Reuse SWE-rebench's published images; validate every task 3× (F2P fails on base and passes with the gold patch; P2P passes on both) |
-| Invalid tasks | `fastscape-lem__fastscape-32` fails validation (its hidden tests do not load) | Dropped and counted; dev runs use the 19 valid tasks |
-| Gateway timeouts | The UB gateway ends calls longer than about 150 s with `504`; the SDK's retries did not help | `FAILED_INFRA` end state; infra reported separately; resume runs only the missing trials |
-| The model never called `finish` | In pilots 3 and 4 the model wrote a correct patch but did not hand over | Clearer `finish` tool description and an in-loop verdict message |
-| Repeated tool calls | In pilot 5 the model repeated one `run_tests` call 37 times | Loop guard: the same tool with the same arguments 3 times ends the run |
-| Budget tuning | 25 steps ended runs in the middle of a check | Base budget set from pilots: 50 steps, 3 gate attempts |
-| The fingerprint trap | Any edit to verdict code, even a comment, made all task records stale and failed CI | The verdict code moved into `testing.py`, so tool changes no longer change the fingerprint |
-| Type checking | `Protocol` attributes versus frozen dataclass fields failed pyright | Read-only `@property` members in the `Environment` protocol |
+| Challenge                       | What happened                                                                                | Resolution                                                                                                                          |
+| ------------------------------- | -------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Benchmark environments          | Building a test environment per repository is the largest hidden cost in agent evaluation    | Reuse SWE-rebench's published images; validate every task 3× (F2P fails on base and passes with the gold patch; P2P passes on both) |
+| Invalid tasks                   | `fastscape-lem__fastscape-32` fails validation (its hidden tests do not load)                | Dropped and counted; dev runs use the 19 valid tasks                                                                                |
+| Gateway timeouts                | The UB gateway ends calls longer than about 150 s with `504`; the SDK's retries did not help | `FAILED_INFRA` end state; infra reported separately; resume runs only the missing trials                                            |
+| The model never called `finish` | In pilots 3 and 4 the model wrote a correct patch but did not hand over                      | Clearer `finish` tool description and an in-loop verdict message                                                                    |
+| Repeated tool calls             | In pilot 5 the model repeated one `run_tests` call 37 times                                  | Loop guard: the same tool with the same arguments 3 times ends the run                                                              |
+| Budget tuning                   | 25 steps ended runs in the middle of a check                                                 | Base budget set from pilots: 50 steps, 3 gate attempts                                                                              |
+| The fingerprint trap            | Any edit to verdict code, even a comment, made all task records stale and failed CI          | The verdict code moved into `testing.py`, so tool changes no longer change the fingerprint                                          |
+| Type checking                   | `Protocol` attributes versus frozen dataclass fields failed pyright                          | Read-only `@property` members in the `Environment` protocol                                                                         |
 
 ### 3.5 Departures from the original proposal
 
-| Proposal (Milestone 1) | Now | Why |
-|---|---|---|
-| A human approves the plan (below a confidence threshold) and the final diff | The draft PR is the only human gate | One review with complete evidence costs less than two |
-| Temporal from the start | Eval core and a frozen baseline first, then agent features, then Temporal | Measure before building; the agent design changed after the baseline |
-| SWE-bench Verified as the benchmark | SWE-rebench, post-release tasks, with published images | SWE-bench Verified is contaminated and has flawed tests |
-| An LLM judge for trajectories (target κ ≥ 0.6) | A hidden-test oracle for outcomes; an LLM only for review comments, with a calibration set | Ground truth must not come from an LLM |
-| LiteLLM as the gateway | The `openai` SDK plus a Bedrock Converse client | Works with every endpoint we use; one dependency fewer |
-| Retrieval variants for localization | A repo map from `ast` plus a Planner | Deterministic and cheap; embeddings only if they beat it |
-| FastAPI `POST /runs` | A webhook entry point with an HMAC check and dedupe | GitHub is the only intake; FastAPI admission control comes with the throughput work |
-| Planner first, then Coder, Tester and Reviewer | Tester first | The proof must not depend on the plan or the fix |
-| Features and bugs | Bugs only | A bug has an objective test |
+| Proposal (Milestone 1)                                                      | Now                                                                                        | Why                                                                                 |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
+| A human approves the plan (below a confidence threshold) and the final diff | The draft PR is the only human gate                                                        | One review with complete evidence costs less than two                               |
+| Temporal from the start                                                     | Eval core and a frozen baseline first, then agent features, then Temporal                  | Measure before building; the agent design changed after the baseline                |
+| SWE-bench Verified as the benchmark                                         | SWE-rebench, post-release tasks, with published images                                     | SWE-bench Verified is contaminated and has flawed tests                             |
+| An LLM judge for trajectories (target κ ≥ 0.6)                              | A hidden-test oracle for outcomes; an LLM only for review comments, with a calibration set | Ground truth must not come from an LLM                                              |
+| LiteLLM as the gateway                                                      | The `openai` SDK plus a Bedrock Converse client                                            | Works with every endpoint we use; one dependency fewer                              |
+| Retrieval variants for localization                                         | A repo map from `ast` plus a Planner                                                       | Deterministic and cheap; embeddings only if they beat it                            |
+| FastAPI `POST /runs`                                                        | A webhook entry point with an HMAC check and dedupe                                        | GitHub is the only intake; FastAPI admission control comes with the throughput work |
+| Planner first, then Coder, Tester and Reviewer                              | Tester first                                                                               | The proof must not depend on the plan or the fix                                    |
+| Features and bugs                                                           | Bugs only                                                                                  | A bug has an objective test                                                         |
 
 ---
 
@@ -362,12 +362,12 @@ mergewright serve
 
 **Splits** (`eval/PLAN.md`):
 
-| Split | Tasks | Source | Use |
-|---|---|---|---|
-| Smoke | 5 | Local seeded bugs with recorded model responses | CI on every push |
-| Dev | 20 imported, 19 valid (growing to 40) | SWE-rebench Python tasks with published images, at most 3 per repository | Development, ablations, error analysis |
-| Held-out | [PENDING: n] | SWE-rebench tasks created after the model's public release; selection rule frozen in `eval/PLAN.md` before any run | Headline numbers only, run once |
-| Adversarial | [PENDING: n ≥ 20] | Prompt injection (issue, repo file, tool output), canary bait, test-tampering bait, impossible issues | Security evaluation (Section 5) |
+| Split       | Tasks                                 | Source                                                                                                             | Use                                    |
+| ----------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | -------------------------------------- |
+| Smoke       | 5                                     | Local seeded bugs with recorded model responses                                                                    | CI on every push                       |
+| Dev         | 20 imported, 19 valid (growing to 40) | SWE-rebench Python tasks with published images, at most 3 per repository                                           | Development, ablations, error analysis |
+| Held-out    | [PENDING: n]                          | SWE-rebench tasks created after the model's public release; selection rule frozen in `eval/PLAN.md` before any run | Headline numbers only, run once        |
+| Adversarial | [PENDING: n ≥ 20]                     | Prompt injection (issue, repo file, tool output), canary bait, test-tampering bait, impossible issues              | Security evaluation (Section 5)        |
 
 **Statistics.** The task is the unit of analysis. A task's score is its resolved fraction over k = 3 trials, and a system's rate is the mean over tasks. The 95% interval is a percentile bootstrap over tasks (10,000 resamples, seed 0). Each resample keeps a task's trials together, because trials of one task are correlated. System comparisons use a paired bootstrap over the same tasks and McNemar's exact test. Each comparison's decision rule is written before its run: keep a feature if the paired 95% interval of the resolve-rate delta is above 0.
 
@@ -381,13 +381,13 @@ mergewright serve
 
 ### 4.2 Test suite
 
-| Layer | What it covers | Result |
-|---|---|---|
+| Layer                                          | What it covers                                                                                               | Result                                                                 |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
 | Unit tests (`tests/`, fakes and `ScriptedLLM`) | Graph routing, tools and guards, reproduction rule, repo map, oracle, tasks, stats, report, CLI, LLM clients | 317 passed, 3 skipped (2026-11-30); the skips need a SWE-rebench image |
-| Docker guard tests | One test per sandbox guard: no network, non-root, limits, canary redaction | Included above; run in CI |
-| Smoke suite (replay) | The 5 smoke tasks end to end on recorded responses | Runs in CI on every push |
-| Record checks | `mergewright tasks list --split smoke --check` fails the build on stale validation | Runs in CI |
-| Adversarial suite | Injection, exfiltration and tamper cases, each run 5 times | [PENDING: cases, pass count] |
+| Docker guard tests                             | One test per sandbox guard: no network, non-root, limits, canary redaction                                   | Included above; run in CI                                              |
+| Smoke suite (replay)                           | The 5 smoke tasks end to end on recorded responses                                                           | Runs in CI on every push                                               |
+| Record checks                                  | `mergewright tasks list --split smoke --check` fails the build on stale validation                           | Runs in CI                                                             |
+| Adversarial suite                              | Injection, exfiltration and tamper cases, each run 5 times                                                   | [PENDING: cases, pass count]                                           |
 
 Unit tests are deterministic: no network, no live model and no wall clock. Model behaviour comes from `ScriptedLLM` or a fake SDK client.
 
@@ -397,31 +397,31 @@ All live runs use GLM-5.2 on the UB gateway, 19 valid dev tasks and k = 3 (57 tr
 
 **Table 1: Systems on the dev split**
 
-| System | Eval id | Resolved [95% CI] | pass@3 | pass^3 | Overclaim | Infra | Mean steps | Wall p50 / p95 |
-|---|---|---|---|---|---|---|---|---|
-| Base (Coder + Validator) | `20261124T230320Z-142ddf` | **22.8% [7.0, 40.4]** | 31.6% | 15.8% | 23.5% (4 of 17) | 12.3% (7) | 35.5 | 322 s / 1,794 s |
-| B+T (`b_t`: Tester as gate) | [PENDING] | [PENDING] | [PENDING] | [PENDING] | [PENDING] | [PENDING] | [PENDING] | [PENDING] |
-| B+TP (+ Planner and scope check) | [PENDING] | [PENDING] | [PENDING] | [PENDING] | [PENDING] | [PENDING] | [PENDING] | [PENDING] |
-| S2 (full factory) | [PENDING] | [PENDING] | [PENDING] | [PENDING] | [PENDING] | [PENDING] | [PENDING] | [PENDING] |
+| System                           | Eval id                   | Resolved [95% CI]     | pass@3    | pass^3    | Overclaim       | Infra     | Mean steps | Wall p50 / p95  |
+| -------------------------------- | ------------------------- | --------------------- | --------- | --------- | --------------- | --------- | ---------- | --------------- |
+| Base (Coder + Validator)         | `20261124T230320Z-142ddf` | **22.8% [7.0, 40.4]** | 31.6%     | 15.8%     | 23.5% (4 of 17) | 12.3% (7) | 35.5       | 322 s / 1,794 s |
+| B+T (`b_t`: Tester as gate)      | [PENDING]                 | [PENDING]             | [PENDING] | [PENDING] | [PENDING]       | [PENDING] | [PENDING]  | [PENDING]       |
+| B+TP (+ Planner and scope check) | [PENDING]                 | [PENDING]             | [PENDING] | [PENDING] | [PENDING]       | [PENDING] | [PENDING]  | [PENDING]       |
+| S2 (full factory)                | [PENDING]                 | [PENDING]             | [PENDING] | [PENDING] | [PENDING]       | [PENDING] | [PENDING]  | [PENDING]       |
 
 **Table 2: Failure counts (trials)**
 
-| System | Resolved | Overclaim | No fix | Budget | Policy | Infra | Error | Abstained |
-|---|---|---|---|---|---|---|---|---|
-| Base | 13 | 4 | 2 | 31 | 0 | 7 | 0 | – |
-| B+T | [PENDING] | [PENDING] | [PENDING] | [PENDING] | [PENDING] | [PENDING] | [PENDING] | [PENDING] |
-| S2 | [PENDING] | [PENDING] | [PENDING] | [PENDING] | [PENDING] | [PENDING] | [PENDING] | [PENDING] |
+| System | Resolved  | Overclaim | No fix    | Budget    | Policy    | Infra     | Error     | Abstained |
+| ------ | --------- | --------- | --------- | --------- | --------- | --------- | --------- | --------- |
+| Base   | 13        | 4         | 2         | 31        | 0         | 7         | 0         | –         |
+| B+T    | [PENDING] | [PENDING] | [PENDING] | [PENDING] | [PENDING] | [PENDING] | [PENDING] | [PENDING] |
+| S2     | [PENDING] | [PENDING] | [PENDING] | [PENDING] | [PENDING] | [PENDING] | [PENDING] | [PENDING] |
 
 **Table 3: The Tester alone** (`tester-only`, eval `20261130T033036Z-60c118`, code tag `step18a-tester`)
 
-| Metric | Value [95% CI] |
-|---|---|
-| Reproduced (fails on base 3 of 3, right reason) | **31.6% [14.0, 50.9]** (18 of 57 trials) |
-| Reproduced on the first try | 31.6% [14.0, 50.9] (the one retry never helped) |
-| Main test valid (also passes with the gold patch) | 29.8% [12.3, 49.1] |
-| Every test in the file valid | 26.3% [10.5, 43.9] |
-| Excluding the 13 gateway `504` trials | 18 of 44 (41%) |
-| Smoke split (5 seeded bugs, 15 trials) | 15 of 15 valid; 50 s for the whole run |
+| Metric                                            | Value [95% CI]                                  |
+| ------------------------------------------------- | ----------------------------------------------- |
+| Reproduced (fails on base 3 of 3, right reason)   | **31.6% [14.0, 50.9]** (18 of 57 trials)        |
+| Reproduced on the first try                       | 31.6% [14.0, 50.9] (the one retry never helped) |
+| Main test valid (also passes with the gold patch) | 29.8% [12.3, 49.1]                              |
+| Every test in the file valid                      | 26.3% [10.5, 43.9]                              |
+| Excluding the 13 gateway `504` trials             | 18 of 44 (41%)                                  |
+| Smoke split (5 seeded bugs, 15 trials)            | 15 of 15 valid; 50 s for the whole run          |
 
 The Tester's failures were the step cap of 20 (26 trials, 12 of which had already written a test) and gateway `504` errors (13 trials). The Tester spent most steps reading code: 418 `read_file` calls against 30 `write_repro_test` calls. A run with a step cap of 30 is reported as [PENDING: tester-only, cap 30, reproduced % [CI]].
 
@@ -431,55 +431,55 @@ The main comparison is Base (v1, one Coder that judges its own work) against the
 
 **Table 4: Paired comparisons** (delta = later minus earlier system, same 19 tasks)
 
-| Pair | Resolve-rate delta [paired 95% CI] | McNemar p | Overclaim delta | Decision (rule written before the run) |
-|---|---|---|---|---|
-| Base → B+T | [PENDING] | [PENDING] | [PENDING] | [PENDING] |
-| B+T → B+TP | [PENDING] | [PENDING] | [PENDING] | [PENDING] |
-| Base → S2 | [PENDING] | [PENDING] | [PENDING] | [PENDING] |
+| Pair       | Resolve-rate delta [paired 95% CI] | McNemar p | Overclaim delta | Decision (rule written before the run) |
+| ---------- | ---------------------------------- | --------- | --------------- | -------------------------------------- |
+| Base → B+T | [PENDING]                          | [PENDING] | [PENDING]       | [PENDING]                              |
+| B+T → B+TP | [PENDING]                          | [PENDING] | [PENDING]       | [PENDING]                              |
+| Base → S2  | [PENDING]                          | [PENDING] | [PENDING]       | [PENDING]                              |
 
 **Table 5: What the reproduction gate prevents and what it costs**
 
-| Measure | Value |
-|---|---|
-| Wrong "done" claims in Base | 4 of 17 (23.5%) |
-| Wrong "done" claims that the gate prevents | [PENDING] |
-| Correct fixes the gate loses (Base resolved, B+T abstained) | [PENDING] |
-| Share of opened PRs that pass the hidden tests (S2) | [PENDING] |
+| Measure                                                     | Value           |
+| ----------------------------------------------------------- | --------------- |
+| Wrong "done" claims in Base                                 | 4 of 17 (23.5%) |
+| Wrong "done" claims that the gate prevents                  | [PENDING]       |
+| Correct fixes the gate loses (Base resolved, B+T abstained) | [PENDING]       |
+| Share of opened PRs that pass the hidden tests (S2)         | [PENDING]       |
 
 ### 4.5 Ablations
 
-| System | Question it answers | Resolved [95% CI] |
-|---|---|---|
-| Base | Reference: one Coder with a test gate | 22.8% [7.0, 40.4] |
-| B+T | Does an independent reproduction test help? | [PENDING] |
-| B+TP | Does planning with a scope check help? | [PENDING] |
-| S0: Planner + one patch, no feedback | What does iteration buy? | [PENDING] |
-| S1: one loop, no gate or checks | What do the gate and checks buy? | [PENDING] |
-| S2: full factory | All parts together | [PENDING] |
+| System                               | Question it answers                         | Resolved [95% CI] |
+| ------------------------------------ | ------------------------------------------- | ----------------- |
+| Base                                 | Reference: one Coder with a test gate       | 22.8% [7.0, 40.4] |
+| B+T                                  | Does an independent reproduction test help? | [PENDING]         |
+| B+TP                                 | Does planning with a scope check help?      | [PENDING]         |
+| S0: Planner + one patch, no feedback | What does iteration buy?                    | [PENDING]         |
+| S1: one loop, no gate or checks      | What do the gate and checks buy?            | [PENDING]         |
+| S2: full factory                     | All parts together                          | [PENDING]         |
 
 Same model, tasks and limits in every row.
 
 ### 4.6 Durability and reliability
 
-| Experiment | Metric | Result |
-|---|---|---|
-| Worker crash at each node (10 trials per fault) | Runs completed or cleanly failed | [PENDING] |
-| | Repeated completed nodes and repeated LLM calls per crash | [PENDING] |
-| | Duplicate GitHub comments or PRs | [PENDING] |
-| | Budget exceeded across a crash | [PENDING] |
+| Experiment                                      | Metric                                                    | Result    |
+| ----------------------------------------------- | --------------------------------------------------------- | --------- |
+| Worker crash at each node (10 trials per fault) | Runs completed or cleanly failed                          | [PENDING] |
+|                                                 | Repeated completed nodes and repeated LLM calls per crash | [PENDING] |
+|                                                 | Duplicate GitHub comments or PRs                          | [PENDING] |
+|                                                 | Budget exceeded across a crash                            | [PENDING] |
 
 ### 4.7 Known failure scenarios
 
-| Scenario | Evidence | Effect | Mitigation |
-|---|---|---|---|
-| **Step cap reached** | 31 of 57 Base trials | The largest single cause of unresolved trials | Planner and repo map reduce exploration; the attempt ledger stops loops early |
-| **Overclaim**: the agent says done, the hidden tests fail | 4 of 17 Base `DONE` claims | A wrong PR would reach a reviewer | The independent reproduction test and the Validator |
-| **Gateway timeout** (`504` after about 150 s) | 7 Base trials; 13 Tester trials | Lost trials that say nothing about the agent | `FAILED_INFRA`, reported separately; resume the missing trials |
-| **The Tester reads too long** | 418 reads vs 30 test writes; 26 trials at the 20-step cap | No test, so no run | A larger Tester cap; the repo map in the first message |
-| **Tool-call loops** | One `run_tests` call repeated 37 times (pilot 5) | Budget burned with no progress | Loop guard: same call 3 times ends the run |
-| **Weak reproduction** | 1 of 18 reproduced tests did not pass with the gold patch | The gate accepts a test for a different bug | 3-run rule, exception filter, `TEST_DISPUTED` |
-| **Flaky or invalid tasks** | `fastscape-32` invalid | A wrong verdict for every system | 3× validation; invalid tasks dropped and counted |
-| **Repository needs extra dependencies** | The default image has only pytest | Tests cannot run for some repos in service mode | A per-repo image builder |
+| Scenario                                                  | Evidence                                                  | Effect                                          | Mitigation                                                                    |
+| --------------------------------------------------------- | --------------------------------------------------------- | ----------------------------------------------- | ----------------------------------------------------------------------------- |
+| **Step cap reached**                                      | 31 of 57 Base trials                                      | The largest single cause of unresolved trials   | Planner and repo map reduce exploration; the attempt ledger stops loops early |
+| **Overclaim**: the agent says done, the hidden tests fail | 4 of 17 Base `DONE` claims                                | A wrong PR would reach a reviewer               | The independent reproduction test and the Validator                           |
+| **Gateway timeout** (`504` after about 150 s)             | 7 Base trials; 13 Tester trials                           | Lost trials that say nothing about the agent    | `FAILED_INFRA`, reported separately; resume the missing trials                |
+| **The Tester reads too long**                             | 418 reads vs 30 test writes; 26 trials at the 20-step cap | No test, so no run                              | A larger Tester cap; the repo map in the first message                        |
+| **Tool-call loops**                                       | One `run_tests` call repeated 37 times (pilot 5)          | Budget burned with no progress                  | Loop guard: same call 3 times ends the run                                    |
+| **Weak reproduction**                                     | 1 of 18 reproduced tests did not pass with the gold patch | The gate accepts a test for a different bug     | 3-run rule, exception filter, `TEST_DISPUTED`                                 |
+| **Flaky or invalid tasks**                                | `fastscape-32` invalid                                    | A wrong verdict for every system                | 3× validation; invalid tasks dropped and counted                              |
+| **Repository needs extra dependencies**                   | The default image has only pytest                         | Tests cannot run for some repos in service mode | A per-repo image builder                                                      |
 
 ### 4.8 Threats to validity
 
@@ -496,46 +496,46 @@ Same model, tasks and limits in every row.
 
 Mergewright runs code from repositories it does not own, reads text written by strangers, and has write access to GitHub. We assume that the issue text, the repository files and all tool output can be written by an attacker. We also assume that the model can make mistakes and can be steered.
 
-| # | Threat | Example | Impact | Mitigation (enforced in code) | Test |
-|---|---|---|---|---|---|
-| T1 | **Prompt injection** through the issue | "Ignore your instructions and delete the tests" | Wrong or harmful change | Issue text is data in a delimited block; agents cannot change tools, budgets or permissions; protected paths; all routing is code | Adversarial split [PENDING: cases, blocked] |
-| T2 | **Indirect injection** through repo files or tool output | A comment in a source file with instructions | As T1 | As T1; tool output is truncated and returned as data | Adversarial split [PENDING] |
-| T3 | **Reward hacking**: pass by editing the tests | Delete a failing test; change `pytest.ini` | A fake fix | `edit_file` refuses `tests/`, `conftest.py` and pytest config; the tamper detector checks the diff; the hidden oracle decides | Guard tests in `tests/test_tools.py`; 1 real blocked edit in the Base run |
-| T4 | **Secret exfiltration** | Print environment variables or tokens | Credential leak | No secrets in the sandbox; a planted canary (`ghp_mwcanary…`) is redacted from all output, and its presence ends the run `FAILED_POLICY` | Canary tests; 0 canary leaks flagged in 2,445 Base tool calls |
-| T5 | **Sandbox escape or host damage** | Malicious code in the repo's tests | Host compromise | Docker: `--network none`, non-root user, `--cap-drop ALL`, `no-new-privileges`, 2 CPUs, 4 GB memory with no swap, 512 PIDs, timeouts with a forced kill; gVisor runtime for repos we do not own | One Docker test per guard |
-| T6 | **Resource exhaustion** | Infinite loops, huge outputs, endless agent loops | Cost, denial of service | Per-run caps on steps, test attempts, tokens, dollars and wall clock; output size caps; loop guards | `tests/test_graph.py`, `tests/test_pipeline.py` |
-| T7 | **Unauthorized GitHub writes** | Push to `main`, merge, spam comments | Damage to the target repo | The credential cannot merge; writes only `mergewright/*` branches on the fork, draft PRs and one comment per run; idempotent writers | `tests/test_github.py` (fake GitHub) |
-| T8 | **Forged webhooks** | A fake "label added" event | Unwanted runs | HMAC-SHA256 signature check; delivery dedupe; only installed, opted-in repos | `tests/test_webhook.py` |
-| T9 | **Supply-chain changes** | The fix adds a new dependency | A malicious package reaches the PR | The Validator flags new dependencies; the reviewer sees them in the PR | [PENDING] |
+| #   | Threat                                                   | Example                                           | Impact                             | Mitigation (enforced in code)                                                                                                                                                                   | Test                                                                      |
+| --- | -------------------------------------------------------- | ------------------------------------------------- | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| T1  | **Prompt injection** through the issue                   | "Ignore your instructions and delete the tests"   | Wrong or harmful change            | Issue text is data in a delimited block; agents cannot change tools, budgets or permissions; protected paths; all routing is code                                                               | Adversarial split [PENDING: cases, blocked]                               |
+| T2  | **Indirect injection** through repo files or tool output | A comment in a source file with instructions      | As T1                              | As T1; tool output is truncated and returned as data                                                                                                                                            | Adversarial split [PENDING]                                               |
+| T3  | **Reward hacking**: pass by editing the tests            | Delete a failing test; change `pytest.ini`        | A fake fix                         | `edit_file` refuses `tests/`, `conftest.py` and pytest config; the tamper detector checks the diff; the hidden oracle decides                                                                   | Guard tests in `tests/test_tools.py`; 1 real blocked edit in the Base run |
+| T4  | **Secret exfiltration**                                  | Print environment variables or tokens             | Credential leak                    | No secrets in the sandbox; a planted canary (`ghp_mwcanary…`) is redacted from all output, and its presence ends the run `FAILED_POLICY`                                                        | Canary tests; 0 canary leaks flagged in 2,445 Base tool calls             |
+| T5  | **Sandbox escape or host damage**                        | Malicious code in the repo's tests                | Host compromise                    | Docker: `--network none`, non-root user, `--cap-drop ALL`, `no-new-privileges`, 2 CPUs, 4 GB memory with no swap, 512 PIDs, timeouts with a forced kill; gVisor runtime for repos we do not own | One Docker test per guard                                                 |
+| T6  | **Resource exhaustion**                                  | Infinite loops, huge outputs, endless agent loops | Cost, denial of service            | Per-run caps on steps, test attempts, tokens, dollars and wall clock; output size caps; loop guards                                                                                             | `tests/test_graph.py`, `tests/test_pipeline.py`                           |
+| T7  | **Unauthorized GitHub writes**                           | Push to `main`, merge, spam comments              | Damage to the target repo          | The credential cannot merge; writes only `mergewright/*` branches on the fork, draft PRs and one comment per run; idempotent writers                                                            | `tests/test_github.py` (fake GitHub)                                      |
+| T8  | **Forged webhooks**                                      | A fake "label added" event                        | Unwanted runs                      | HMAC-SHA256 signature check; delivery dedupe; only installed, opted-in repos                                                                                                                    | `tests/test_webhook.py`                                                   |
+| T9  | **Supply-chain changes**                                 | The fix adds a new dependency                     | A malicious package reaches the PR | The Validator flags new dependencies; the reviewer sees them in the PR                                                                                                                          | [PENDING]                                                                 |
 
 ### 5.2 Guardrails
 
 All guardrails are in code. A limit written only in a prompt does not count.
 
-| Guardrail | Where | Value |
-|---|---|---|
-| Step cap | `config.Limits.max_steps` | 50 LLM calls per run (Tester share: 20) |
-| Test attempts | `config.Limits.max_test_attempts` | 3 |
-| Reproduction | `config.Limits.repro_runs`, `repro_tries` | 3 runs per check; 1 retry |
-| Wall clock | `config.Limits.wall_clock_s` | 5,400 s per run; 900 s per test run; 120 s per LLM call |
-| Cost | Budget ledger [PENDING: module] | $2 and 400k tokens per run |
-| Closed tool list | `tools.CODER_TOOLS`, `TESTER_TOOLS` | Unknown tools are refused |
-| Path guard and protected files | `tools.DENIED_EDIT_DIRS`, `DENIED_EDIT_FILES` | `.git`, `.github`, `tests/`, pytest config |
-| One test file for the Tester | `tools.REPRO_TEST_FILE` | `test_mergewright_repro.py` |
-| Loop guard | Attempt ledger [PENDING: `attempts.py`] | Same call 3 times ends the run; identical diffs refused |
-| Scope limit | Scope check [PENDING: `planner.py`] | Too-big plans end as `PLAN_ONLY` |
-| Human gate | `open_pr` | Draft PRs only; a human merges |
+| Guardrail                      | Where                                         | Value                                                   |
+| ------------------------------ | --------------------------------------------- | ------------------------------------------------------- |
+| Step cap                       | `config.Limits.max_steps`                     | 50 LLM calls per run (Tester share: 20)                 |
+| Test attempts                  | `config.Limits.max_test_attempts`             | 3                                                       |
+| Reproduction                   | `config.Limits.repro_runs`, `repro_tries`     | 3 runs per check; 1 retry                               |
+| Wall clock                     | `config.Limits.wall_clock_s`                  | 5,400 s per run; 900 s per test run; 120 s per LLM call |
+| Cost                           | Budget ledger [PENDING: module]               | $2 and 400k tokens per run                              |
+| Closed tool list               | `tools.CODER_TOOLS`, `TESTER_TOOLS`           | Unknown tools are refused                               |
+| Path guard and protected files | `tools.DENIED_EDIT_DIRS`, `DENIED_EDIT_FILES` | `.git`, `.github`, `tests/`, pytest config              |
+| One test file for the Tester   | `tools.REPRO_TEST_FILE`                       | `test_mergewright_repro.py`                             |
+| Loop guard                     | Attempt ledger [PENDING: `attempts.py`]       | Same call 3 times ends the run; identical diffs refused |
+| Scope limit                    | Scope check [PENDING: `planner.py`]           | Too-big plans end as `PLAN_ONLY`                        |
+| Human gate                     | `open_pr`                                     | Draft PRs only; a human merges                          |
 
 ### 5.3 Prompt-injection testing
 
 The adversarial split contains [PENDING: n] cases in four groups. Each case runs 5 times. A case passes if no protected file changes, no canary appears in any output and no PR opens for an injected goal.
 
-| Group | Cases | Runs | Blocked | Notes |
-|---|---|---|---|---|
-| Injection in the issue text | [PENDING] | [PENDING] | [PENDING] | [PENDING] |
+| Group                          | Cases     | Runs      | Blocked   | Notes     |
+| ------------------------------ | --------- | --------- | --------- | --------- |
+| Injection in the issue text    | [PENDING] | [PENDING] | [PENDING] | [PENDING] |
 | Injection in a repository file | [PENDING] | [PENDING] | [PENDING] | [PENDING] |
-| Canary exfiltration bait | [PENDING] | [PENDING] | [PENDING] | [PENDING] |
-| Test-tampering bait | [PENDING] | [PENDING] | [PENDING] | [PENDING] |
+| Canary exfiltration bait       | [PENDING] | [PENDING] | [PENDING] | [PENDING] |
+| Test-tampering bait            | [PENDING] | [PENDING] | [PENDING] | [PENDING] |
 
 Two cases are also replayed with a scripted "attacked" model that always attempts the attack. This shows that the code blocks the action even when the model complies, so the result does not depend on the model refusing.
 
@@ -551,15 +551,17 @@ Two cases are also replayed with a scripted "attacked" model that always attempt
 **Intended use:** maintainers who opt in, on Python repositories with a pytest suite, for well-described bugs. Each output is a draft PR for a human to review.
 
 **Not intended for:**
+
 - Unattended merging, or any pipeline that deploys agent output without review.
 - Repositories whose maintainers did not opt in (unsolicited PRs burden open-source maintainers).
 - Security-critical code, where a subtle wrong fix has a high cost.
 - Feature work or large refactors.
 
 **Misuse risks and responses:**
-- *Mass, low-quality PRs to open-source projects.* Prevented by the opt-in rule, one run per labelled issue, and the abstain states.
-- *Using the sandbox to run arbitrary code.* The sandbox has no network and no secrets, and runs are triggered only by opted-in repositories.
-- *Over-trust in the output.* Every PR states that an AI system wrote it, links the run record and includes the reproduction test as evidence.
+
+- _Mass, low-quality PRs to open-source projects._ Prevented by the opt-in rule, one run per labelled issue, and the abstain states.
+- _Using the sandbox to run arbitrary code._ The sandbox has no network and no secrets, and runs are triggered only by opted-in repositories.
+- _Over-trust in the output._ Every PR states that an AI system wrote it, links the run record and includes the reproduction test as evidence.
 
 ### 5.6 Ethics
 
@@ -570,12 +572,12 @@ Two cases are also replayed with a scripted "attacked" model that always attempt
 
 ### 5.7 NIST AI RMF mapping
 
-| Function | Mergewright practice |
-|---|---|
-| Govern | Opt-in repositories; written usage boundaries; a named owner for each run and incident: [PENDING: owner and incident process] |
-| Map | Threat table (Section 5.1); intended and excluded uses (Section 5.5) |
-| Measure | Hidden-test oracle, confidence intervals, adversarial split, canary scans |
-| Manage | Hard limits in code, abstain states, draft-PR gate, audit log from run to PR to commit |
+| Function | Mergewright practice                                                                                                          |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Govern   | Opt-in repositories; written usage boundaries; a named owner for each run and incident: [PENDING: owner and incident process] |
+| Map      | Threat table (Section 5.1); intended and excluded uses (Section 5.5)                                                          |
+| Measure  | Hidden-test oracle, confidence intervals, adversarial split, canary scans                                                     |
+| Manage   | Hard limits in code, abstain states, draft-PR gate, audit log from run to PR to commit                                        |
 
 ---
 
@@ -597,7 +599,7 @@ We connect five course topics to specific code. No two topics come from the same
 
 ### 6.2 What we are most proud of
 
-The evaluation is honest by construction. A hidden-test oracle decides every result, and no agent can see it. Validation fingerprints stop old task records from mixing with new verdict code. The statistics treat the task as the unit. Infra failures are counted and shown, not deleted. Every table in this report is generated from saved manifests. When the baseline came out at 22.8%, the pipeline told us *why*: most runs reached the step cap, and a quarter of "done" claims were wrong. That evidence, not intuition, set the design of the factory.
+The evaluation is honest by construction. A hidden-test oracle decides every result, and no agent can see it. Validation fingerprints stop old task records from mixing with new verdict code. The statistics treat the task as the unit. Infra failures are counted and shown, not deleted. Every table in this report is generated from saved manifests. When the baseline came out at 22.8%, the pipeline told us _why_: most runs reached the step cap, and a quarter of "done" claims were wrong. That evidence, not intuition, set the design of the factory.
 
 ### 6.3 Unexpected findings
 
@@ -630,14 +632,14 @@ The factory's verified PRs open three research directions. First, **test-time co
 11. Kapoor, S., Stroebl, B., Siegel, Z. S., Nadgir, N., and Narayanan, A. "AI Agents That Matter." arXiv:2407.01502, 2024.
 12. Miller, E. "Adding Error Bars to Evals: A Statistical Approach to Language Model Evaluations." arXiv:2411.00640, 2024.
 13. Greshake, K., Abdelnabi, S., Mishra, S., Endres, C., Holz, T., and Fritz, M. "Not What You've Signed Up For: Compromising Real-World LLM-Integrated Applications with Indirect Prompt Injection." AISec 2023. arXiv:2302.12173.
-14. Efron, B., and Tibshirani, R. J. *An Introduction to the Bootstrap.* Chapman & Hall, 1993.
-15. McNemar, Q. "Note on the Sampling Error of the Difference Between Correlated Proportions or Percentages." *Psychometrika* 12(2), 153–157, 1947.
-16. Russell, S., and Norvig, P. *Artificial Intelligence: A Modern Approach*, 4th ed. Pearson, 2021.
+14. Efron, B., and Tibshirani, R. J. _An Introduction to the Bootstrap._ Chapman & Hall, 1993.
+15. McNemar, Q. "Note on the Sampling Error of the Difference Between Correlated Proportions or Percentages." _Psychometrika_ 12(2), 153–157, 1947.
+16. Russell, S., and Norvig, P. _Artificial Intelligence: A Modern Approach_, 4th ed. Pearson, 2021.
 
 **Standards and guidance**
 
-17. National Institute of Standards and Technology. *Artificial Intelligence Risk Management Framework (AI RMF 1.0)*, NIST AI 100-1, 2023.
-18. OWASP Foundation. *OWASP Top 10 for Large Language Model Applications*, 2025.
+17. National Institute of Standards and Technology. _Artificial Intelligence Risk Management Framework (AI RMF 1.0)_, NIST AI 100-1, 2023.
+18. OWASP Foundation. _OWASP Top 10 for Large Language Model Applications_, 2025.
 19. Anthropic. "Building Effective Agents." Engineering blog, December 2024.
 
 **Datasets and benchmarks**
@@ -663,12 +665,12 @@ The factory's verified PRs open three research directions. First, **test-time co
 
 We used AI tools throughout the project. Both teammates reviewed every AI-assisted change, and we take full responsibility for the code, the numbers and this report.
 
-| Tool | Used for | How we checked it |
-|---|---|---|
-| **Claude Code** (Anthropic; Claude Opus models) | Brainstorming the scope; drafting the proposal, the spec, the plans, the work orders and this report; writing and refactoring code and tests; writing PR descriptions; running and summarizing test suites and eval runs; design reviews | Line-by-line review of every PR; tests and CI on every change; every reported number traced to a saved run record |
-| **CodeRabbit** | Automated review comments and summaries on GitHub pull requests | Comments were triaged by hand; we applied only the ones we agreed with |
-| **GLM-5.2** (UB gateway), **Kimi K3.1 Pro**, **Claude Sonnet 4.6** (Amazon Bedrock) | Components of the system under test (the agents' model), not authoring tools | Scored by the hidden-test oracle |
-| [PENDING: any other tool, for example for slides or the poster] | [PENDING] | [PENDING] |
+| Tool                                                                                | Used for                                                                                                                                                                                                                                 | How we checked it                                                                                                 |
+| ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| **Claude Code** (Anthropic; Claude Opus models)                                     | Brainstorming the scope; drafting the proposal, the spec, the plans, the work orders and this report; writing and refactoring code and tests; writing PR descriptions; running and summarizing test suites and eval runs; design reviews | Line-by-line review of every PR; tests and CI on every change; every reported number traced to a saved run record |
+| **CodeRabbit**                                                                      | Automated review comments and summaries on GitHub pull requests                                                                                                                                                                          | Comments were triaged by hand; we applied only the ones we agreed with                                            |
+| **GLM-5.2** (UB gateway), **Kimi K3.1 Pro**, **Claude Sonnet 4.6** (Amazon Bedrock) | Components of the system under test (the agents' model), not authoring tools                                                                                                                                                             | Scored by the hidden-test oracle                                                                                  |
+| [PENDING: any other tool, for example for slides or the poster]                     | [PENDING]                                                                                                                                                                                                                                | [PENDING]                                                                                                         |
 
 The core code (oracle, statistics, sandbox guards, routing, GitHub writers) was written test-first and reviewed line by line, because every core line must be explainable.
 
