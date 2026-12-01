@@ -42,6 +42,10 @@ class Limits:
     rules_chars: int = 4_000  # the rules files' size, about 1,000 tokens
     planner_max_steps: int = 6  # the Planner's share of max_steps
 
+    # Phase 2, D11: the attempt ledger and the loop guards.
+    max_same_calls: int = 3  # this many identical tool calls with no edit between end the run
+    ledger_chars: int = 2_000  # the ledger's size in a retry message, about 500 tokens
+
 
 @dataclass(frozen=True)
 class LiveSettings:

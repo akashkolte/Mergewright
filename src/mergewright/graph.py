@@ -196,6 +196,16 @@ def validator_step(
     reproduction tests (Phase 2, LLD L13).
     """
     attempt = state["test_attempts"] + 1
+    problems, log_tail = run_gate(deps, attempt, must_pass)
+    if not problems:
+        return {"test_attempts": attempt, "status": "DONE", "reason": "all tests pass"}
+    return reject_attempt(state, deps, test_failure_message(problems, log_tail))
+
+
+def run_gate(
+    deps: AgentDeps, attempt: int, must_pass: MustPass | None = None
+) -> tuple[list[str], str]:
+    """Run the test suite and log it: (the tests that block the change, the output's end)."""
     begin = deps.clock()
     report = run_tests(deps.sandbox, deps.test_command, timeout_s=deps.limits.tool_timeout_s)
     problems, flaky = confirm_failures(
@@ -219,19 +229,20 @@ def validator_step(
         seconds=round(deps.clock() - begin, 3),
     )
     deps.log.event("test_result", attempt=attempt, problems=problems, flaky=flaky, **asdict(report))
-    if not problems:
-        return {"test_attempts": attempt, "status": "DONE", "reason": "all tests pass"}
+    return problems, log_tail
+
+
+def reject_attempt(state: AgentState, deps: AgentDeps, feedback: str) -> dict[str, Any]:
+    """Count a rejected attempt: give up after the last one, else send feedback to the Coder."""
+    attempt = state["test_attempts"] + 1
     if attempt >= deps.limits.max_test_attempts:
         return {
             "test_attempts": attempt,
             "status": "FAILED_NO_FIX",
             "reason": f"tests still fail after {attempt} attempts",
         }
-    feedback = {
-        "role": "user",
-        "content": test_failure_message(problems, log_tail),
-    }
-    return {"test_attempts": attempt, "messages": [*state["messages"], feedback]}
+    message = {"role": "user", "content": feedback}
+    return {"test_attempts": attempt, "messages": [*state["messages"], message]}
 
 
 def next_after_coder(state: AgentState) -> str:

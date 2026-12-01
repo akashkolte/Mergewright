@@ -101,11 +101,19 @@ def repro_section(diff: str) -> tuple[str, str]:
     Only the test file's part of the diff is kept. Anything else a test run left behind in
     the workspace is not part of the reproduction.
     """
-    for section in _SECTION.split(diff):
-        match = _SECTION_PATH.match(section)
-        if match and match["path"].split("/")[-1] == REPRO_TEST_FILE:
-            return match["path"], f"diff --git {section}"
+    for path, section in diff_sections(diff):
+        if path.split("/")[-1] == REPRO_TEST_FILE:
+            return path, section
     return "", ""
+
+
+def diff_sections(diff: str) -> list[tuple[str, str]]:
+    """(path, section) of each file in a git diff. path is "" if the header does not parse."""
+    found = []
+    for section in _SECTION.split(diff)[1:]:  # [0] is the text before the first section
+        match = _SECTION_PATH.match(section)
+        found.append((match["path"] if match else "", f"diff --git {section}"))
+    return found
 
 
 def _tail(output: str, lines: int = 40) -> str:
