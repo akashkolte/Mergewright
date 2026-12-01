@@ -37,7 +37,13 @@ from mergewright.config import Limits, Price
 from mergewright.graph import GraphBuilder, StartState, build_graph, start_base
 from mergewright.llm import LLMClient
 from mergewright.oracle import OracleResult, evaluate, fingerprint, validation_state
-from mergewright.pipeline import build_bt_graph, build_tester_only_graph, initial_tester_state
+from mergewright.pipeline import (
+    build_bt_graph,
+    build_btp_graph,
+    build_tester_only_graph,
+    initial_planner_state,
+    initial_tester_state,
+)
 from mergewright.repro import repro_section
 from mergewright.runlog import RunLog
 from mergewright.runner import RunResult, run_agent
@@ -70,6 +76,8 @@ SYSTEMS: dict[str, System] = {
     "tester-only": System(build=build_tester_only_graph, start=initial_tester_state, fixes=False),
     # Step 18b: Base with the Tester as the gate. The Coder must make the Tester's test pass.
     "b_t": System(build=build_bt_graph, start=initial_tester_state),
+    # Step 19: b_t plus the Planner and the scope check. Only a local plan goes to the Coder.
+    "b_tp": System(build=build_btp_graph, start=initial_planner_state),
 }
 RUNTIME = "R0"  # in-process LangGraph; the durable runtimes come in Phase 3
 _PACKAGES = ("mergewright", "langgraph", "openai", "pydantic")
@@ -221,6 +229,11 @@ def run_trial(
             repro = repro_fields(task, result, gold_check, work_dir / "gold")
         except Exception as exc:
             error, infra_error = _describe(exc)
+    plan: dict[str, Any] = {}
+    if result and "scope" in result.details:  # the system has a Planner
+        # plan_scope: None if no plan passed the check. plan_files: a local plan's files.
+        plan = {"plan_scope": result.details["scope"] or None,
+                "plan_files": result.details["plan_files"]}  # fmt: skip
     status = result.status if result else "ERROR"
     if status == "FAILED_INFRA":  # the endpoint failed the run, not the agent (spec 9.1)
         infra_error = infra_error or result.reason
@@ -267,6 +280,7 @@ def run_trial(
         "failure_category": category,
         "run_id": run_id,
         **repro,
+        **plan,
     }
     _write_json(trial_dir / f"{k}.json", record)
     return record

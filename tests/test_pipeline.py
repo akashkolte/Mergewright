@@ -17,6 +17,7 @@ from mergewright.graph import AgentDeps, recursion_limit
 from mergewright.llm import LLMResponse, ScriptedLLM, ToolCall
 from mergewright.pipeline import (
     build_bt_graph,
+    build_btp_graph,
     build_tester_only_graph,
     frozen_test_changed,
     initial_planner_state,
@@ -77,8 +78,9 @@ def repo(tmp_path: Path) -> Path:
 
 
 def run_tester(
-    repo: Path, replies: list[LLMResponse], limits: Limits | None = None, build=None, clock=None
-):
+    repo: Path, replies: list[LLMResponse], limits: Limits | None = None, build=None, clock=None,
+    start=initial_tester_state,
+):  # fmt: skip
     """Run a Tester graph on the repo (tester-only by default). Returns the final state and
     the log events."""
     limits = limits or Limits()
@@ -92,7 +94,7 @@ def run_tester(
     )  # fmt: skip
     graph = (build or build_tester_only_graph)(deps)
     final = graph.invoke(
-        initial_tester_state("add ignores its second argument", repo, limits),
+        start("add ignores its second argument", repo, limits),
         config={"recursion_limit": recursion_limit(limits)},
     )
     return final, log.events()
@@ -537,3 +539,47 @@ def test_the_planner_edges_read_only_the_typed_state():
     assert next_after_plan_check({**running, "status": "PLAN_ONLY"}) == END
     assert next_after_plan_check({**running, "scope": "local"}) == "local"
     assert next_after_plan_check(running) == "retry"
+
+
+# --- b_tp: the whole graph -------------------------------------------------------------------
+
+
+def run_btp(repo: Path, replies: list[LLMResponse], limits: Limits | None = None):
+    return run_tester(repo, replies, limits, build=build_btp_graph, start=initial_planner_state)
+
+
+def test_btp_hands_a_local_plan_to_the_coder_and_ends_done(repo: Path):
+    final, events = run_btp(repo, [write(SHOWS_BUG), SUBMIT, submit_plan(), FIX, FINISH])
+
+    assert (final["status"], final["scope"], final["plan_files"]) == (
+        "DONE",
+        "local",
+        ["pkg/__init__.py"],
+    )
+    assert "Files to change: pkg/__init__.py" in final["messages"][1]["content"]  # the Coder's
+    agents = [(e["agent"], e["tool"]) for e in events if e["event"] == "tool_call"]
+    assert agents == [
+        ("tester", "write_repro_test"), ("tester", "submit_test"), ("planner", "submit_plan"),
+        ("coder", "edit_file"), ("coder", "finish"), ("validator", "run_tests"),
+    ]  # fmt: skip
+
+
+def test_btp_ends_plan_only_on_a_too_big_plan_and_the_coder_never_runs(repo: Path):
+    files = [f"pkg/m{i}.py" for i in range(5)]
+
+    final, events = run_btp(repo, [write(SHOWS_BUG), SUBMIT, submit_plan(files=files), FIX])
+
+    assert (final["status"], final["scope"]) == ("PLAN_ONLY", "architectural")
+    assert not [e for e in events if e.get("agent") == "coder"]
+
+
+def test_btp_with_no_planner_steps_ends_failed_error(repo: Path):
+    """The plan check runs before any Planner reply: there is no last tool call to read."""
+    final, events = run_btp(repo, [write(SHOWS_BUG), SUBMIT], Limits(planner_max_steps=0))
+
+    assert (final["status"], final["plan_errors"]) == ("FAILED_ERROR", 1)
+    assert final["reason"] == (
+        "no valid plan: the Planner used its step cap "
+        "(the Planner's reply did not call submit_plan)"
+    )
+    assert not [e for e in events if e.get("agent") == "coder"]
