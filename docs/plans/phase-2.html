@@ -126,7 +126,7 @@ text.lane { font: 600 12px var(--mono); fill: var(--muted); letter-spacing: .05e
         <tr><td>D5</td><td>Build order</td><td>Error analysis; Tester alone, measured against gold patches; Tester as the gate; Planner; checks; Reviewer.</td></tr>
         <tr><td>D6</td><td>Models</td><td>Every role uses the Base model (GLM-5.2). A per-role model split is a later, separate experiment. The model is set per role in config; the code stays model-agnostic.</td></tr>
         <tr><td>D7</td><td>Dev size</td><td>Grow dev to 40 tasks before the first end-to-end comparison. The Tester-only measurement starts on the current 19.</td></tr>
-        <tr><td>D8</td><td>Reviewer</td><td>After the Validator: find, verify each finding, rank by severity. <strong>Comments only in Phase 2.</strong> It gets a blocking round only after it passes calibration (Section 14 of the spec).</td></tr>
+        <tr><td>D8</td><td>Reviewer</td><td>After the Validator: find, verify each finding, rank by severity. <strong>Comments only in Phase 2.</strong> It gets a blocking round only after it passes calibration (Section 14 of the spec). <strong>Not built in Phase 2 (owner decision, 2026-12-01):</strong> it would only comment, it cannot change a result, and its calibration needs live runs that have no API tokens. It stays here, in the diagrams and in the tables below as future work; a run ends after the Validator.</td></tr>
         <tr><td>D9</td><td>Repo rules</td><td>The Planner, Coder and Reviewer read the target repo's <code>AGENTS.md</code>, <code>CONTRIBUTING.md</code> and lint and type-check config.</td></tr>
         <tr><td>D10</td><td>Code index</td><td>A repo map built by code: the file tree plus classes and functions from <code>ast</code>, per <code>base_sha</code>, no LLM. Embeddings or a knowledge graph only if localization misses stay the top failure label.</td></tr>
         <tr><td>D11</td><td>Attempt ledger</td><td>Code keeps a short record of every rejected attempt (plan, files changed, diff hash, failing tests, rejection reason). The Coder sees it on each retry and the Planner on a replan. Code refuses a diff identical to a rejected one, ends the run after the same tool call with the same arguments 3 times with no successful edit between (changed 2026-12-01), and ends it when a replan repeats the rejected plan. Placed by data: its own PR right after the error analysis if "loop" is a top failure label, otherwise with the replan PR (work order P2-L).</td></tr>
@@ -331,7 +331,7 @@ text.lane { font: 600 12px var(--mono); fill: var(--muted); letter-spacing: .05e
     <table>
       <thead><tr><th>End state</th><th>Meaning</th><th>In an eval</th></tr></thead>
       <tbody>
-        <tr><td><code>DONE</code></td><td>Validator passed; the Reviewer's notes are attached. Service mode: draft PR.</td><td>judged by the oracle</td></tr>
+        <tr><td><code>DONE</code></td><td>Validator passed. Service mode: draft PR.</td><td>judged by the oracle</td></tr>
         <tr><td><code>NOT_REPRODUCED</code> <span class="tag new">new</span></td><td>No valid failing test</td><td>unresolved, reported as an abstention</td></tr>
         <tr><td><code>PLAN_ONLY</code> <span class="tag new">new</span></td><td>The fix is too big for autonomy</td><td>unresolved, reported as an abstention</td></tr>
         <tr><td><code>TEST_DISPUTED</code> <span class="tag new">new</span></td><td>The Coder says the test is wrong</td><td>unresolved, reported as an abstention</td></tr>
@@ -394,7 +394,7 @@ text.lane { font: 600 12px var(--mono); fill: var(--muted); letter-spacing: .05e
   <div class="step">
     <h3>Step 17 · Decision rules</h3>
     <dl>
-      <dt>Status</dt><dd>Written 2026-12-01 (P2-06), before any run of <code>base_l</code>, <code>b_t</code>, <code>b_tp</code>, <code>s2</code>, S0 or S1. A rule changes only with a dated note here, and only before the run that it judges. The scope limit (P2-14) and the Reviewer thresholds (P2-25) have their own places.</dd>
+      <dt>Status</dt><dd>Written 2026-12-01 (P2-06), before any run of <code>base_l</code>, <code>b_t</code>, <code>b_tp</code>, <code>s2</code>, S0 or S1. A rule changes only with a dated note here, and only before the run that it judges. The scope limit (P2-14) has its own place.</dd>
       <dt>What is compared</dt><dd>B against A, with delta = B − A: the paired bootstrap over tasks (10,000 resamples, seed 0, 95% interval) that <code>mergewright report</code> prints. Both systems run on the same tasks at k = 3, with the same model, limits and git SHA, and with current validation records. All shared dev tasks decide. The numbers without the 4 "Gate cannot pass" tasks (<code>eval/PLAN.md</code>) are always printed next to them; if their verdict is different, the text says so. McNemar does not apply (k &gt; 1).</dd>
       <dt>1 · Infra first</dt><dd>Re-run each infra trial once (spec Section 9.1). Keep the first record outside the results folder, do not delete it. Then print both infra rates (infra trials / all trials). If they differ by more than 5 points (more than 6 of 120 trials, or 3 or more of 57), the delta gets no verdict: <strong>not decided: infra</strong> (owner decision, 2026-12-01). The reference is A's own rate in the same set of runs. The 7 of 57 (12.3%) of the Phase 1 Base is background only, because its tools changed (#47) and it runs again.</dd>
       <dt>2 · Default rule</dt><dd>Checked in this order (three outcomes: owner decision, 2026-12-01):
@@ -483,8 +483,9 @@ text.lane { font: 600 12px var(--mono); fill: var(--muted); letter-spacing: .05e
   </div>
 
   <div class="step">
-    <h3>Step 21 · Reviewer (comments only), calibration, final runs</h3>
+    <h3>Step 21 · Final runs (the Reviewer is not built)</h3>
     <dl>
+      <dt>Not built</dt><dd>The Reviewer and its calibration (P2-24, P2-25, P2-26): owner decision, 2026-12-01 (D8). "Do", "Calibration" and "Planned files" below describe future work.</dd>
       <dt>Do</dt><dd>Add the Reviewer: one pass finds issues; a second pass checks each finding against the code and drops what it cannot confirm; the rest are ranked by severity. Categories: duplication, unneeded abstraction, change outside the plan, naming, convention violation, security. Findings go to the run record (and, from Phase 3, the PR description). They never block in Phase 2.</dd>
       <dt>Calibration</dt><dd>A set of gold patches (good), copies of them with one planted flaw each (bad), and about 20 Coder diffs labeled by a human. Metrics: recall on planted flaws, false alarms on gold patches, agreement with the human labels, the same verdict across 3 runs. The thresholds that would allow a blocking round are written here before the run.</dd>
       <dt>Final runs</dt><dd>S0, S1 and S2 at k = 3 on dev (spec Section 9.2).</dd>
@@ -497,8 +498,8 @@ text.lane { font: 600 12px var(--mono); fill: var(--muted); letter-spacing: .05e
   <h2>8 · Measurement</h2>
   <ul>
     <li><strong>Same model, tasks and budget</strong> as Base for every comparison (D6). Paired bootstrap over tasks and McNemar, from <code>mergewright report</code>.</li>
-    <li><strong>New metrics:</strong> reproduction rate and validity (Tester); abstention rates (<code>NOT_REPRODUCED</code>, <code>PLAN_ONLY</code>, <code>TEST_DISPUTED</code>); share of <code>DONE</code> runs the oracle accepts (precision of what would become a PR); Reviewer calibration.</li>
-    <li><strong>Exit:</strong> an ablation table in build order against Base with paired intervals; the Tester validity table; the Reviewer calibration table; adversarial results (tamper attempts blocked, 0 canary leaks).</li>
+    <li><strong>New metrics:</strong> reproduction rate and validity (Tester); abstention rates (<code>NOT_REPRODUCED</code>, <code>PLAN_ONLY</code>, <code>TEST_DISPUTED</code>); share of <code>DONE</code> runs the oracle accepts (precision of what would become a PR).</li>
+    <li><strong>Exit:</strong> an ablation table in build order against Base with paired intervals; the Tester validity table; adversarial results (tamper attempts blocked, 0 canary leaks).</li>
   </ul>
 </section>
 
@@ -511,6 +512,7 @@ text.lane { font: 600 12px var(--mono); fill: var(--muted); letter-spacing: .05e
         <tr><td>Intake agent (bug, feature, unclear, not actionable)</td><td>deferred (A1)</td><td>Phase 7, real repos</td></tr>
         <tr><td>Feature requests</td><td>out of scope (D2)</td><td>after the bug path has its numbers, through a plan a human approves</td></tr>
         <tr><td>A quality score for every patch (diff against gold, lint delta)</td><td>deferred</td><td>before the Reviewer may block, or if a step seems to worsen code quality</td></tr>
+        <tr><td>Reviewer and its calibration (P2-24 to P2-26)</td><td>not built (owner decision, 2026-12-01)</td><td>after Phase 2, when live runs are possible</td></tr>
         <tr><td>Reviewer blocking round</td><td>deferred (D8)</td><td>after it passes calibration</td></tr>
         <tr><td>Rollback (revert command)</td><td>out of scope</td><td>real repos with merged Mergewright PRs</td></tr>
         <tr><td>A second tester after the plan</td><td>not planned</td><td>only if "incomplete fix" becomes a top failure label</td></tr>

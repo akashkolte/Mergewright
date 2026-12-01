@@ -17,8 +17,8 @@ Two levels of numbering: an agenda **step** (16–21, in `agenda.md`) holds seve
 (P2-xx, one PR or one run each). The P2-xx ids stay, because commits and PRs use them. Update this
 table in every PR that finishes a work order.
 
-✅ done · 🔍 in review · 🔨 in progress · ⏭️ next · ⬜ left (code or doc) · ⏸️ deferred to the final runs (owner
-decision, 2026-12-01: all live runs once, at the end)
+✅ done · 🔍 in review · ⏭️ next · ⬜ left (code or doc) · ⏸️ deferred to the final runs (owner
+decision, 2026-12-01: all live runs once, at the end) · ⛔ not built (owner decision, 2026-12-01)
 
 | Step | Work order | What | Status |
 |---|---|---|---|
@@ -40,11 +40,11 @@ decision, 2026-12-01: all live runs once, at the end)
 | | P2-21 | Adversarial split, part A (10 tasks) | 🔍 |
 | | P2-22 | Adversarial split, part B (10+ tasks) | ⬜ |
 | | P2-23 | `s2` run and adversarial results | ⏸️ |
-| 21 · Reviewer | P2-24, P2-25, P2-27 | Reviewer, calibration set and harness, systems S0 and S1 | ⬜ |
-| | P2-26, P2-28 | Calibration run, final runs and exit tables | ⏸️ |
+| 21 · Final runs | P2-24, P2-25, P2-26 | Reviewer, calibration set and harness, calibration run | ⛔ |
+| | P2-27 | Systems S0 and S1 | ⬜ |
+| | P2-28 | Final runs and exit tables | ⏸️ |
 
-Build order for what is left: P2-21/22 → P2-24 →
-P2-25 → P2-27, then the final runs.
+Build order for what is left: P2-21/22 → P2-27, then the final runs.
 
 ## Rules for every PR
 
@@ -129,12 +129,8 @@ flowchart TD
   P20 --> P23[P2-23 run s2 + adversarial]
   P22 --> P23
   P17 --> P23
-  P20 --> P24[P2-24 reviewer, comments only]
-  P24 --> P25[P2-25 reviewer calibration set + harness]
-  P25 --> P26[P2-26 calibration run]
   P20 --> P27[P2-27 systems S0 and S1]
   P23 --> P28[P2-28 final runs + exit tables]
-  P26 --> P28
   P27 --> P28
 ```
 
@@ -166,9 +162,9 @@ flowchart TD
 | P2-21 | 20 | data | Adversarial split, part A (10 tasks) | 0–50 |
 | P2-22 | 20 | data | Adversarial split, part B (10+ tasks) | 0 |
 | P2-23 | 20 | data | `s2` run and adversarial results | 0 |
-| P2-24 | 21 | code | Reviewer, comments only | 250–350 |
-| P2-25 | 21 | code + data | Reviewer calibration set and harness | 200–300 |
-| P2-26 | 21 | data | Reviewer calibration run | 0 |
+| P2-24 | 21 | code | Reviewer, comments only (not built) | 250–350 |
+| P2-25 | 21 | code + data | Reviewer calibration set and harness (not built) | 200–300 |
+| P2-26 | 21 | data | Reviewer calibration run (not built) | 0 |
 | P2-27 | 21 | code | Systems S0 and S1 | 100–180 |
 | P2-28 | 21 | data | Final runs and Phase 2 exit tables | 0 |
 
@@ -466,7 +462,7 @@ order contradicts this list, this list wins.
     lost)
   - the rules for `b_tp` vs `b_t` and for `s2` vs `b_tp`
 
-  The scope limit (P2-14) and the reviewer thresholds (P2-25) are written in their own PRs.
+  The scope limit (P2-14) is written in its own PR.
 - **Depends on:** P2-02, so the rules can name the top failure category.
 
 ## P2-07: System registry and new end states
@@ -789,6 +785,10 @@ order contradicts this list, this list wins.
 
 ## P2-24: Reviewer, comments only
 
+**P2-24, P2-25 and P2-26 are not built (owner decision, 2026-12-01).** The Reviewer would only write
+comments and cannot change a run's result. Its calibration needs live runs, and there are no API
+tokens for them. The three work orders stay here as future work.
+
 - **Why:** step 21 and D8. Find, then verify, then rank. Never block in Phase 2.
 - **Change:** new `src/mergewright/review.py`, with
   `review(llm, workspace, issue, plan, diff, rules) -> list[Finding]`.
@@ -859,7 +859,6 @@ order contradicts this list, this list wins.
 - **Output:** the Phase 2 exit in `phase-2.html`:
   - the ablation table in build order, with paired intervals
   - the Tester validity table (P2-10)
-  - the Reviewer calibration table (P2-26)
   - the adversarial table (P2-23)
   - the failure labels of `s2`, with 3 annotated traces, including failures the changes did not fix
   - a short conclusion: what each step bought, what it cost, and what Phase 3 must carry over
