@@ -417,13 +417,13 @@ All live runs use GLM-5.2 on the UB gateway, 19 valid dev tasks and k = 3 (57 tr
 | Metric                                            | Value [95% CI]                                  |
 | ------------------------------------------------- | ----------------------------------------------- |
 | Reproduced (fails on base 3 of 3, right reason)   | **31.6% [14.0, 50.9]** (18 of 57 trials)        |
-| Reproduced on the first try                       | 31.6% [14.0, 50.9] (the one retry never helped) |
+| Reproduced on the first try                       | 31.6% [14.0, 50.9] (the retry was not exercised: no submitted test was rejected) |
 | Main test valid (also passes with the gold patch) | 29.8% [12.3, 49.1]                              |
 | Every test in the file valid                      | 26.3% [10.5, 43.9]                              |
 | Excluding the 13 gateway `504` trials             | 18 of 44 (41%)                                  |
 | Smoke split (5 seeded bugs, 15 trials)            | 15 of 15 valid; 50 s for the whole run          |
 
-The Tester's failures were the step cap of 20 (26 trials, 12 of which had already written a test) and gateway `504` errors (13 trials). The Tester spent most steps reading code: 418 `read_file` calls against 30 `write_repro_test` calls. A run with a step cap of 30 is reported as [PENDING: tester-only, cap 30, reproduced % [CI]].
+The Tester's failures were the step cap of 20 (26 trials, 12 of which had already written a test) and gateway `504` errors (13 trials). In the 26 step-cap trials, the Tester spent most of its steps reading code: 418 `read_file` calls against 30 `write_repro_test` calls. Across all 57 trials, the counts were 723 and 59. A run with a step cap of 30 is reported as [PENDING: tester-only, cap 30, reproduced % [CI]].
 
 ### 4.4 Comparison of two system versions
 
@@ -475,7 +475,7 @@ Same model, tasks and limits in every row.
 | **Step cap reached**                                      | 31 of 57 Base trials                                      | The largest single cause of unresolved trials   | Planner and repo map reduce exploration; the attempt ledger stops loops early |
 | **Overclaim**: the agent says done, the hidden tests fail | 4 of 17 Base `DONE` claims                                | A wrong PR would reach a reviewer               | The independent reproduction test and the Validator                           |
 | **Gateway timeout** (`504` after about 150 s)             | 7 Base trials; 13 Tester trials                           | Lost trials that say nothing about the agent    | `FAILED_INFRA`, reported separately; resume the missing trials                |
-| **The Tester reads too long**                             | 418 reads vs 30 test writes; 26 trials at the 20-step cap | No test, so no run                              | A larger Tester cap; the repo map in the first message                        |
+| **The Tester reads too long**                             | 26 trials at the 20-step cap, with 418 reads vs 30 test writes in those trials | No test, so no run                              | A larger Tester cap; the repo map in the first message                        |
 | **Tool-call loops**                                       | One `run_tests` call repeated 37 times (pilot 5)          | Budget burned with no progress                  | Loop guard: same call 3 times ends the run                                    |
 | **Weak reproduction**                                     | 1 of 18 reproduced tests did not pass with the gold patch | The gate accepts a test for a different bug     | 3-run rule, exception filter, `TEST_DISPUTED`                                 |
 | **Flaky or invalid tasks**                                | `fastscape-32` invalid                                    | A wrong verdict for every system                | 3× validation; invalid tasks dropped and counted                              |
@@ -604,8 +604,8 @@ The evaluation is honest by construction. A hidden-test oracle decides every res
 ### 6.3 Unexpected findings
 
 - **The proof is harder than the fix.** The Tester alone produced a valid reproduction in about the same share of trials as Base resolved the bug. Writing a test that fails for the right reason, in an unknown repository, is a hard task in its own right.
-- **More retries did not help.** The Tester's one retry never turned an invalid test into a valid one. All 18 valid tests were valid on the first try.
-- **Agents explore more than they act.** The Tester made 418 `read_file` calls and only 30 `write_repro_test` calls.
+- **The retry was not exercised.** All 18 tests that reached the reproduction check were valid on the first try. The other 39 trials ended at the step cap or with a gateway error before the Tester submitted a test. So this run does not show whether the one retry helps.
+- **Agents explore more than they act.** In the 26 trials that reached the step cap, the Tester made 418 `read_file` calls and only 30 `write_repro_test` calls. Across all 57 trials, it made 723 reads and 59 test writes.
 - **Infrastructure shapes results.** The gateway ends calls after about 150 s, and these losses cluster in a few repositories. Without a separate infra category, we would have blamed the agent.
 - **A comment can break CI.** Because validation fingerprints hash whole files, a one-line comment in verdict code made every task record stale. The fix was a structural split of the code, not a looser check.
 
