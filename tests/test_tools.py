@@ -67,6 +67,32 @@ def test_read_file_truncates_long_files(buggy_calc: Path):
     assert len(out.splitlines()) == 401  # 400 lines plus the marker
 
 
+@pytest.mark.parametrize("start, end", [(None, None), (2, 3), (3, 100)])
+def test_read_file_says_when_it_reaches_the_end_of_the_file(buggy_calc: Path, start, end):
+    # Seen in the Base traces: with no end signal, the model re-read the last line ~25 times.
+    (buggy_calc / "short.py").write_text("a = 1\nb = 2\nc = 3\n")
+
+    out = read_file(Workspace(buggy_calc), "short.py", start=start, end=end)
+
+    assert out.splitlines()[-2:] == ["   3  c = 3", "[end of file: 3 lines]"]
+
+
+def test_read_file_says_nothing_about_the_end_before_the_last_line(buggy_calc: Path):
+    (buggy_calc / "short.py").write_text("a = 1\nb = 2\nc = 3\n")
+
+    out = read_file(Workspace(buggy_calc), "short.py", start=1, end=2)
+
+    assert out.splitlines() == ["   1  a = 1", "   2  b = 2"]
+
+
+def test_read_file_cut_by_the_byte_limit_does_not_claim_the_end(buggy_calc: Path):
+    (buggy_calc / "wide.py").write_text("\n".join("x" * 100_000 for _ in range(3)))
+
+    out = read_file(Workspace(buggy_calc), "wide.py")
+
+    assert out.endswith("[truncated]") and "end of file" not in out
+
+
 # --- search_code ---------------------------------------------------------------------------
 
 
@@ -193,6 +219,28 @@ def test_search_code_glob_still_applies_in_a_folder(buggy_calc: Path):
     hits = search_code(Workspace(buggy_calc), "needle", glob="*.txt", path="pkg")
 
     assert [hit["path"] for hit in hits] == ["pkg/two.txt"]
+
+
+@pytest.mark.parametrize(
+    "glob, found",
+    [
+        ("pkg/*.txt", ["pkg/two.txt"]),
+        ("pkg/*", ["pkg/conftest.py", "pkg/two.txt"]),
+        ("**/conftest.py", ["conftest.py", "pkg/conftest.py"]),
+        ("conftest.py", ["conftest.py", "pkg/conftest.py"]),  # no "/": the name only
+        ("docs/*.rst", []),
+    ],
+)
+def test_search_code_glob_with_a_slash_matches_the_path(buggy_calc: Path, glob: str, found):
+    # A glob with "/" used to match no file name, and the model read [] as "no such code".
+    (buggy_calc / "conftest.py").write_text("needle = 0\n")
+    (buggy_calc / "pkg").mkdir()
+    (buggy_calc / "pkg" / "conftest.py").write_text("needle = 1\n")
+    (buggy_calc / "pkg" / "two.txt").write_text("needle\n")
+
+    hits = search_code(Workspace(buggy_calc), "needle", glob=glob)
+
+    assert [hit["path"] for hit in hits] == found
 
 
 def test_search_code_missing_path_is_an_error(buggy_calc: Path):
@@ -546,6 +594,30 @@ def test_execute_rejects_invalid_arguments(buggy_calc: Path, raw_args: str):
     result = execute("search_code", raw_args, Workspace(buggy_calc), CODER_TOOLS)
 
     assert not result.ok and "invalid arguments" in result.output
+
+
+def test_execute_refuses_unknown_arguments_and_names_the_valid_ones(buggy_calc: Path):
+    # Seen in the Base traces: start_line/end_line were dropped and line 1 was read instead.
+    args = json.dumps({"path": "calc.py", "start_line": 11, "end_line": 12})
+
+    result = execute("read_file", args, Workspace(buggy_calc), CODER_TOOLS)
+
+    assert not result.ok and "start_line" in result.output
+    assert "valid arguments: path, start, end" in result.output
+
+
+def test_coder_run_tests_refuses_unknown_arguments_and_never_runs():
+    sandbox = ScriptedSandbox([])
+
+    result = run_tests_for_coder(sandbox, "pytest", json.dumps({"tests": ["tests/x.py"]}), 60)
+
+    assert not result.ok and "valid arguments: test_ids" in result.output
+    assert sandbox.commands == []
+
+
+def test_every_tool_refuses_unknown_arguments():
+    for name, spec in TOOLS.items():  # submit_plan's Plan included
+        assert spec.args_model.model_config.get("extra") == "forbid", name
 
 
 def test_execute_returns_tool_errors_as_results(buggy_calc: Path):

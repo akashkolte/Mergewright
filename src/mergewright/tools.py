@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from mergewright.planner import Plan
 from mergewright.sandbox import Sandbox
@@ -78,7 +78,11 @@ class Workspace:
 
 
 def read_file(ws: Workspace, path: str, start: int | None = None, end: int | None = None) -> str:
-    """Return lines start..end (1-based, inclusive) of a file, with line numbers."""
+    """Return lines start..end (1-based, inclusive) of a file, with line numbers.
+
+    A note after the lines says if the read was cut short, or if it reached the last line, so
+    the model does not read past the end again and again.
+    """
     target = ws.resolve(path)
     if not target.is_file():
         raise ToolError(f"file not found: {path}")
@@ -93,7 +97,11 @@ def read_file(ws: Workspace, path: str, start: int | None = None, end: int | Non
     last = min(wanted_last, first + MAX_READ_LINES - 1)
     truncated = len(data) > MAX_READ_BYTES or last < wanted_last
     body = "\n".join(f"{n:>4}  {lines[n - 1]}" for n in range(first, last + 1))
-    return body + ("\n[truncated]" if truncated else "")
+    if truncated:
+        return body + "\n[truncated]"
+    if last == len(lines):
+        return body + f"\n[end of file: {len(lines)} lines]"
+    return body
 
 
 def search_code(
@@ -124,7 +132,12 @@ def search_code(
 
 
 def _files_to_search(ws: Workspace, glob: str, path: str | None) -> Iterator[Path]:
-    """The file at path, or the files under it (default: the repository) whose name matches glob."""
+    """The file at path, or the files under it (default: the repository) that match glob.
+
+    A glob without "/" matches the file name. A glob with "/" matches the path relative to the
+    repository root; "**/" at its start also matches a file at the root.
+    """
+    globs = (glob,) if "/" not in glob else (glob, glob.removeprefix("**/"))
     start = ws.resolve(path) if path else ws.root
     if not start.exists():
         raise ToolError(f"path not found: {path}")
@@ -137,7 +150,8 @@ def _files_to_search(ws: Workspace, glob: str, path: str | None) -> Iterator[Pat
             file = Path(dirpath) / name
             # A symlink can be broken or a loop (is_file is False; resolve can raise on a loop),
             # or point outside the workspace.
-            if not fnmatch.fnmatch(name, glob) or not file.is_file():
+            target = name if "/" not in glob else ws.relative(file)
+            if not any(fnmatch.fnmatch(target, g) for g in globs) or not file.is_file():
                 continue
             if file.resolve().is_relative_to(ws.root):
                 yield file
@@ -262,28 +276,41 @@ def _holds_tests(folder: Path) -> bool:
 # --- Registry ------------------------------------------------------------------------------
 
 
-class ReadFileArgs(BaseModel):
+class ToolArgs(BaseModel):
+    """The arguments of a tool. An unknown argument is an error: dropped, it changes the call.
+
+    planner.Plan (submit_plan's arguments) cannot use this class, so it sets the same config.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class ReadFileArgs(ToolArgs):
     path: str = Field(description="File path relative to the repository root")
     start: int | None = Field(default=None, description="First line (1-based)")
     end: int | None = Field(default=None, description="Last line (inclusive)")
 
 
-class SearchCodeArgs(BaseModel):
+class SearchCodeArgs(ToolArgs):
     pattern: str = Field(description="Python regular expression to search for")
-    glob: str = Field(default="*.py", description="File name pattern, for example *.py")
+    glob: str = Field(
+        default="*.py",
+        description="File name pattern, for example *.py, or path pattern relative to the "
+        "repository root, for example tests/*.py",
+    )
     path: str | None = Field(
         default=None,
         description="File or folder to search, relative to the repository root (default: all)",
     )
 
 
-class EditFileArgs(BaseModel):
+class EditFileArgs(ToolArgs):
     path: str = Field(description="File path relative to the repository root")
     old: str = Field(description="Exact text to replace; must occur exactly once")
     new: str = Field(description="Replacement text")
 
 
-class WriteReproTestArgs(BaseModel):
+class WriteReproTestArgs(ToolArgs):
     path: str = Field(
         description=f"Where to write {REPRO_TEST_FILE}, relative to the repository root, in a "
         f"folder that already holds tests, for example tests/{REPRO_TEST_FILE}"
@@ -293,7 +320,7 @@ class WriteReproTestArgs(BaseModel):
     )
 
 
-class RunTestsArgs(BaseModel):
+class RunTestsArgs(ToolArgs):
     test_ids: list[str] = Field(
         default_factory=list,
         description="Test files or pytest node ids, for example tests/test_x.py::test_y; "
@@ -320,7 +347,7 @@ def run_tests_for_coder(
     try:
         args = RunTestsArgs.model_validate(json.loads(raw_args or "{}"))
     except (json.JSONDecodeError, ValidationError) as exc:
-        return ToolResult(False, f"invalid arguments for run_tests: {exc}")
+        return _invalid_args("run_tests", RunTestsArgs, exc)
     bad = [test for test in args.test_ids if not test.strip() or test.startswith("-")]
     if bad:
         return ToolResult(False, f"not a test file or node id: {bad}")
@@ -359,7 +386,7 @@ def _listed(title: str, tests: list[str]) -> str:
     return f"{title}:\n{shown}" + (f"\n... and {more} more" if more > 0 else "")
 
 
-class FinishArgs(BaseModel):
+class FinishArgs(ToolArgs):
     summary: str = Field(default="", description="One paragraph: the cause and your change")
 
 
@@ -368,7 +395,7 @@ def finish(ws: Workspace, summary: str = "") -> str:
     return "finished; the test suite runs now"
 
 
-class SubmitTestArgs(BaseModel):
+class SubmitTestArgs(ToolArgs):
     summary: str = Field(default="", description="One sentence: what your test checks")
 
 
@@ -382,7 +409,7 @@ def submit_plan(ws: Workspace, **plan: Any) -> str:
     return "submitted; the scope check runs now"
 
 
-class DisputeTestArgs(BaseModel):
+class DisputeTestArgs(ToolArgs):
     reason: str = Field(description="Why the reproduction test itself is wrong, with evidence")
 
 
@@ -496,7 +523,7 @@ def execute(name: str, raw_args: str, ws: Workspace, allowed: tuple[str, ...]) -
     try:
         args = spec.args_model.model_validate(json.loads(raw_args or "{}"))
     except (json.JSONDecodeError, ValidationError) as exc:
-        return ToolResult(False, f"invalid arguments for {name}: {exc}")
+        return _invalid_args(name, spec.args_model, exc)
     try:
         result = spec.run(ws, **args.model_dump())
     except ToolError as exc:
@@ -504,3 +531,9 @@ def execute(name: str, raw_args: str, ws: Workspace, allowed: tuple[str, ...]) -
     if isinstance(result, list):
         return ToolResult(True, json.dumps(result))
     return ToolResult(True, str(result))
+
+
+def _invalid_args(name: str, model: type[BaseModel], exc: Exception) -> ToolResult:
+    """The error for arguments that do not fit the tool. Pydantic does not list the valid ones."""
+    valid = ", ".join(model.model_fields)
+    return ToolResult(False, f"invalid arguments for {name}: {exc}\nThe valid arguments: {valid}")
