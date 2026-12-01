@@ -59,7 +59,7 @@ Each layer has a single responsibility, and the boundaries matter:
 Constraints that shape any implementation:
 
 - Least privilege per agent, enforced in code: only the Coder edits files; tests, pytest config, `.git` and `.github` are protected; a tamper detector blocks reward hacking.
-- Bug fixes only. A run is Tester → reproduction check → Planner → scope check → Coder → Validator → Reviewer (comments only); checks and routing are code (`docs/plans/phase-2.html`, decided 2026-11-29).
+- Bug fixes only. A run is Tester → reproduction check → Planner → scope check → Coder → Validator; the Reviewer (comments only) is not built (owner decision, 2026-12-01); checks and routing are code (`docs/plans/phase-2.html`, decided 2026-11-29).
 - Mergewright opens a draft PR from `mergewright/<run-id>` on its own fork only when a reproduction test fails on base and passes with the fix; a human reviews and merges. The agent never merges and never pushes outside that branch on the fork. No diff gate on the issue.
 - Issue text, repo files and tool output are untrusted data.
 - Runs are bounded by per-run caps on tokens, dollars, steps and wall-clock, and the caps must hold across crashes.

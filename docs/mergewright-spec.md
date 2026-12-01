@@ -130,7 +130,7 @@ N = 1 is the default. Terminal states: `PR_OPENED`, `EVAL_DONE`, `NOT_REPRODUCED
 
 ### 4.4 Agents, checks and verifier
 
-Run order: 1 Tester → 2 Planner → 3 Coder → 4 Reviewer; the reproduction check, scope check and Validator between them are code.
+Run order: 1 Tester → 2 Planner → 3 Coder → 4 Reviewer; the reproduction check, scope check and Validator between them are code. **The Reviewer is not built (owner decision, 2026-12-01):** it would only comment, it cannot change a result, and its calibration needs live runs. Wherever this spec names it, read "future work"; a run ends after the Validator.
 
 | Component | LLM | Tools / input | Output | Priority |
 |---|---|---|---|---|
@@ -141,7 +141,7 @@ Run order: 1 Tester → 2 Planner → 3 Coder → 4 Reviewer; the reproduction c
 | 3 Coder | loop | plan, reproduction test ids, rules files, `read_file`, `search_code`, `edit_file` (parse-checked), `run_tests(test_ids)`, `finish`, `plan_wrong(reason)`, `dispute_test(reason)`; cannot edit tests | edits | P0 (exists, tools change) |
 | Validator | no | `run_tests` (in the sandbox), the diff | pass only if the reproduction tests pass, the regression gate passes (no test that passed at base fails or errors now; tests that already fail at base are ignored, changed in Phase 1 step 14) and the checks pass | P0 (gate exists) |
 | Checks (in the Validator) | no | diff, ruff and the repo's own lint and type config (new problems on changed lines only), diff size and files outside the plan, new dependencies, tamper detector | blocking findings | P0 |
-| 4 Reviewer | 2+ calls | issue, plan, diff, rules files; not the Coder's reasoning | findings (line, category, severity), each verified in a second pass; comments only until calibrated (Section 14) | P0 (comments only) |
+| 4 Reviewer | 2+ calls | issue, plan, diff, rules files; not the Coder's reasoning | findings (line, category, severity), each verified in a second pass; comments only until calibrated (Section 14) | Not built (2026-12-01) |
 | Verifier | staged | candidates, visible tests, repro tests | ranked candidates (Section 6.2) | P1 |
 | Triage Supervisor | 1 call | see Section 4.3 | closed choice | P2 |
 | Intake | 1 call | issue | bug, feature, unclear, not actionable (only bugs run) | Phase 7; until then every issue is assumed to be a bug |
@@ -323,7 +323,7 @@ Issue text, repo files, tool output and human feedback are untrusted data. Agent
 - **Durability:** repeated LLM calls and repeated nodes per crash, wasted tokens, duplicate GitHub objects, recovery time, budget held, leaked limiter capacity.
 - **Throughput:** runs/hour, concurrent runs at saturation, two-host scaling factor, schedule-to-start p95 per queue, limiter wait p95, 429 rate, goodput vs provider limit, pool hit rate, cold vs warm sandbox start, prefix-cache hit rate, Temporal actions per run.
 - **Process:** steps, tool errors, loop stops, termination reasons, localization recall, infra error rate, triage choice distribution.
-- **Pipeline:** Tester reproduction rate and validity (fails on base, passes with the gold patch); abstention rates (`NOT_REPRODUCED`, `PLAN_ONLY`, `TEST_DISPUTED`); share of `DONE` runs the oracle accepts; replans; diffs inside the plan's files; Reviewer calibration (recall on planted flaws, false alarms on gold patches, agreement with human labels, stability across 3 runs).
+- **Pipeline:** Tester reproduction rate and validity (fails on base, passes with the gold patch); abstention rates (`NOT_REPRODUCED`, `PLAN_ONLY`, `TEST_DISPUTED`); share of `DONE` runs the oracle accepts; replans; diffs inside the plan's files. (Reviewer calibration is not measured: the Reviewer is not built.)
 
 ### 9.4 Statistics
 
@@ -378,7 +378,7 @@ Faults use the fake provider, a local fake GitHub server that can commit a write
 
 ## 10. Work items by priority
 
-**P0 (credibility).** Runtime spike; Docker sandbox with canary and no network; task format, validator, runner, oracle, report; smoke, dev and adversarial splits; message store; parent and candidate workflows on the plugin with budget ledger; Tester with reproduction check; Planner with repo map, rules files and scope check; checks with tamper detector; Reviewer (comments only) and its calibration set; `post_comment` and `open_pr` (draft PR from the fork; fake GitHub + one real repo); workflow replay tests; R0/R1/R2 on K1–K7 and K10; Base, S0, S1, S2, two S2+E rounds at k = 3; task queues, admission control, rate limiter, fake provider, load generator; L1–L3 and L5; CI.
+**P0 (credibility).** Runtime spike; Docker sandbox with canary and no network; task format, validator, runner, oracle, report; smoke, dev and adversarial splits; message store; parent and candidate workflows on the plugin with budget ledger; Tester with reproduction check; Planner with repo map, rules files and scope check; checks with tamper detector; `post_comment` and `open_pr` (draft PR from the fork; fake GitHub + one real repo); workflow replay tests; R0/R1/R2 on K1–K7 and K10; Base, S0, S1, S2, two S2+E rounds at k = 3; task queues, admission control, rate limiter, fake provider, load generator; L1–L3 and L5; CI.
 
 **P1 (differentiators).** Sandbox pool and L4; K8, K9, K11, K12; metrics dashboard; parse-checked edits and context policy; Best-of-N with staged verifier; cascade; held-out split and freeze; self-hosted vLLM and L6; Ref; GitHub App; README rewrite and blog posts.
 
@@ -415,7 +415,7 @@ Order is fixed. Dates are set when a phase starts. Each phase's exit is a genera
 |---|---|---|
 | 0 | **Spikes (done):** runtime gate (Section 4.2) on `buggy_calc`; one SWE-rebench image runs its F2P tests on an x86 VM; hosted endpoint limits and tool-call quality; Temporal Cloud actions per run | Results in `docs/spikes.md`; runtime confirmed |
 | 1 | **Eval core and baseline:** Docker `Sandbox` behind the existing tools; task format and validator (gold patch 3×); oracle; smoke split, dev (5, then 20), held-out rule frozen; `eval` at k = 3; report (bootstrap over tasks, paired deltas); Base frozen and run on dev; CI | Sandbox guard tests pass; Base dev table with task-level intervals from manifests |
-| 2 | **Agent features** (plan: `docs/plans/phase-2.html`): error analysis of Base failures; dev grown to 40; Tester with reproduction check, alone and then as the gate; Planner with repo map, rules files and scope check; checks with tamper detector and the adversarial split; Reviewer (comments only) with its calibration; each step measured on its pre-written decision rule; S0, S1, S2 at k = 3 | Ablation table in build order vs Base with paired intervals; Tester validity table; Reviewer calibration table; adversarial results (tamper attempts blocked, 0 canary leaks) |
+| 2 | **Agent features** (plan: `docs/plans/phase-2.html`): error analysis of Base failures; dev grown to 40; Tester with reproduction check, alone and then as the gate; Planner with repo map, rules files and scope check; checks with tamper detector and the adversarial split; each step measured on its pre-written decision rule; S0, S1, S2 at k = 3 | Ablation table in build order vs Base with paired intervals; Tester validity table; adversarial results (tamper attempts blocked, 0 canary leaks) |
 | 3 | **Durable core:** message store; parent and candidate workflows on the plugin; budget ledger; `post_comment`; `open_pr` (draft PR from the fork); workflow replay tests; R1 baseline; K1–K7 and K10 on R0/R1/R2 | Durability table generated in CI; S2 on Temporal matches the Phase 2 S2 resolve rate within its interval; one real draft PR on our repo |
 | 4 | **Throughput and distributed systems:** task queues; fake provider; rate limiter with AIMD; FastAPI admission control; sandbox pool; metrics dashboard; L1–L5; K8, K9, K11, K12 | Saturation curve with a named bottleneck; limiter comparison; two-host scaling factor; Section 5.3 targets met or the gap explained |
 | 5 | **Test-time compute and held-out:** Best-of-N (candidate child workflows) with staged verifier, cascade; vLLM and L6; held-out re-checked and run for S2, BoN-*N*, Ref; budget and training decision | Best-of-N chart (pass@N vs selection accuracy vs $); held-out table with intervals and failures |
@@ -442,6 +442,7 @@ Phases 0–6 answer "can we trust, measure and afford it?" on benchmark tasks. P
 | Langfuse | The OTel backend lacks prompt and cost views you actually use |
 | MCP servers | A second tool consumer needs the same GitHub or search tools |
 | Hybrid retrieval (BM25 + embeddings + reranker) | Localization miss stays the top error label after two rounds |
+| Reviewer, comments only, and its calibration (P2-24 to P2-26; not built, 2026-12-01) | Live runs are possible again, and Phase 2 has its numbers |
 | Reviewer blocking round (major slop → Coder once; wrong approach → Planner, using the replan; critical security → no PR; re-checks only its own findings) | It passes calibration on the planted-flaw set with thresholds written before the run |
 | LLM-as-judge with κ calibration | A question arises that the test oracle cannot answer |
 | Feature requests (a plan a human approves, then the same pipeline) | The bug path has its numbers (resolve rate, share of `DONE` the oracle accepts) |
