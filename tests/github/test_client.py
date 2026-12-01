@@ -1,7 +1,7 @@
 import httpx
 import pytest
 
-from mergewright.github import (
+from mergewright.github.client import (
     AWAITING_APPROVAL,
     COMMENT_LIMIT,
     GitHub,

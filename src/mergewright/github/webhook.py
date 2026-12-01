@@ -12,7 +12,7 @@ import hashlib
 import hmac
 from dataclasses import dataclass
 
-from mergewright.github import MARKER_PREFIX
+from mergewright.github.client import MARKER_PREFIX
 
 LABEL = "mergewright"
 

@@ -34,7 +34,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from mergewright.environments import DEFAULT_IMAGE, LocalRepo
-from mergewright.github import (
+from mergewright.github.client import (
     AWAITING_APPROVAL,
     COMMENT_LIMIT,
     WRITE_PERMISSIONS,
@@ -44,10 +44,10 @@ from mergewright.github import (
     marker,
     status_body,
 )
+from mergewright.github.webhook import Decision, Trigger, parse_event, verify_signature
 from mergewright.llm import LLMClient
 from mergewright.runner import RunResult, run_agent
 from mergewright.sandbox.docker import GIT
-from mergewright.webhook import Decision, Trigger, parse_event, verify_signature
 
 RUNNING, APPROVED, REJECTED, PR_OPENED = "RUNNING", "APPROVED", "REJECTED", "PR_OPENED"
 FAILED, FAILED_POLICY = "FAILED", "FAILED_POLICY"

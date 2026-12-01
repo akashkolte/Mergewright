@@ -3,8 +3,8 @@ import hmac
 
 import pytest
 
-from mergewright.github import marker
-from mergewright.webhook import Decision, Trigger, parse_event, verify_signature
+from mergewright.github.client import marker
+from mergewright.github.webhook import Decision, Trigger, parse_event, verify_signature
 
 SECRET = b"s3cret"
 REPO = {"full_name": "octo/demo", "default_branch": "trunk"}

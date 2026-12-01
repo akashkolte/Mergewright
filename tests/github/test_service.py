@@ -10,9 +10,9 @@ import httpx
 import pytest
 
 from mergewright.environments import LocalRepo
-from mergewright.github import GitHub, marker
+from mergewright.github.client import GitHub, marker
+from mergewright.github.service import MAX_BODY_BYTES, DemoService, make_server
 from mergewright.runner import RunResult
-from mergewright.service import MAX_BODY_BYTES, DemoService, make_server
 from tests.fakes import FakeGitHub
 
 TOKEN = "ghp-test-token"
