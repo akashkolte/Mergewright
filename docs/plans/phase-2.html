@@ -385,7 +385,7 @@ text.lane { font: 600 12px var(--mono); fill: var(--muted); letter-spacing: .05e
         <ul>
           <li><strong>P2-L placement:</strong> <code>loop</code> is the top label the agent causes, so P2-L (attempt ledger, loop guards) gets its own PR next, before P2-16.</li>
           <li><strong>Candidates:</strong> neither ranks above what P2-11 and P2-15 target. Parse-checked <code>edit_file</code>: 12 of 58 edits failed, and no trial failed on a broken edit. Context policy: the 504s came at small prompts.</li>
-          <li><strong>Owner decisions open:</strong> (1) the 4 tasks whose correct fixes cannot pass the Validator; (2) a fix for the tool problems above, which also changes Base, so Base runs again in the final runs.</li>
+          <li><strong>Owner decisions (2026-12-01):</strong> (A) the 4 tasks whose correct fixes cannot pass the Validator stay in dev, marked in <code>eval/PLAN.md</code> ("Gate cannot pass"); every dev resolve rate is reported on all tasks and without them. (B) The three tool problems (no end-of-file note in <code>read_file</code>, <code>search_code</code> globs with <code>/</code>, unknown arguments dropped) are fixed in one small PR now. The tools are shared, so Base changes too and runs again in the final runs.</li>
         </ul>
       </dd>
     </dl>

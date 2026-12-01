@@ -60,6 +60,20 @@ candidates in order, for replacements: `UXARRAY__uxarray-325`,
 `spdx__tools-python-520`, `tofunlp__lineflow-254`, `sec-edgar__sec-edgar-203`,
 `hhursev__recipe-scrapers-915`.
 
+### Gate cannot pass (owner decision, 2026-12-01)
+
+The step 16 error analysis (P2-02) found 4 dev tasks where a correct fix (one the hidden-test
+oracle passes) cannot pass the Validator, the gate every system uses. They stay in dev, so the
+frozen split does not change. Every report of a dev resolve rate gives it twice: on all tasks,
+and on the tasks without these 4.
+
+| Task | Why the gate cannot pass | Base trials with a correct patch |
+|---|---|---|
+| `gouline__dbt-metabase-158` | a visible test asserts the old (buggy) behavior; agents cannot edit tests | 3 of 3 |
+| `marshmallow-code__flask-smorest-318` | the same: a visible test asserts the old behavior | 1 of 3 |
+| `Textualize__textual-3334` | order-dependent tests: the set of failing ids changes from run to run | 3 of 3 |
+| `scikit-image__scikit-image-5271` | the test suite segfaults at base (pytest exit 139 in `skimage/io`) | 3 of 3 |
+
 `0b01001001__spectree-64` was the first pipeline task, picked by hand before the rule. It fails
 the rule (created 2020-10-12; issue-text score 2), so it is not a dev task. It stays as the
 Docker test fixture (`tests/data/swe_rebench/`).
