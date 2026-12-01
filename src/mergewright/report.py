@@ -49,6 +49,20 @@ NOTES = (
     "trial has no cost (no price configured) or no trial resolved.",
 )
 
+# Manual failure labels (spec Section 9.7): one per failed trial, in results/<eval-id>/labels.json
+# as {"<task>/<system>/<k>": {"label": ..., "note": ...}}. The report ranks them; a tie keeps
+# this order.
+LABELS_FILE = "labels.json"
+FAILURE_LABELS = (
+    "localization miss", "wrong fix", "incomplete fix", "P2P regression", "environment", "budget",
+    "loop", "tool misuse", "overclaim", "blocked tamper", "selection miss",
+    "not reproduced", "plan only", "test disputed",
+)  # fmt: skip
+LABELS_NOTE = (
+    "Labels: set by hand, one per failed (not resolved) trial, from results/<eval-id>/labels.json. "
+    "Rows are ranked by the count over all evals in the table."
+)
+
 
 class ReportError(Exception):
     """The result folders cannot be reported (missing, unreadable, or not comparable)."""
@@ -58,6 +72,7 @@ class ReportError(Exception):
 class EvalResult:
     manifest: dict[str, Any]
     trials: dict[str, list[dict[str, Any]]]  # task id -> its trial records by k; sorted ids
+    labels: dict[str, str] | None = None  # trial path -> failure label; None: no labels.json
 
     @property
     def eval_id(self) -> str:
@@ -92,6 +107,15 @@ class EvalResult:
     def records(self) -> list[dict[str, Any]]:
         return [record for task in self.trials for record in self.trials[task]]
 
+    def failed_trials(self) -> list[str]:
+        """The paths (<task>/<system>/<k>) of the trials that did not resolve, by task and k."""
+        return [
+            f"{task}/{self.system}/{record['k']}"
+            for task, records in self.trials.items()
+            for record in records
+            if not record["resolved"]
+        ]
+
 
 def load_eval(path: Path) -> EvalResult:
     """Read the manifest and every trial record of the tasks it lists."""
@@ -107,7 +131,23 @@ def load_eval(path: Path) -> EvalResult:
         raise ReportError(f"{path}: not a readable eval result folder ({exc})") from exc
     if not trials:
         raise ReportError(f"{path}: no finished trials")
-    return EvalResult(manifest, trials)
+    return EvalResult(manifest, trials, _load_labels(path / LABELS_FILE))
+
+
+def _load_labels(file: Path) -> dict[str, str] | None:
+    """Trial path -> failure label from labels.json; None if the eval has no such file."""
+    if not file.exists():
+        return None
+    try:
+        entries = json.loads(file.read_text(encoding="utf-8"))
+        labels = {trial: entry["label"] for trial, entry in entries.items()}
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+        raise ReportError(f"{file}: not a readable labels file ({exc})") from exc
+    for trial, label in labels.items():
+        if label not in FAILURE_LABELS:
+            known = ", ".join(FAILURE_LABELS)
+            raise ReportError(f"{file}: {trial}: unknown label {label!r} (known: {known})")
+    return labels
 
 
 @dataclass(frozen=True)
@@ -176,6 +216,9 @@ def render(evals: Sequence[EvalResult], seed: int = 0, resamples: int = RESAMPLE
         lines += ["## Results", "", *_results(fixing, seed, resamples), ""]
         lines += [f"- {note}" for note in NOTES] + [""]
         lines += ["## Failure categories", "", *_categories(fixing), ""]
+    labeled = [ev for ev in evals if ev.labels is not None]
+    if labeled:
+        lines += ["## Failure labels", "", *_failure_labels(labeled), "", f"- {LABELS_NOTE}", ""]
     if len(fixing) > 1:
         lines += ["## Comparisons", "", *_comparisons(fixing, seed, resamples), ""]
     testing = [ev for ev in evals if ev.has_tester]
@@ -214,6 +257,15 @@ def _categories(evals: Sequence[EvalResult]) -> list[str]:
     pairs = zip(evals, counts, strict=True)
     rows = [[ev.label, *(str(found[c]) for c in columns)] for ev, found in pairs]
     return _table(["system (eval)", *columns], rows)
+
+
+def _failure_labels(evals: Sequence[EvalResult]) -> list[str]:
+    """Label counts over the failed trials, one column per eval, most frequent label first."""
+    counts = [Counter(ev.labels[t] for t in ev.failed_trials() if t in ev.labels) for ev in evals]
+    total = sum(counts, Counter())
+    ranked = sorted(total, key=lambda label: (-total[label], FAILURE_LABELS.index(label)))
+    rows = [[label, *(str(found[label]) for found in counts)] for label in ranked]
+    return _table(["label", *(ev.label for ev in evals)], rows)
 
 
 # The Tester's four rates (step 18a): a column name, and the test a trial must pass to count.
@@ -356,6 +408,20 @@ def _warnings(evals: Sequence[EvalResult]) -> list[str]:
                     f"{a.eval_id} and {b.eval_id} relied on different validations of: "
                     f"{', '.join(changed)}."
                 )
+    for ev in (ev for ev in evals if ev.labels is not None):
+        failed = ev.failed_trials()
+        unlabeled = [trial for trial in failed if trial not in ev.labels]
+        if unlabeled:
+            warnings.append(
+                f"{ev.eval_id}: {len(unlabeled)} failed trials have no label: "
+                f"{', '.join(unlabeled)}."
+            )
+        stray = sorted(set(ev.labels) - set(failed))
+        if stray:
+            warnings.append(
+                f"{ev.eval_id}: {LABELS_FILE} labels trials that are not failed trials of the "
+                f"eval (not counted): {', '.join(stray)}."
+            )
     return warnings
 
 

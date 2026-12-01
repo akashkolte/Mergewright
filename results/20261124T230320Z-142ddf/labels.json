@@ -1,0 +1,354 @@
+{
+ "Textualize__textual-3334/base/1": {
+  "confidence": "medium",
+  "edited_gold": true,
+  "label": "environment",
+  "note": "Correct fix by step 4 (oracle passes all 21). Validator flagged order-dependent flaky test_slug ids as new failures; agent then reran test_tracked_slugs 21x to step cap.",
+  "read_gold": true,
+  "repeat_steps": 21
+ },
+ "Textualize__textual-3334/base/2": {
+  "confidence": "medium",
+  "edited_gold": true,
+  "label": "environment",
+  "note": "Correct fix by step 4 (oracle passes). Validator rejected on flaky test_slug failures (ids vary run to run); agent reran tests/test_slug.py 23x until step cap.",
+  "read_gold": true,
+  "repeat_steps": 23
+ },
+ "Textualize__textual-3334/base/3": {
+  "confidence": "high",
+  "edited_gold": true,
+  "label": "environment",
+  "note": "Correct fix + CHANGELOG (oracle passes). All 3 Validator attempts failed only on flaky, order-dependent test_slug params; agent correctly diagnosed them as pre-existing.",
+  "read_gold": true,
+  "repeat_steps": null
+ },
+ "gouline__dbt-metabase-158/base/1": {
+  "confidence": "high",
+  "edited_gold": true,
+  "label": "environment",
+  "note": "Applied the gold fix at step 20 (oracle passes); visible f2p test still asserts the old FK, tests are protected, so run_tests never passes; ended in 1-line reads.",
+  "read_gold": true,
+  "repeat_steps": 10
+ },
+ "gouline__dbt-metabase-158/base/2": {
+  "confidence": "high",
+  "edited_gold": true,
+  "label": "environment",
+  "note": "Gold fix applied (oracle passes); stale protected test_read_models then fails. Agent burned last ~21 steps on identical search_code 'relationships'.",
+  "read_gold": true,
+  "repeat_steps": 22
+ },
+ "gouline__dbt-metabase-158/base/3": {
+  "confidence": "high",
+  "edited_gold": true,
+  "label": "environment",
+  "note": "Gold fix (oracle passes); Validator rejected 3x on the stale visible test_read_models that encodes the bug; Base cannot edit tests, so task is unwinnable.",
+  "read_gold": true,
+  "repeat_steps": null
+ },
+ "jackdewinter__pymarkdown-893/base/1": {
+  "confidence": "medium",
+  "edited_gold": false,
+  "label": "localization miss",
+  "note": "Read rule_md_032.py at step 3, but f2p test is skipped; drifted into tokenizer/list-looseness/transform internals to reproduce; never edited.",
+  "read_gold": true,
+  "repeat_steps": 1
+ },
+ "jackdewinter__pymarkdown-893/base/2": {
+  "confidence": "low",
+  "edited_gold": false,
+  "label": "localization miss",
+  "note": "Read rule_md_032.py once, then wandered into main.py/api.py/tokenizer to build a repro (no shell tool); read api.py backwards in 10-line slices; no edit.",
+  "read_gold": true,
+  "repeat_steps": 15
+ },
+ "jackdewinter__pymarkdown-893/base/3": {
+  "confidence": "high",
+  "edited_gold": false,
+  "label": "loop",
+  "note": "Read the rule and md032 fixtures, then ran the two skipped f2p tests (0 passed, 2 skipped) 30 times with empty LLM text until step cap; no edit.",
+  "read_gold": true,
+  "repeat_steps": 30
+ },
+ "macbre__sql-metadata-127/base/1": {
+  "confidence": "medium",
+  "edited_gold": false,
+  "label": "loop",
+  "note": "Read parser.py at step 2 (one-line fix needed), then read every test file; last ~16 calls cycle the same 4 slices of test_multiple_subqueries.py; no edit.",
+  "read_gold": true,
+  "repeat_steps": 16
+ },
+ "macbre__sql-metadata-127/base/2": {
+  "confidence": "medium",
+  "edited_gold": false,
+  "label": "budget",
+  "note": "Read parser.py early but spent ~40 calls reading all test files 'to not break' anything; never edited; ended with shrinking 1-line reads of a test file.",
+  "read_gold": true,
+  "repeat_steps": 10
+ },
+ "macbre__sql-metadata-127/base/3": {
+  "confidence": "medium",
+  "edited_gold": false,
+  "label": "budget",
+  "note": "Read parser.py and token.py early, saw is_left_parenthesis, but kept surveying tests/keyword lists for regressions; never edited before step cap.",
+  "read_gold": true,
+  "repeat_steps": 5
+ },
+ "marshmallow-code__flask-smorest-318/base/1": {
+  "confidence": "high",
+  "edited_gold": true,
+  "label": "environment",
+  "note": "Correct fix in _register_responses (oracle passes); Validator rejected on stale visible f2p test asserting the bug (tests protected); then a 504 ended it.",
+  "read_gold": true,
+  "repeat_steps": null
+ },
+ "marshmallow-code__flask-smorest-318/base/2": {
+  "confidence": "medium",
+  "edited_gold": false,
+  "label": "budget",
+  "note": "Broad exploration (etag, blueprint, pagination, docs; many glob 'docs/*.rst' searches returning []); reached _register_responses at step 47; no edit.",
+  "read_gold": true,
+  "repeat_steps": 3
+ },
+ "marshmallow-code__flask-smorest-318/base/3": {
+  "confidence": "high",
+  "edited_gold": false,
+  "label": "environment",
+  "note": "Model endpoint 504 at step 34, just after the agent had diagnosed _register_responses; no edit yet (stale visible test would also have blocked).",
+  "read_gold": true,
+  "repeat_steps": null
+ },
+ "mirumee__ariadne-719/base/2": {
+  "confidence": "high",
+  "edited_gold": true,
+  "label": "wrong fix",
+  "note": "Edited the right function (get_multipliers_from_string), but a missing leaf arg still yields None, so `None > 0` raises; never tested an optional arg; 4/4 F2P fail.",
+  "read_gold": true,
+  "repeat_steps": null
+ },
+ "ppizarror__pygame-menu-357/base/2": {
+  "confidence": "high",
+  "edited_gold": false,
+  "label": "loop",
+  "note": "Found the assert in rangeslider.py by step 3, never edited; drifted to examples/multi_input.py and read the same 376-460 slice 15x until the cap.",
+  "read_gold": true,
+  "repeat_steps": 16
+ },
+ "ppizarror__pygame-menu-357/base/3": {
+  "confidence": "medium",
+  "edited_gold": true,
+  "label": "loop",
+  "note": "Correct fix at step 15 (patch resolves, 8/8 oracle) but never called finish; ~30 run_tests pairing files to bisect a pre-existing order-dependent test_double failure.",
+  "read_gold": true,
+  "repeat_steps": 30
+ },
+ "radiasoft__sirepo-6507/base/1": {
+  "confidence": "high",
+  "edited_gold": false,
+  "label": "environment",
+  "note": "Model endpoint 504 at step 18 (prompt ~17k tokens). Agent had read code_variable.py and was still exploring; several glob='tests/**' searches returned [] (harness glob bug).",
+  "read_gold": true,
+  "repeat_steps": null
+ },
+ "radiasoft__sirepo-6507/base/2": {
+  "confidence": "high",
+  "edited_gold": false,
+  "label": "environment",
+  "note": "Model endpoint 504 at step 13 (prompt ~16k tokens, earlier calls up to 140 s). Agent had read code_variable.py, no edit yet.",
+  "read_gold": true,
+  "repeat_steps": null
+ },
+ "radiasoft__sirepo-6507/base/3": {
+  "confidence": "high",
+  "edited_gold": false,
+  "label": "loop",
+  "note": "Read __eval_python_stack (the gold function) early, then ran the same no-hit search 'eval_python_array|...|is_array' ~38x until the cap; never edited.",
+  "read_gold": true,
+  "repeat_steps": 40
+ },
+ "reanahub__reana-client-647/base/1": {
+  "confidence": "high",
+  "edited_gold": false,
+  "label": "environment",
+  "note": "Model endpoint 504 at step 10 (prompt ~18k tokens); still exploring, had not yet opened cli/workflow.py.",
+  "read_gold": false,
+  "repeat_steps": null
+ },
+ "reanahub__reana-client-647/base/2": {
+  "confidence": "high",
+  "edited_gold": false,
+  "label": "environment",
+  "note": "Model endpoint 504 at step 15 (prompt ~27k tokens); had read cli/workflow.py, no edit yet, no repetition.",
+  "read_gold": true,
+  "repeat_steps": null
+ },
+ "reanahub__reana-client-647/base/3": {
+  "confidence": "high",
+  "edited_gold": false,
+  "label": "environment",
+  "note": "Model endpoint 504 at step 17 (prompt ~25k tokens); had read cli/workflow.py, no edit yet, no repetition.",
+  "read_gold": true,
+  "repeat_steps": null
+ },
+ "reata__sqllineage-369/base/1": {
+  "confidence": "medium",
+  "edited_gold": false,
+  "label": "localization miss",
+  "note": "Chased a sqlparse 'RAW keyword' theory; fix is in the sqlfluff INSERT extractor (read once, ignored). Only edit was a debug print; ended with 10 identical 'def test_' searches.",
+  "read_gold": true,
+  "repeat_steps": 11
+ },
+ "reata__sqllineage-369/base/2": {
+  "confidence": "medium",
+  "edited_gold": false,
+  "label": "loop",
+  "note": "glob='tests/...' paths always return [] (glob matches file names only); repeated the same search 'cte' glob=tests/test_source_specified_column.py ~33x to the cap.",
+  "read_gold": false,
+  "repeat_steps": 36
+ },
+ "reata__sqllineage-369/base/3": {
+  "confidence": "medium",
+  "edited_gold": false,
+  "label": "localization miss",
+  "note": "Worked only in the sqlparse parser (debug warnings in sqlparse/__init__.py); never opened sqlfluff extractors; then ran the same failing test 15x to read its debug output.",
+  "read_gold": false,
+  "repeat_steps": 18
+ },
+ "rsagroup__rsatoolbox-350/base/1": {
+  "confidence": "medium",
+  "edited_gold": false,
+  "label": "wrong fix",
+  "note": "Propagated the inner measure through concat() instead of setting method in calc_rdm_movie; inner is 'squared euclidean/mahalanobis', so 2 of 4 F2P fail.",
+  "read_gold": true,
+  "repeat_steps": null
+ },
+ "rsagroup__rsatoolbox-350/base/3": {
+  "confidence": "medium",
+  "edited_gold": false,
+  "label": "wrong fix",
+  "note": "Same approach as k=1 (concat + from_partials propagate inner measure), ignoring the issue's 'set it to method'; euclidean/mahalanobis F2P fail.",
+  "read_gold": true,
+  "repeat_steps": null
+ },
+ "scikit-image__scikit-image-5271/base/1": {
+  "confidence": "high",
+  "edited_gold": true,
+  "label": "environment",
+  "note": "Correct fix (oracle passes) by step 11; full-suite gate segfaults (pytest exit 139 in skimage/io, baseline 0 passed), so finish fails twice; hunted segfault to cap",
+  "read_gold": true,
+  "repeat_steps": 3
+ },
+ "scikit-image__scikit-image-5271/base/2": {
+  "confidence": "high",
+  "edited_gold": true,
+  "label": "environment",
+  "note": "Correct fix (oracle passes) by step ~16; gate segfaults twice (skimage/io, pre-existing); agent spent ~30 steps bisecting the crash until the cap",
+  "read_gold": true,
+  "repeat_steps": 2
+ },
+ "scikit-image__scikit-image-5271/base/3": {
+  "confidence": "high",
+  "edited_gold": true,
+  "label": "environment",
+  "note": "Correct fix (oracle passes) by step ~15; gate segfaults (exit 139, skimage/io, also at base); rest of budget spent bisecting the crash",
+  "read_gold": true,
+  "repeat_steps": 3
+ },
+ "sqlfluff__sqlfluff-785/base/1": {
+  "confidence": "medium",
+  "edited_gold": true,
+  "label": "budget",
+  "note": "26 steps of broad reading before first edit; fix by step 30 resolves oracle, then gold-plated CLI --extension option and read docs/tests; never ran tests or finished",
+  "read_gold": true,
+  "repeat_steps": 0
+ },
+ "sqlfluff__sqlfluff-785/base/2": {
+  "confidence": "high",
+  "edited_gold": false,
+  "label": "loop",
+  "note": "Read linter.py/config, no edit; from step ~29 re-read default_config.cfg start=60 with end x10 each time (same 6 EOF lines) ~30 times",
+  "read_gold": true,
+  "repeat_steps": 33
+ },
+ "sqlfluff__sqlfluff-785/base/3": {
+  "confidence": "medium",
+  "edited_gold": true,
+  "label": "loop",
+  "note": "Edited right files but config.py change stored a list (23 linter tests fail, F2P+P2P); then re-read config.py from EOF line 551 with growing end ~21 times",
+  "read_gold": true,
+  "repeat_steps": 21
+ },
+ "tobymao__sqlglot-555/base/1": {
+  "confidence": "medium",
+  "edited_gold": false,
+  "label": "budget",
+  "note": "Read _parse_in, in_sql and exp.In (gold spots) by step 8, then read parser.py/generator.py end to end without hypothesis; no edit; 5 empty dir-glob searches",
+  "read_gold": true,
+  "repeat_steps": 0
+ },
+ "tobymao__sqlglot-555/base/2": {
+  "confidence": "high",
+  "edited_gold": false,
+  "label": "loop",
+  "note": "Read gold spots early, drifted to optimizer/unnest_subqueries.py, then read the same lines 40-70 thirty times; no edit",
+  "read_gold": true,
+  "repeat_steps": 30
+ },
+ "tobymao__sqlglot-555/base/3": {
+  "confidence": "high",
+  "edited_gold": false,
+  "label": "loop",
+  "note": "Read gold spots, then paged parser.py to EOF and re-read last line 2378 ~19 times (some with garbled paths); no edit",
+  "read_gold": true,
+  "repeat_steps": 19
+ },
+ "xonsh__xonsh-5013/base/1": {
+  "confidence": "high",
+  "edited_gold": false,
+  "label": "loop",
+  "note": "Found lexer.py/tokenize.py IOREDIRECT logic, then cycled reads of tokenize.py 100-400 / 400-560 ~14 times; 5 dir-glob searches returned []; no edit",
+  "read_gold": true,
+  "repeat_steps": 14
+ },
+ "xonsh__xonsh-5013/base/2": {
+  "confidence": "high",
+  "edited_gold": false,
+  "label": "localization miss",
+  "note": "Never opened lexer.py/tokenize.py; paged parsers/base.py end to end (~30 reads), then shell readline code; no edit",
+  "read_gold": false,
+  "repeat_steps": 4
+ },
+ "xonsh__xonsh-5013/base/3": {
+  "confidence": "high",
+  "edited_gold": false,
+  "label": "loop",
+  "note": "Read lexer.py handle_redirect/handle_token (gold), then re-read EOF line 518 of lexer.py with end x10 each time ~25 times; no edit",
+  "read_gold": true,
+  "repeat_steps": 25
+ },
+ "yukinarit__pyserde-441/base/1": {
+  "confidence": "high",
+  "edited_gold": false,
+  "label": "loop",
+  "note": "Found core.is_instance and is_any, wanted a repro script (no tool), then ran tests/test_union.py 25 times with identical output; no edit",
+  "read_gold": true,
+  "repeat_steps": 24
+ },
+ "yukinarit__pyserde-441/base/2": {
+  "confidence": "medium",
+  "edited_gold": false,
+  "label": "overclaim",
+  "note": "Empty diff ended DONE: step 15 was text-only ('Now let me reproduce'), harness treated it as finish, gate passed vs baseline; is_instance never edited",
+  "read_gold": true,
+  "repeat_steps": null
+ },
+ "yukinarit__pyserde-441/base/3": {
+  "confidence": "medium",
+  "edited_gold": false,
+  "label": "budget",
+  "note": "Read is_instance/is_dict_instance (gold) early; 2 failed edits trying to create repro.py; then broad reads of se.py/de.py/compat.py; no fix edit",
+  "read_gold": true,
+  "repeat_steps": 0
+ }
+}

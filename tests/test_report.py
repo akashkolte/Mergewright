@@ -235,3 +235,61 @@ def test_the_report_counts_disputes_and_how_many_were_right(tmp_path: Path):
     text = report(write_eval(tmp_path, "e1", trials, system="b_t", extra=extra))
 
     assert row(text, "b_t (e1)", "## Disputes")[1:] == ["2 of 4", "1 of 2"]
+
+
+def write_labels(path: Path, labels: dict[str, str]) -> None:
+    """labels.json as a person writes it: trial path -> label and note."""
+    entries = {trial: {"label": label, "note": "why"} for trial, label in labels.items()}
+    (path / "labels.json").write_text(json.dumps(entries))
+
+
+def test_failure_labels_are_ranked_per_eval_from_each_eval_folder(tmp_path: Path):
+    a = write_eval(tmp_path, "a", {"t1": ["no_fix", "overclaim"], "t2": ["no_fix", "resolved"]})
+    b = write_eval(tmp_path, "b", {"t1": ["no_fix", "no_fix"], "t2": ["resolved", "resolved"]})
+    write_labels(a, {"t1/base/1": "loop", "t1/base/2": "wrong fix", "t2/base/1": "wrong fix"})
+    write_labels(b, {"t1/base/1": "loop", "t1/base/2": "loop"})
+
+    text = report(a, b)
+
+    section = text[text.index("## Failure labels") :]
+    assert section.index("| loop |") < section.index("| wrong fix |")  # 3 before 2
+    assert row(text, "label", "## Failure labels") == ["label", "base (a)", "base (b)"]
+    assert row(text, "loop", "## Failure labels")[1:] == ["1", "2"]
+    assert row(text, "wrong fix", "## Failure labels")[1:] == ["2", "0"]
+    assert "**Warnings**" not in text
+
+
+def test_labels_only_add_their_section(tmp_path: Path):
+    path = write_eval(tmp_path, "e1", {"t1": ["resolved", "no_fix"]})
+    before = report(path)
+    write_labels(path, {"t1/base/2": "budget"})
+
+    after = report(path)
+
+    start = after.index("## Failure labels")
+    end = after.index("## Provenance")
+    assert after[:start] + after[end:] == before
+    assert "## Failure labels" not in before
+
+
+def test_an_unknown_label_or_a_bad_labels_file_is_refused(tmp_path: Path):
+    path = write_eval(tmp_path, "e1", {"t1": ["no_fix"]})
+    write_labels(path, {"t1/base/1": "bad luck"})
+
+    with pytest.raises(ReportError, match="t1/base/1: unknown label 'bad luck'"):
+        load_eval(path)
+    (path / "labels.json").write_text('{"t1/base/1": "loop"}')  # no object with a label
+    with pytest.raises(ReportError, match="not a readable labels file"):
+        load_eval(path)
+
+
+def test_unlabeled_failures_and_stray_labels_are_warned_about(tmp_path: Path):
+    path = write_eval(tmp_path, "e1", {"t1": ["no_fix", "resolved"], "t2": ["infra", "overclaim"]})
+    write_labels(path, {"t2/base/1": "environment", "t1/base/2": "loop", "t9/base/1": "loop"})
+
+    text = report(path)
+
+    assert "- e1: 2 failed trials have no label: t1/base/1, t2/base/2." in text
+    assert "(not counted): t1/base/2, t9/base/1." in text
+    assert row(text, "environment", "## Failure labels")[1:] == ["1"]
+    assert "| loop |" not in text

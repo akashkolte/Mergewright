@@ -352,6 +352,42 @@ text.lane { font: 600 12px var(--mono); fill: var(--muted); letter-spacing: .05e
       <dt>Approval</dt><dd>The new task images (about 5 GB each) need the owner's approval before they are pulled.</dd>
       <dt>Candidates</dt><dd>Parse-checked <code>edit_file</code> and the context policy (spec Section 6.1) stay candidates. Build one before the next step only if its failure category ranks above what that step targets. The attempt ledger and loop guards (D11) follow the same rule: if "loop" is a top label, they get their own PR here, measured against Base.</dd>
       <dt>Done when</dt><dd>A ranked label table is written below, and Base results exist for all 40 tasks.</dd>
+      <dt>Labels (P2-02, 2026-12-01)</dt><dd>All 44 failed trials of Base (<code>results/20261124T230320Z-142ddf/labels.json</code>, one label and note each; drafted by agents from the traces; the owner checks at least 10). From <code>mergewright report</code>:
+        <table>
+          <thead><tr><th>Label</th><th>Trials</th><th>What it was here</th></tr></thead>
+          <tbody>
+            <tr><td>environment</td><td>16</td><td>6 model-endpoint 504s (at 16–27k prompt tokens). <strong>10 had a correct patch</strong> (the oracle passes it) that the Validator could not accept: a visible test that asserts the old bug (dbt-metabase-158 ×3, flask-smorest-318 k=1), order-dependent tests (textual-3334 ×3), a suite that segfaults at base (scikit-image-5271 ×3).</td></tr>
+            <tr><td>loop</td><td>13</td><td>The same reads, searches or test runs again and again, with no new information.</td></tr>
+            <tr><td>budget</td><td>6</td><td>Real progress, but broad reading used the steps.</td></tr>
+            <tr><td>localization miss</td><td>5</td><td>Never found the code to change.</td></tr>
+            <tr><td>wrong fix</td><td>3</td><td></td></tr>
+            <tr><td>overclaim</td><td>1</td><td>A text-only reply ended the run as <code>finish</code> with an empty diff.</td></tr>
+          </tbody>
+        </table>
+      </dd>
+      <dt>Step-cap trials</dt><dd>Looping, not lost: 28 of the 31 read a file the gold patch changes (10 edited one); 13 are <code>loop</code>, 7 <code>environment</code>, 6 <code>budget</code>, 5 <code>localization miss</code>. 15 made the same tool call 3 or more times.</dd>
+      <dt>Causes found in the traces</dt><dd>
+        <ul>
+          <li><code>read_file</code> past the end of a file returns the last lines with no end-of-file note: the cause of 5 of the 13 loops.</li>
+          <li><code>search_code</code>'s <code>glob</code> matches the file name only, so a glob with <code>/</code> returns <code>[]</code> with no error; at eval time <code>path</code> was ignored too (fixed in #40).</li>
+          <li>Unknown tool arguments are dropped with no error (<code>read_file</code> with <code>start_line</code> reads from line 1).</li>
+          <li>The Coder cannot run a script, and <code>edit_file</code> cannot create a file, so a reproduction script is impossible.</li>
+        </ul>
+      </dd>
+      <dt>Annotated traces</dt><dd>
+        <ul>
+          <li><code>xonsh__xonsh-5013/base/3</code> (loop): reads the right function in <code>lexer.py</code>, then reads the file's last line about 25 times with <code>end</code> ×10 each time, always getting the same line.</li>
+          <li><code>marshmallow-code__flask-smorest-318/base/1</code> (environment): the fix matches the gold patch (oracle 61/61); the Validator rejects it because a protected visible test asserts the old behavior; then a 504 ends the run.</li>
+          <li><code>ppizarror__pygame-menu-357/base/3</code> (loop): a correct fix at step 15 (oracle 8/8), never <code>finish</code>ed; about 30 <code>run_tests</code> calls on a flaky test the tool already marked "not caused by you".</li>
+        </ul>
+      </dd>
+      <dt>Recommendation</dt><dd>
+        <ul>
+          <li><strong>P2-L placement:</strong> <code>loop</code> is the top label the agent causes, so P2-L (attempt ledger, loop guards) gets its own PR next, before P2-16.</li>
+          <li><strong>Candidates:</strong> neither ranks above what P2-11 and P2-15 target. Parse-checked <code>edit_file</code>: 12 of 58 edits failed, and no trial failed on a broken edit. Context policy: the 504s came at small prompts.</li>
+          <li><strong>Owner decisions (2026-12-01):</strong> (A) the 4 tasks whose correct fixes cannot pass the Validator stay in dev, marked in <code>eval/PLAN.md</code> ("Gate cannot pass"); every dev resolve rate is reported on all tasks and without them. (B) The three tool problems (no end-of-file note in <code>read_file</code>, <code>search_code</code> globs with <code>/</code>, unknown arguments dropped) are fixed in one small PR now. The tools are shared, so Base changes too and runs again in the final runs.</li>
+        </ul>
+      </dd>
     </dl>
   </div>
 
