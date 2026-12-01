@@ -36,6 +36,17 @@ The Planner part (b_tp). The Planner only reads, then submits its plan; the chec
                      plan_check -> END                        (no valid plan twice, or at the
                                                                Planner's step cap: FAILED_ERROR)
 
+The replan (b_tp, P2-16), once per run. The code goes back to its start, and the Planner gets the
+rejected plan, the Coder's change, the last failures and the reason:
+
+    tools -> start_replan -> planner       (the Coder called plan_wrong)
+    validator -> start_replan -> planner   (the tests fail, and: the same tests failed on the
+                                            attempt before, or the change is outside the plan)
+    tools, validator -> END                (a second time: FAILED_NO_FIX, "replan used")
+    plan_check -> END                      (the rejected plan again: FAILED_NO_FIX)
+
+b_tp also has base_l's ledger and loop guards (below).
+
 base_l (P2-L, D11) is Base's loop with the attempt ledger and two loop guards. It has no Tester:
 
     START -> coder -> tools -> coder ...   (as in Base)
@@ -54,7 +65,7 @@ import json
 import os
 import shlex
 import stat
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -68,11 +79,13 @@ from mergewright.attempts import (
     record_attempt,
     recorded_attempts,
     source_changes,
+    source_diff,
 )
 from mergewright.config import Limits
 from mergewright.graph import (
     AgentDeps,
     AgentState,
+    MustPass,
     coder_step,
     initial_state,
     next_after_coder,
@@ -84,16 +97,18 @@ from mergewright.graph import (
     tools_step,
     validator_step,
 )
-from mergewright.planner import Plan, scope_reasons
+from mergewright.planner import Plan, plan_hash, plan_paths, scope_reasons
 from mergewright.prompts import (
     CODER_SYSTEM_PROMPT,
     PLANNER_SYSTEM_PROMPT,
     TESTER_SYSTEM_PROMPT,
     coder_plan_message,
     coder_repro_message,
+    new_plan_message,
     plan_retry_message,
     planner_message,
     repeated_change_message,
+    replan_message,
     repro_retry_message,
     test_failure_message,
     tester_message,
@@ -105,9 +120,11 @@ from mergewright.sandbox.docker import GIT
 from mergewright.testing import run_tests
 from mergewright.tools import (
     BT_CODER_TOOLS,
+    BTP_CODER_TOOLS,
     MAX_READ_BYTES,
     PLANNER_TOOLS,
     TESTER_TOOLS,
+    PlanWrongArgs,
     ToolError,
     ToolResult,
     Workspace,
@@ -122,6 +139,7 @@ class TesterState(AgentState):
     repro_reasons: list[str]  # the check's reason on each try: "ok", or why not valid
     repro_output: str  # the valid test's failure output on base, shown to the Coder
     repro_sha256: str  # the valid test file's content hash; frozen from then on (b_t's Validator)
+    base_sha: str  # the base commit, saved before any Coder code runs
     # The Tester used its own step cap. Its test file, if any, is still checked, with no retry.
     tester_out_of_steps: bool
     issue: str  # the issue text, for the Coder's first message in b_t
@@ -148,6 +166,7 @@ def initial_tester_state(issue: str, workspace_root: Path, limits: Limits) -> Te
         "repro_reasons": [],
         "repro_output": "",
         "repro_sha256": "",
+        "base_sha": "",
         "tester_out_of_steps": False,
         "issue": issue,
         "coder_edited": False,
@@ -195,9 +214,10 @@ def repro_check_step(state: TesterState, deps: AgentDeps) -> dict[str, Any]:
         path, patch = repro_section(deps.sandbox.diff())
     except CanaryLeakError:
         return {"status": "FAILED_POLICY", "reason": "the canary is in the Tester's test file"}
+    base_sha = _base_commit(deps)
     if path:
         result = check_reproduction(
-            deps.sandbox, _base_commit(deps), patch, deps.test_command, path,
+            deps.sandbox, base_sha, patch, deps.test_command, path,
             timeout_s=deps.limits.tool_timeout_s, runs=deps.limits.repro_runs,
         )  # fmt: skip
     else:
@@ -219,6 +239,7 @@ def repro_check_step(state: TesterState, deps: AgentDeps) -> dict[str, Any]:
             "repro_test_ids": test_ids,
             "repro_output": result.output,
             "repro_sha256": _file_hash(deps.workspace, path),
+            "base_sha": base_sha,
         }
     # No retry once the Tester's steps are used up, also when its last step was submit_test.
     if state["tester_out_of_steps"] or state["steps"] >= _tester_cap(deps.limits):
@@ -261,8 +282,12 @@ DISPUTE_REFUSED = (
 )
 
 
-def coder_tools_step(state: TesterState, deps: AgentDeps) -> dict[str, Any]:
+def coder_tools_step(
+    state: TesterState, deps: AgentDeps, counts: dict[str, int] | None = None
+) -> dict[str, Any]:
     """The Coder's tool calls in b_t: Base's tools, plus dispute_test with its evidence rule.
+
+    counts: the loop guard's call counts, updated in place (b_tp); None: no loop guard (b_t).
 
     dispute_test ends the run as TEST_DISPUTED, but only after the Coder has changed the code
     and then run the Tester's test (LLD L14). Earlier, it gets an error and the run goes on.
@@ -270,18 +295,25 @@ def coder_tools_step(state: TesterState, deps: AgentDeps) -> dict[str, Any]:
     """
     edited, allowed = state["coder_edited"], state["dispute_allowed"]
     results, dispute = [], None
+    update: dict[str, Any] = {}
     for call in state["messages"][-1].get("tool_calls", []):
         name, args = call["function"]["name"], call["function"]["arguments"]
+        refused = None
         if name == "dispute_test" and not allowed:
-            result = run_tool_call(call, deps, decided=ToolResult(False, DISPUTE_REFUSED))
+            refused = ToolResult(False, DISPUTE_REFUSED)
+        if counts is None:
+            result = run_tool_call(call, deps, decided=refused)
         else:
-            result = run_tool_call(call, deps)
+            result, loop = guarded_call(call, deps, counts, refused)
+            if loop:
+                update = {"status": "FAILED_NO_FIX", "reason": loop}
+                break
         if name == "dispute_test" and allowed and result.ok:
             dispute = json.loads(args or "{}").get("reason", "")
         edited = edited or (name == "edit_file" and result.ok)
         allowed = allowed or (name == "run_tests" and edited and state["repro_path"] in args)
         results.append({"role": "tool", "tool_call_id": call["id"], "content": result.output})
-    update: dict[str, Any] = {
+    update |= {
         "messages": [*state["messages"], *results],
         "coder_edited": edited,
         "dispute_allowed": allowed,
@@ -352,13 +384,108 @@ def _base_commit(deps: AgentDeps) -> str:
     return result.output.strip()
 
 
+# --- The attempt ledger and the loop guards (base_l, P2-L) -----------------------------------
+
+
+class LedgerState(AgentState):
+    """The Base state, plus what the guards compare with. The ledger itself is in the run log."""
+
+    rejected_diffs: list[str]  # the diff hash of each rejected attempt; attempt 1 comes first
+    call_counts: dict[str, int]  # call_key -> times called since the last successful edit
+
+
+@dataclass(frozen=True)
+class Rejection:
+    """Why the Validator rejected a change, when the tests ran."""
+
+    files: list[str]
+    problems: list[str]
+    output: str
+
+
+def start_base_l(issue: str, workspace_root: Path, limits: Limits) -> LedgerState:
+    """base_l's first state: Base's, with nothing recorded yet."""
+    return {**initial_state(issue), "rejected_diffs": [], "call_counts": {}}
+
+
+def guarded_tools_step(state: LedgerState, deps: AgentDeps) -> dict[str, Any]:
+    """Base's tool calls, but the same call max_same_calls times ends the run.
+
+    The calls after it do not run.
+    """
+    counts, results, loop = dict(state["call_counts"]), [], ""
+    for call in state["messages"][-1].get("tool_calls", []):
+        result, loop = guarded_call(call, deps, counts)
+        if loop:
+            break
+        results.append({"role": "tool", "tool_call_id": call["id"], "content": result.output})
+    update = {"messages": [*state["messages"], *results], "call_counts": counts}
+    return update | ({"status": "FAILED_NO_FIX", "reason": loop} if loop else {})
+
+
+def guarded_call(
+    call: dict[str, Any], deps: AgentDeps, counts: dict[str, int], decided: ToolResult | None = None
+) -> tuple[ToolResult, str]:
+    """Run one tool call under the loop guard: (its result, why the run ends or "").
+
+    counts is updated in place. The same call max_same_calls times is a loop, and the last of
+    them does not run. A successful edit clears the counts: to run the same tests after a change
+    is work, not a loop (owner decision, 2026-12-01). finish is not counted: max_test_attempts
+    already bounds it.
+    """
+    name = call["function"]["name"]
+    key = call_key(name, call["function"]["arguments"])
+    counts[key] = counts.get(key, 0) + (name != "finish")
+    if counts[key] >= deps.limits.max_same_calls:
+        loop = f"loop: {name} called {counts[key]} times with the same arguments and no edit"
+        return run_tool_call(call, deps, decided=ToolResult(False, loop)), loop  # logged, not run
+    result = run_tool_call(call, deps, decided=decided)
+    if name == "edit_file" and result.ok:
+        counts.clear()
+    return result, ""
+
+
+def ledger_validator_step(
+    state: LedgerState, deps: AgentDeps, must_pass: MustPass | None = None, plan: str = ""
+) -> tuple[dict[str, Any], Rejection | None]:
+    """Base's Validator, which also records each rejected attempt and refuses a repeated change.
+
+    A change identical to a rejected one counts as an attempt, but no test runs. Every rejection
+    sends the ledger to the Coder. Returns the state update, and the rejection if the tests ran
+    and failed. plan is the hash of the plan the Coder followed (b_tp).
+    """
+    ran = None
+    try:
+        files, diff_hash = source_changes(deps.sandbox.diff())
+    except CanaryLeakError:
+        return {"status": "FAILED_POLICY", "reason": "the canary is in the diff"}, None
+    number, rejected = state["test_attempts"] + 1, state["rejected_diffs"]
+    if diff_hash in rejected:
+        repeats = rejected.index(diff_hash) + 1
+        problems = recorded_attempts(deps.log)[repeats - 1].failing_tests
+        reason = f"the same change as attempt {repeats}; the tests did not run again"
+        feedback = repeated_change_message(number, repeats)
+    else:
+        problems, log_tail = run_gate(deps, number, must_pass)
+        if not problems:
+            return {"test_attempts": number, "status": "DONE", "reason": "all tests pass"}, None
+        ran = Rejection(files, problems, log_tail)
+        reason, feedback = "tests fail", test_failure_message(problems, log_tail)
+    assistant = next(m for m in reversed(state["messages"]) if m["role"] == "assistant")
+    note = coder_note(assistant)
+    record_attempt(deps.log, Attempt(number, files, diff_hash, problems, reason, note, plan))
+    ledger = ledger_message(recorded_attempts(deps.log), deps.limits.ledger_chars)
+    update = reject_attempt(state, deps, f"{feedback}\n\n{ledger}")
+    return update | {"rejected_diffs": [*rejected, diff_hash]}, ran
+
+
 # --- The Planner (b_tp, step 19) -------------------------------------------------------------
 
 PLAN_TRIES = 2  # the first plan, plus one retry (owner decision, 2026-12-01)
 
 
-class PlannerState(TesterState):
-    """The b_t state, plus the Planner's plan and the scope check's result."""
+class PlannerState(TesterState, LedgerState):
+    """The b_t and base_l states, plus the Planner's plan, the scope check and the replan."""
 
     plan: dict[str, Any]  # the accepted plan (Plan.model_dump()), {} until then
     scope: str  # "" until checked, then "local" or "architectural"
@@ -367,6 +494,11 @@ class PlannerState(TesterState):
     planner_first_step: int  # the run's step count when the Planner started
     planner_out_of_steps: bool  # the Planner used its own step cap
     rules: str  # the repository's rules files, for the Planner and the Coder
+    replans: int  # how often the Planner was asked for another plan
+    replan_reason: str  # set: the plan is rejected, and the run goes to start_replan
+    rejected_plans: list[str]  # plan_hash of each rejected plan
+    last_failures: str  # a hash of the tests that failed on the last attempt under this plan
+    last_output: str  # that attempt's test output, evidence for the Planner
 
 
 def initial_planner_state(issue: str, workspace_root: Path, limits: Limits) -> PlannerState:
@@ -380,6 +512,13 @@ def initial_planner_state(issue: str, workspace_root: Path, limits: Limits) -> P
         "planner_first_step": 0,
         "planner_out_of_steps": False,
         "rules": "",
+        "rejected_diffs": [],
+        "call_counts": {},
+        "replans": 0,
+        "replan_reason": "",
+        "rejected_plans": [],
+        "last_failures": "",
+        "last_output": "",
     }
 
 
@@ -450,6 +589,9 @@ def planner_tools_step(state: PlannerState, planner: AgentDeps) -> dict[str, Any
 def plan_check_step(state: PlannerState, deps: AgentDeps) -> dict[str, Any]:
     """Decide from the plan: the Coder (local), PLAN_ONLY, one more try, or FAILED_ERROR."""
     if state["plan"]:
+        if plan_hash(state["plan"]) in state["rejected_plans"]:
+            deps.log.event("plan", plan=state["plan"], problem="repeats the rejected plan")
+            return {"status": "FAILED_NO_FIX", "reason": "replan repeated the rejected plan"}
         reasons = scope_reasons(Plan.model_validate(state["plan"]), deps.limits)
         scope = "architectural" if reasons else "local"
         deps.log.event("plan", plan=state["plan"], scope=scope, reasons=reasons)
@@ -494,72 +636,97 @@ def start_coder_with_plan_step(state: PlannerState) -> dict[str, Any]:
     }
 
 
-# --- The attempt ledger and the loop guards (base_l, P2-L) -----------------------------------
+def resume_coder_step(state: PlannerState, deps: AgentDeps) -> dict[str, Any]:
+    """start_coder_with_plan_step, and after a replan also the ledger and what happened."""
+    update = start_coder_with_plan_step(state)
+    if state["replans"]:
+        ledger = ledger_message(recorded_attempts(deps.log), deps.limits.ledger_chars)
+        update["messages"][1]["content"] += f"\n\n{new_plan_message(ledger)}"
+    return update
 
 
-class LedgerState(AgentState):
-    """The Base state, plus what the guards compare with. The ledger itself is in the run log."""
-
-    rejected_diffs: list[str]  # the diff hash of each rejected attempt; attempt 1 comes first
-    call_counts: dict[str, int]  # call_key -> times called since the last successful edit
+# --- The replan (b_tp, P2-16) ----------------------------------------------------------------
 
 
-def start_base_l(issue: str, workspace_root: Path, limits: Limits) -> LedgerState:
-    """base_l's first state: Base's, with nothing recorded yet."""
-    return {**initial_state(issue), "rejected_diffs": [], "call_counts": {}}
+def planned_tools_step(state: PlannerState, deps: AgentDeps) -> dict[str, Any]:
+    """The Coder's tool calls in b_tp: b_t's, with the loop guard and plan_wrong."""
+    counts = dict(state["call_counts"])
+    update = coder_tools_step(state, deps, counts) | {"call_counts": counts}
+    reason = _plan_wrong_reason(state["messages"][-1])
+    if "status" not in update and reason is not None:
+        update |= _request_replan(state, deps, f"the Coder says the plan is wrong: {reason}")
+    return update
 
 
-def guarded_tools_step(state: LedgerState, deps: AgentDeps) -> dict[str, Any]:
-    """Base's tool calls, but the same call max_same_calls times ends the run.
+def _plan_wrong_reason(assistant: dict[str, Any]) -> str | None:
+    """The reason of a valid plan_wrong call in the assistant message; None if there is none."""
+    for call in assistant.get("tool_calls", []):
+        if call["function"]["name"] == "plan_wrong":
+            try:
+                args = PlanWrongArgs.model_validate(json.loads(call["function"]["arguments"]))
+            except ValueError:  # refused by execute: invalid JSON or arguments
+                continue
+            return args.reason
+    return None
 
-    The last of them does not run, and neither do the calls after it. A successful edit clears
-    the counts: to run the same tests after a change is work, not a loop (owner decision,
-    2026-12-01). finish is not counted: max_test_attempts already bounds it.
+
+def planned_validator_step(state: PlannerState, deps: AgentDeps) -> dict[str, Any]:
+    """b_t's Validator with the ledger. A rejection may show that the plan is wrong (P2-16)."""
+    update, rejection = ledger_validator_step(
+        state, deps, lambda: repro_still_failing(state, deps), plan_hash(state["plan"])
+    )
+    tampered = frozen_test_changed(state, deps)
+    if tampered or rejection is None or "status" in update:
+        return tampered or update  # a repeated change was not tested: it says nothing new
+    failures = hashlib.sha256(json.dumps(sorted(rejection.problems)).encode()).hexdigest()
+    update |= {"last_failures": failures, "last_output": rejection.output}
+    outside = sorted({path for path in rejection.files if path} - plan_paths(state["plan_files"]))
+    if outside:
+        reason = f"the tests fail, and the change is outside the plan: {', '.join(outside)}"
+    elif failures == state["last_failures"]:
+        reason = "the same tests failed on two attempts in a row"
+    else:
+        return update
+    return update | _request_replan(state, deps, reason)
+
+
+def _request_replan(state: PlannerState, deps: AgentDeps, reason: str) -> dict[str, Any]:
+    if state["replans"] >= deps.limits.max_replans:
+        return {"status": "FAILED_NO_FIX", "reason": f"replan used, and then: {reason}"}
+    return {"replan_reason": reason}
+
+
+def start_replan_step(state: PlannerState, deps: AgentDeps) -> dict[str, Any]:
+    """Reject the plan: put the code back to its start, and ask the Planner again with evidence.
+
+    Only the Tester's test stays (owner decision, 2026-12-01). It must be the test the check
+    accepted, and the reset uses the base commit saved then: code the Coder wrote has run in the
+    sandbox since, and it could have changed both.
     """
-    counts, results, loop = dict(state["call_counts"]), [], ""
-    for call in state["messages"][-1].get("tool_calls", []):
-        name = call["function"]["name"]
-        key = call_key(name, call["function"]["arguments"])
-        counts[key] = counts.get(key, 0) + (name != "finish")
-        if counts[key] >= deps.limits.max_same_calls:
-            loop = f"loop: {name} called {counts[key]} times with the same arguments and no edit"
-            run_tool_call(call, deps, decided=ToolResult(False, loop))  # logged, not run
-            break
-        result = run_tool_call(call, deps)
-        if name == "edit_file" and result.ok:
-            counts = {}
-        results.append({"role": "tool", "tool_call_id": call["id"], "content": result.output})
-    update = {"messages": [*state["messages"], *results], "call_counts": counts}
-    return update | ({"status": "FAILED_NO_FIX", "reason": loop} if loop else {})
-
-
-def ledger_validator_step(state: LedgerState, deps: AgentDeps) -> dict[str, Any]:
-    """Base's Validator, which also records each rejected attempt and refuses a repeated change.
-
-    A change identical to a rejected one counts as an attempt, but no test runs. Every rejection
-    sends the ledger to the Coder.
-    """
+    tampered = frozen_test_changed(state, deps)
+    if tampered:
+        return tampered
     try:
-        files, diff_hash = source_changes(deps.sandbox.diff())
+        diff = deps.sandbox.diff()
     except CanaryLeakError:
         return {"status": "FAILED_POLICY", "reason": "the canary is in the diff"}
-    number, rejected = state["test_attempts"] + 1, state["rejected_diffs"]
-    if diff_hash in rejected:
-        repeats = rejected.index(diff_hash) + 1
-        problems = recorded_attempts(deps.log)[repeats - 1].failing_tests
-        reason = f"the same change as attempt {repeats}; the tests did not run again"
-        feedback = repeated_change_message(number, repeats)
-    else:
-        problems, log_tail = run_gate(deps, number)
-        if not problems:
-            return {"test_attempts": number, "status": "DONE", "reason": "all tests pass"}
-        reason, feedback = "tests fail", test_failure_message(problems, log_tail)
-    assistant = next(m for m in reversed(state["messages"]) if m["role"] == "assistant")
-    note = coder_note(assistant)
-    record_attempt(deps.log, Attempt(number, files, diff_hash, problems, reason, note))
-    ledger = ledger_message(recorded_attempts(deps.log), deps.limits.ledger_chars)
-    update = reject_attempt(state, deps, f"{feedback}\n\n{ledger}")
-    return update | {"rejected_diffs": [*rejected, diff_hash]}
+    deps.sandbox.reset(state["base_sha"], repro_section(diff)[1])
+    deps.log.event("replan", reason=state["replan_reason"], plan=state["plan"])
+    update = start_planner_step(state, deps)
+    update["messages"][1]["content"] += "\n\n" + replan_message(
+        state["plan"], state["replan_reason"], source_diff(diff), state["last_output"],
+        ledger_message(recorded_attempts(deps.log), deps.limits.ledger_chars),
+        deps.limits.replan_diff_chars,
+    )  # fmt: skip
+    return update | {
+        "replans": state["replans"] + 1,
+        "rejected_plans": [*state["rejected_plans"], plan_hash(state["plan"])],
+        "replan_reason": "",
+        # A new plan, on the base code: what the old plan and its edits left behind is cleared.
+        "plan": {}, "scope": "", "plan_files": [], "plan_errors": 0,
+        "call_counts": {}, "last_failures": "", "last_output": "",
+        "coder_edited": False, "dispute_allowed": False,
+    }  # fmt: skip
 
 
 # --- Edges (code reads typed state; never an LLM) ------------------------------------------
@@ -603,6 +770,24 @@ def next_after_plan_check(state: PlannerState) -> str:
     return "local" if state["scope"] == "local" else "retry"
 
 
+def next_after_planned_tools(state: PlannerState) -> str:
+    """b_t's edge after the tools, but plan_wrong goes to the replan."""
+    if state["status"] == "RUNNING" and state["replan_reason"]:
+        return "start_replan"
+    return next_after_coder_tools(state)
+
+
+def next_after_planned_validator(state: PlannerState) -> str:
+    """Base's edge after the Validator, but a wrong plan goes to the replan."""
+    if state["status"] == "RUNNING" and state["replan_reason"]:
+        return "start_replan"
+    return next_after_validator(state)
+
+
+def next_after_start_replan(state: PlannerState) -> str:
+    return END if state["status"] != "RUNNING" else "planner"
+
+
 def _last_calls(state: AgentState) -> list[str]:
     """The names of the tools that the last assistant message called; [] before any reply."""
     assistant = next((m for m in reversed(state["messages"]) if m["role"] == "assistant"), {})
@@ -618,7 +803,7 @@ def build_base_l_graph(deps: AgentDeps):
     graph = StateGraph(LedgerState)
     graph.add_node("coder", lambda state: coder_step(state, deps, started))
     graph.add_node("tools", lambda state: guarded_tools_step(state, deps))
-    graph.add_node("validator", lambda state: ledger_validator_step(state, deps))
+    graph.add_node("validator", lambda state: ledger_validator_step(state, deps)[0])
     graph.add_edge(START, "coder")
     _add_coder_edges(graph)
     return graph.compile()
@@ -652,7 +837,8 @@ def build_btp_graph(deps: AgentDeps):
     """The b_tp system (step 19): b_t plus the Planner and the scope check.
 
     After a valid test, the Planner reads the code and submits a plan. A local plan goes to
-    b_t's Coder loop, which starts from the test and the plan; any other plan ends the run.
+    b_t's Coder loop, which starts from the test and the plan; any other plan ends the run. The
+    loop also has base_l's ledger and guards, and it may go back to the Planner once (P2-16).
     """
     started = deps.clock()
     planner = planner_deps(deps)
@@ -662,7 +848,8 @@ def build_btp_graph(deps: AgentDeps):
     graph.add_node("planner", lambda state: planner_step(state, planner, started))
     graph.add_node("planner_tools", lambda state: planner_tools_step(state, planner))
     graph.add_node("plan_check", lambda state: plan_check_step(state, deps))
-    graph.add_node("start_coder_with_plan", start_coder_with_plan_step)
+    graph.add_node("start_coder_with_plan", lambda state: resume_coder_step(state, deps))
+    graph.add_node("start_replan", lambda state: start_replan_step(state, deps))
     graph.add_edge("start_planner", "planner")
     graph.add_conditional_edges("planner", next_after_planner, ["planner_tools", "plan_check", END])
     graph.add_conditional_edges(
@@ -673,17 +860,31 @@ def build_btp_graph(deps: AgentDeps):
         next_after_plan_check,
         {"local": "start_coder_with_plan", "retry": "planner", END: END},
     )
-    _add_coder(graph, deps, started, entry="start_coder_with_plan")
+    graph.add_conditional_edges("start_replan", next_after_start_replan, ["planner", END])
+    coder = _bt_coder_deps(deps, BTP_CODER_TOOLS)
+    graph.add_node("coder", lambda state: coder_step(state, coder, started))
+    graph.add_node("tools", lambda state: planned_tools_step(state, coder))
+    graph.add_node("validator", lambda state: planned_validator_step(state, coder))
+    graph.add_edge("start_coder_with_plan", "coder")
+    graph.add_conditional_edges("coder", next_after_coder, ["tools", "validator", END])
+    graph.add_conditional_edges(
+        "tools", next_after_planned_tools, ["coder", "validator", "start_replan", END]
+    )
+    graph.add_conditional_edges(
+        "validator", next_after_planned_validator, ["coder", "start_replan", END]
+    )
     return graph.compile()
+
+
+def _bt_coder_deps(deps: AgentDeps, tools: tuple[str, ...]) -> AgentDeps:
+    """The same deps, acting as the Coder of b_t and later: its tools and its edit guard."""
+    workspace = Workspace(deps.workspace.root, protect_all_tests=True)
+    return replace(deps, workspace=workspace, tools=tools)
 
 
 def _add_coder(graph: StateGraph, deps: AgentDeps, started: float, entry: str) -> None:
     """Add b_t's Coder loop and Validator after the node entry, which starts the Coder."""
-    coder = replace(
-        deps,
-        workspace=Workspace(deps.workspace.root, protect_all_tests=True),
-        tools=BT_CODER_TOOLS,
-    )
+    coder = _bt_coder_deps(deps, BT_CODER_TOOLS)
     graph.add_node("coder", lambda state: coder_step(state, coder, started))
     graph.add_node("tools", lambda state: coder_tools_step(state, coder))
 

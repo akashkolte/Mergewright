@@ -311,7 +311,7 @@ text.lane { font: 600 12px var(--mono); fill: var(--muted); letter-spacing: .05e
         <tr><td>Reproduction check fails (passes on base, wrong error type, or flaky)</td><td><code>NOT_REPRODUCED</code></td><td>—</td></tr>
         <tr><td>Plan scope is <code>architectural</code></td><td><code>PLAN_ONLY</code></td><td>—</td></tr>
         <tr><td>Reproduction test still fails, an existing test now fails, or a check finds a blocking problem</td><td>Coder, with the failures or findings</td><td>3 attempts in all (as in Base)</td></tr>
-        <tr><td>Coder calls <code>plan_wrong(reason)</code>, the same failure repeats, or the diff touches files outside the plan</td><td>Planner, with the diff, the failures and the reason</td><td>1 replan per run</td></tr>
+        <tr><td>Coder calls <code>plan_wrong(reason)</code>, the same failure repeats, or the tests fail and the diff touches files outside the plan (a passing diff is <code>DONE</code>; changed 2026-12-01)</td><td>Planner, with the diff, the failures and the reason</td><td>1 replan per run; the code goes back to its start</td></tr>
         <tr><td>The diff is identical to an earlier rejected attempt (same diff hash)</td><td>Refused at once, without running tests; the Coder is told which attempt it repeats and why that one failed (D11)</td><td>counts as an attempt</td></tr>
         <tr><td>The same tool with the same arguments 3 times, with no successful edit between</td><td><code>FAILED_NO_FIX</code>, reason "loop" (spec Section 7)</td><td>—</td></tr>
         <tr><td>A replan names the same files and change as the rejected plan</td><td><code>FAILED_NO_FIX</code>, reason "replan repeated the rejected plan" (D11)</td><td>—</td></tr>

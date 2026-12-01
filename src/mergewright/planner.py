@@ -7,7 +7,10 @@ without a human ends the run as PLAN_ONLY.
 
 from __future__ import annotations
 
-from typing import Annotated, Literal
+import hashlib
+import json
+import posixpath
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -57,3 +60,14 @@ def scope_reasons(plan: Plan, limits: Limits) -> list[str]:
         (files > limits.max_plan_files, f"{files} files, more than {limits.max_plan_files}"),
     ]
     return [reason for broken, reason in rules if broken]
+
+
+def plan_hash(plan: dict[str, Any]) -> str:
+    """One hash per (files, change). Two plans with the same hash ask for the same fix (D11)."""
+    same = [sorted(plan_paths(plan["files"])), " ".join(plan["change"].split()).lower()]
+    return hashlib.sha256(json.dumps(same).encode()).hexdigest()
+
+
+def plan_paths(files: list[str]) -> set[str]:
+    """The files as a git diff writes them: "./pkg/a.py" is "pkg/a.py"."""
+    return {posixpath.normpath(path) for path in files}

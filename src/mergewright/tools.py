@@ -418,6 +418,15 @@ def dispute_test(ws: Workspace, reason: str) -> str:
     return "dispute recorded; the run ends"
 
 
+class PlanWrongArgs(ToolArgs):
+    reason: str = Field(description="Why the plan cannot fix the bug, with evidence from the code")
+
+
+def plan_wrong(ws: Workspace, reason: str) -> str:
+    """The Coder says the plan is wrong. The b_tp graph sends the run back to the Planner, once."""
+    return "recorded; the Planner plans again"
+
+
 @dataclass(frozen=True)
 class ToolSpec:
     name: str
@@ -487,6 +496,13 @@ TOOLS: dict[str, ToolSpec] = {
             dispute_test,
         ),
         ToolSpec(
+            "plan_wrong",
+            "Call only if you are sure the plan cannot fix the bug. The Planner then plans again, "
+            "once in a run, and the code goes back to its start.",
+            PlanWrongArgs,
+            plan_wrong,
+        ),
+        ToolSpec(
             "finish",
             "Call when the fix is complete. The repository's full test suite then runs as the "
             "final check; if tests fail, you get the failures.",
@@ -499,6 +515,8 @@ TOOLS: dict[str, ToolSpec] = {
 CODER_TOOLS = ("read_file", "search_code", "edit_file", "run_tests", "finish")
 # The Coder in b_t (Phase 2) may also say that the Tester's test is wrong.
 BT_CODER_TOOLS = (*CODER_TOOLS, "dispute_test")
+# The Coder in b_tp (step 19) may also say that the Planner's plan is wrong.
+BTP_CODER_TOOLS = (*BT_CODER_TOOLS, "plan_wrong")
 # The Tester writes its one test file but never edits the repository's code (Phase 2).
 TESTER_TOOLS = ("read_file", "search_code", "run_tests", "write_repro_test", "submit_test")
 # The Planner only reads, then submits its plan (Phase 2, step 19).
