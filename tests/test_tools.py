@@ -8,6 +8,8 @@ from mergewright.testing import confirm_failures, gate, parse_pytest_results, ru
 from mergewright.tools import (
     CODER_TOOLS,
     MAX_READ_BYTES,
+    MAX_SEARCH_HITS,
+    MAX_SEARCH_LINE_CHARS,
     REPRO_TEST_FILE,
     TESTER_TOOLS,
     TOOLS,
@@ -83,6 +85,128 @@ def test_search_code_no_match_is_an_empty_list(buggy_calc: Path):
 def test_search_code_invalid_regex_is_an_error(buggy_calc: Path):
     with pytest.raises(ToolError, match="invalid regular expression"):
         search_code(Workspace(buggy_calc), r"def (")
+
+
+def test_search_code_cuts_a_long_line(buggy_calc: Path):
+    (buggy_calc / "table.py").write_text("table = [" + "1, " * 100_000 + "]\n")
+
+    (hit,) = search_code(Workspace(buggy_calc), r"^table")
+
+    assert hit["text"].startswith("table = [1, 1, ")
+    assert hit["text"].endswith(" [truncated]")
+    assert len(hit["text"]) == MAX_SEARCH_LINE_CHARS + len(" [truncated]")
+
+
+def test_search_code_output_stays_small_when_every_hit_is_a_long_line(buggy_calc: Path):
+    (buggy_calc / "table.py").write_text(("row = '" + "x" * 50_000 + "'\n") * 60)
+
+    result = execute(
+        "search_code", json.dumps({"pattern": "^row"}), Workspace(buggy_calc), CODER_TOOLS
+    )
+
+    assert len(json.loads(result.output)) == MAX_SEARCH_HITS + 1  # the last entry is the note
+    assert len(result.output) < 25_000
+
+
+@pytest.mark.parametrize("before, after", [(1_000, 1_000), (1_000, 0), (160, 1_000)])
+def test_search_code_cut_keeps_the_match(buggy_calc: Path, before: int, after: int):
+    # 280 characters: the match fits the limit only if the cut is centered on it.
+    match = "needle" + "n" * 268 + "needle"
+    line = "    " + "a" * before + match + "b" * after
+    (buggy_calc / "table.py").write_text(line + "\n")
+
+    (hit,) = search_code(Workspace(buggy_calc), "needlen+needle")
+
+    assert match in hit["text"]
+    assert hit["text"].startswith("[truncated] ")
+    assert hit["text"].endswith(" [truncated]") == (after > 0)
+    shown = hit["text"].removeprefix("[truncated] ").removesuffix(" [truncated]")
+    assert len(shown) == MAX_SEARCH_LINE_CHARS
+
+
+def test_search_code_cut_shows_the_start_of_a_match_over_the_limit(buggy_calc: Path):
+    (buggy_calc / "table.py").write_text("a" * 1_000 + "needle" + "n" * 1_000 + "\n")
+
+    (hit,) = search_code(Workspace(buggy_calc), "needlen+")
+
+    assert hit["text"].startswith("[truncated] needlen")
+
+
+@pytest.mark.parametrize("extra", [0, 1])
+def test_search_code_says_when_matches_are_left_out(buggy_calc: Path, extra: int):
+    (buggy_calc / "many.py").write_text("needle\n" * (MAX_SEARCH_HITS + extra))
+
+    hits = search_code(Workspace(buggy_calc), "needle")
+
+    assert [h["line"] for h in hits[:MAX_SEARCH_HITS]] == list(range(1, MAX_SEARCH_HITS + 1))
+    notes = hits[MAX_SEARCH_HITS:]
+    assert len(notes) == extra
+    for note in notes:
+        assert f"only the first {MAX_SEARCH_HITS} matches" in note["note"]
+
+
+@pytest.mark.parametrize("count", [1, MAX_SEARCH_HITS])
+def test_search_code_skips_a_symlink_to_a_missing_file(buggy_calc: Path, count: int):
+    (buggy_calc / "many.py").write_text("needle\n" * count)
+    (buggy_calc / "zz_link.py").symlink_to("missing.py")
+
+    hits = search_code(Workspace(buggy_calc), "needle")
+
+    assert len(hits) == count
+
+
+@pytest.mark.parametrize("name", ["loop.py", "loop.txt"])  # matches the glob, does not match
+def test_search_code_skips_a_symlink_loop(buggy_calc: Path, name: str):
+    (buggy_calc / "one.py").write_text("needle\n")
+    (buggy_calc / name).symlink_to(name)
+
+    hits = search_code(Workspace(buggy_calc), "needle")
+
+    assert [hit["path"] for hit in hits] == ["one.py"]
+
+
+@pytest.mark.parametrize("path", ["pkg/one.py", "pkg", "pkg/"])
+def test_search_code_path_limits_the_search(buggy_calc: Path, path: str):
+    (buggy_calc / "pkg").mkdir()
+    (buggy_calc / "pkg" / "one.py").write_text("needle = 1\n")
+    (buggy_calc / "other.py").write_text("needle = 2\n")
+    args = json.dumps({"pattern": "needle", "path": path})
+
+    result = execute("search_code", args, Workspace(buggy_calc), CODER_TOOLS)
+
+    assert json.loads(result.output) == [{"path": "pkg/one.py", "line": 1, "text": "needle = 1"}]
+
+
+def test_search_code_path_to_a_file_does_not_need_to_match_the_glob(buggy_calc: Path):
+    (buggy_calc / "data.json").write_text('{"needle": 1}\n')
+
+    hits = search_code(Workspace(buggy_calc), "needle", path="data.json")
+
+    assert [hit["path"] for hit in hits] == ["data.json"]
+
+
+def test_search_code_glob_still_applies_in_a_folder(buggy_calc: Path):
+    (buggy_calc / "pkg").mkdir()
+    (buggy_calc / "pkg" / "one.py").write_text("needle = 1\n")
+    (buggy_calc / "pkg" / "two.txt").write_text("needle\n")
+
+    hits = search_code(Workspace(buggy_calc), "needle", glob="*.txt", path="pkg")
+
+    assert [hit["path"] for hit in hits] == ["pkg/two.txt"]
+
+
+def test_search_code_missing_path_is_an_error(buggy_calc: Path):
+    with pytest.raises(ToolError, match="path not found"):
+        search_code(Workspace(buggy_calc), "x", path="nope")
+
+
+@pytest.mark.parametrize("path", ["../outside.txt", "/etc/passwd", "link.txt"])
+def test_search_code_blocks_paths_outside_the_workspace(buggy_calc: Path, path: str):
+    (buggy_calc.parent / "outside.txt").write_text("secret")
+    (buggy_calc / "link.txt").symlink_to(buggy_calc.parent / "outside.txt")
+
+    with pytest.raises(ToolError):
+        search_code(Workspace(buggy_calc), "secret", path=path)
 
 
 # --- edit_file -----------------------------------------------------------------------------
