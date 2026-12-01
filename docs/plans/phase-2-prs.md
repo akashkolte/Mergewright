@@ -27,20 +27,22 @@ decision, 2026-12-01: all live runs once, at the end)
 | | (no id) | Fix the three tool problems P2-02 found | ✅ #47 |
 | | P2-L | Attempt ledger and loop guards (`base_l`) | ✅ #48 |
 | | P2-03, P2-04, P2-05 | Re-validate dev, grow dev to 40, Base-40 run | ⏸️ |
-| 17 · Decision rules | P2-06 | Write the decision rules | ⏭️ |
+| 17 · Decision rules | P2-06 | Write the decision rules | 🔍 |
 | 18 · Tester | P2-00, P2-07, P2-08, P2-09, P2-11 | Verdict split, registry, repro check, Tester, `b_t` | ✅ |
 | | P2-10 | `tester-only` run | ✅ #27, #30 |
 | | P2-12 | `b_t` run vs Base | ⏸️ |
 | 19 · Planner | P2-13, P2-14, P2-15 | Repo map and rules files, plan and scope check, `b_tp` | ✅ #37–#39, #43–#45 |
-| | P2-16 | Replan with evidence | 🔍 |
+| | P2-16 | Replan with evidence | ✅ #50 |
 | | P2-17 | `b_tp` run | ⏸️ |
-| 20 · Checks | P2-18, P2-19, P2-20 | Diff checks and tamper detector, lint delta, `s2` | ⬜ |
+| 20 · Checks | P2-18 | Diff checks and tamper detector | ✅ #49 |
+| | P2-19 | Lint and type delta on changed lines | ⏭️ |
+| | P2-20 | Checks in the Validator (`s2`) | ⬜ |
 | | P2-21, P2-22 | Adversarial split (build the tasks) | ⬜ |
 | | P2-23 | `s2` run and adversarial results | ⏸️ |
 | 21 · Reviewer | P2-24, P2-25, P2-27 | Reviewer, calibration set and harness, systems S0 and S1 | ⬜ |
 | | P2-26, P2-28 | Calibration run, final runs and exit tables | ⏸️ |
 
-Build order for what is left: P2-06 → P2-18 → P2-19 → P2-20 → P2-21/22 → P2-24 →
+Build order for what is left: P2-19 → P2-20 → P2-21/22 → P2-24 →
 P2-25 → P2-27, then the final runs.
 
 ## Rules for every PR
