@@ -43,6 +43,21 @@ def repeated_change_message(number: int, repeats: int) -> str:
     )
 
 
+MAX_LISTED_FINDINGS = 20
+
+
+def checks_message(findings: list[str]) -> str:
+    """The Coder's message when the tests pass but the checks block its change (s2)."""
+    listed = "\n".join(f"- {finding}" for finding in findings[:MAX_LISTED_FINDINGS])
+    more = len(findings) - MAX_LISTED_FINDINGS
+    return (
+        "The tests pass, but the checks blocked your change "
+        "(file:line: rule: the line or the problem):\n"
+        f"{listed}" + (f"\n- and {more} more" if more > 0 else "") + "\n"
+        "Fix these problems and keep the tests passing, then call finish with a summary."
+    )
+
+
 # --- Tester (Phase 2) ----------------------------------------------------------------------
 
 TESTER_SYSTEM_PROMPT = """\

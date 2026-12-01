@@ -232,14 +232,16 @@ def run_gate(
     return problems, log_tail
 
 
-def reject_attempt(state: AgentState, deps: AgentDeps, feedback: str) -> dict[str, Any]:
+def reject_attempt(
+    state: AgentState, deps: AgentDeps, feedback: str, why: str = "tests still fail"
+) -> dict[str, Any]:
     """Count a rejected attempt: give up after the last one, else send feedback to the Coder."""
     attempt = state["test_attempts"] + 1
     if attempt >= deps.limits.max_test_attempts:
         return {
             "test_attempts": attempt,
             "status": "FAILED_NO_FIX",
-            "reason": f"tests still fail after {attempt} attempts",
+            "reason": f"{why} after {attempt} attempts",
         }
     message = {"role": "user", "content": feedback}
     return {"test_attempts": attempt, "messages": [*state["messages"], message]}
