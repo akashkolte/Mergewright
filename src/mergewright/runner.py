@@ -4,17 +4,20 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 from mergewright.config import Limits
 from mergewright.environments import Environment
 from mergewright.graph import (
     AgentDeps,
+    AgentState,
     GraphBuilder,
+    StartState,
     build_graph,
-    initial_state,
     recursion_limit,
+    start_base,
 )
 from mergewright.llm import LLMClient
 from mergewright.runlog import RunLog
@@ -32,6 +35,9 @@ class RunResult:
     test_attempts: int
     run_dir: Path
     diff: str
+    # The system's own results beyond Base's state, for example what the reproduction check
+    # found (pipeline.TesterState). Empty for Base.
+    details: dict[str, Any] = field(default_factory=dict)
 
 
 def run_agent(
@@ -43,8 +49,10 @@ def run_agent(
     run_id: str | None = None,
     echo: Callable[[str], None] | None = print,
     build: GraphBuilder = build_graph,
+    start: StartState = start_base,
 ) -> RunResult:
-    """Run one system's graph on the issue. build makes the graph; Base's is the default."""
+    """Run one system's graph on the issue. build makes the graph and start its first state;
+    Base's are the defaults."""
     limits = limits or Limits()
     run_id = run_id or uuid.uuid4().hex[:8]
     run_dir = runs_dir / run_id
@@ -76,7 +84,8 @@ def run_agent(
             known_failing=frozenset(baseline.failures + baseline.errors),
         )
         final = build(deps).invoke(
-            initial_state(issue), config={"recursion_limit": recursion_limit(limits)}
+            start(issue, workspace_dir, limits),
+            config={"recursion_limit": recursion_limit(limits)},
         )
         status, reason = final["status"], final["reason"]
         try:
@@ -102,4 +111,8 @@ def run_agent(
         test_attempts=final["test_attempts"],
         run_dir=run_dir,
         diff=diff,
+        details={key: value for key, value in final.items() if key not in _BASE_FIELDS},
     )
+
+
+_BASE_FIELDS = set(AgentState.__annotations__)  # messages, steps, test_attempts, status, reason

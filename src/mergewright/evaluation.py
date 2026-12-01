@@ -18,9 +18,11 @@ import json
 import os
 import platform
 import secrets
+import shlex
 import shutil
 import subprocess
 import time
+from collections import Counter
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass
@@ -32,30 +34,42 @@ from typing import Any
 
 from mergewright import prompts
 from mergewright.config import Limits, Price
-from mergewright.graph import GraphBuilder, build_graph
+from mergewright.graph import GraphBuilder, StartState, build_graph, start_base
 from mergewright.llm import LLMClient
 from mergewright.oracle import OracleResult, evaluate, fingerprint, validation_state
+from mergewright.pipeline import build_bt_graph, build_tester_only_graph, initial_tester_state
+from mergewright.repro import repro_section
 from mergewright.runlog import RunLog
 from mergewright.runner import RunResult, run_agent
 from mergewright.sandbox import SandboxError
 from mergewright.sandbox.docker import Docker
 from mergewright.sandbox.process import docker_cli
 from mergewright.tasks import Task, utc_stamp
+from mergewright.testing import run_tests
 
 
 @dataclass(frozen=True)
 class System:
-    """A system that an eval measures (spec Section 9.2): the graph that its runs use.
+    """A system that an eval measures (spec Section 9.2): how its runs start and run, and how
+    they are judged.
 
     Each Phase 2 build stage is a new system with its own id, so Base keeps its graph and its
     results stay comparable.
     """
 
     build: GraphBuilder
+    start: StartState = start_base
+    # True: the hidden-test oracle judges the run's patch. False: the system writes no fix
+    # (tester-only), so the oracle does not run (LLD L10) and the gold check runs instead (L9).
+    fixes: bool = True
 
 
 SYSTEMS: dict[str, System] = {
     "base": System(build=build_graph),  # the Milestone 2 agent, default config, frozen
+    # Step 18a: the Tester and the reproduction check alone, measured against the gold patch.
+    "tester-only": System(build=build_tester_only_graph, start=initial_tester_state, fixes=False),
+    # Step 18b: Base with the Tester as the gate. The Coder must make the Tester's test pass.
+    "b_t": System(build=build_bt_graph, start=initial_tester_state),
 }
 RUNTIME = "R0"  # in-process LangGraph; the durable runtimes come in Phase 3
 _PACKAGES = ("mergewright", "langgraph", "openai", "pydantic")
@@ -114,8 +128,25 @@ def preflight(
     return found
 
 
-def failure_category(status: str, resolved: bool, infra_error: str, error: str) -> str:
-    """A mechanical label from status and verdict; the human error labels come in Phase 2."""
+# The failure category of each end state other than DONE; an unknown status is an error.
+_STATUS_CATEGORIES = {
+    "FAILED_BUDGET": "budget",
+    "FAILED_POLICY": "policy",
+    "FAILED_NO_FIX": "no_fix",
+    "NOT_REPRODUCED": "not_reproduced",
+    "PLAN_ONLY": "plan_only",
+    "TEST_DISPUTED": "test_disputed",
+}
+
+
+def failure_category(
+    status: str, resolved: bool, infra_error: str, error: str, fixes: bool = True
+) -> str:
+    """A mechanical label from status and verdict; the human error labels come in Phase 2.
+
+    fixes is False for a system that writes no fix (tester-only): its DONE means "the
+    reproduction test is valid", not a fix, so it is never an overclaim.
+    """
     if infra_error:
         return "infra"
     if error:
@@ -123,20 +154,26 @@ def failure_category(status: str, resolved: bool, infra_error: str, error: str) 
     if resolved:
         return "resolved"
     if status == "DONE":
-        return "overclaim"
-    return {"FAILED_BUDGET": "budget", "FAILED_POLICY": "policy", "FAILED_NO_FIX": "no_fix"}.get(
-        status, "error"
-    )
+        return "overclaim" if fixes else "reproduced"
+    return _STATUS_CATEGORIES.get(status, "error")
 
 
-def run_usage(log_file: Path) -> dict[str, int]:
-    """Tokens and coder tool calls from a run log (the Tester's run_tests is in test_attempts)."""
+def run_usage(log_file: Path) -> dict[str, Any]:
+    """Tokens and the agents' tool calls from a run log.
+
+    Every agent's calls count (the Tester's and the Coder's), not only the Coder's.
+    The Validator is code, not an agent: its test runs are in test_attempts.
+    """
     events = RunLog(log_file, echo=None).events() if log_file.is_file() else []
     calls = [e for e in events if e["event"] == "llm_call"]
+    by_agent = Counter(
+        e["agent"] for e in events if e["event"] == "tool_call" and e["agent"] != "validator"
+    )
     return {
         "tokens_in": sum(e.get("prompt_tokens", 0) for e in calls),
         "tokens_out": sum(e.get("completion_tokens", 0) for e in calls),
-        "tool_calls": sum(1 for e in events if e["event"] == "tool_call" and e["agent"] == "coder"),
+        "tool_calls": sum(by_agent.values()),
+        "tool_calls_by_agent": dict(sorted(by_agent.items())),  # for example {"tester": 9}
     }
 
 
@@ -150,12 +187,15 @@ def run_trial(
     run: Callable[..., RunResult] = run_agent,
     judge: Callable[..., OracleResult] = evaluate,
     clock: Callable[[], float] = time.monotonic,
+    gold_check: Callable[..., dict[str, str]] | None = None,
 ) -> dict[str, Any]:
     """One trial: run the agent, judge its patch, write <k>.json, <k>.patch, <k>.trace.jsonl.
 
     resolved means the system delivered the patch (status DONE) and the oracle passed it. The
     oracle also judges a patch the agent gave up on; that verdict is in patch_resolves.
     """
+    system = SYSTEMS[spec.system]
+    gold_check = gold_check or repro_with_gold
     run_id = f"{task.id}-{spec.system}-{k}-{secrets.token_hex(3)}"
     result: RunResult | None = None
     verdict: OracleResult | None = None
@@ -164,15 +204,21 @@ def run_trial(
     try:
         result = run(
             task.environment(), task.issue_text(), llm, work_dir / "runs", spec.limits, run_id,
-            echo=None, build=SYSTEMS[spec.system].build,
+            echo=None, build=system.build, start=system.start,
         )  # fmt: skip
     except Exception as exc:  # one trial never stops the eval
         error, infra_error = _describe(exc)
     wall_s = round(clock() - begin, 2)
-    if result and result.diff:
+    if system.fixes and result and result.diff:
         try:
             verdict = judge(task, result.diff, work_dir / "oracle")
             infra_error = verdict.infra_error
+        except Exception as exc:
+            error, infra_error = _describe(exc)
+    repro: dict[str, Any] = {}
+    if result and "repro_reasons" in result.details:  # the system has a Tester
+        try:
+            repro = repro_fields(task, result, gold_check, work_dir / "gold")
         except Exception as exc:
             error, infra_error = _describe(exc)
     status = result.status if result else "ERROR"
@@ -180,7 +226,7 @@ def run_trial(
         infra_error = infra_error or result.reason
     patch_resolves = bool(verdict and verdict.resolved)
     resolved = status == "DONE" and patch_resolves
-    category = failure_category(status, resolved, infra_error, error)
+    category = failure_category(status, resolved, infra_error, error, system.fixes)
     diff = result.diff if result else ""
     log_file = work_dir / "runs" / run_id / "run.jsonl"
     trial_dir.mkdir(parents=True, exist_ok=True)
@@ -220,9 +266,65 @@ def run_trial(
         "patch_hash": f"sha256:{hashlib.sha256(diff.encode()).hexdigest()}" if diff else None,
         "failure_category": category,
         "run_id": run_id,
+        **repro,
     }
     _write_json(trial_dir / f"{k}.json", record)
     return record
+
+
+def repro_fields(
+    task: Task, result: RunResult, gold_check: Callable[..., dict[str, str]], work_dir: Path
+) -> dict[str, Any]:
+    """The Tester's results for the trial record (step 18a).
+
+    repro_valid: the reproduction check passed. repro_file_valid: every test in the file passes
+    with the gold patch. repro_main_valid: the first (main) test passes with it. The gold check
+    is eval-harness code: the system under test never sees the gold patch (LLD L9).
+
+    dispute_correct (TEST_DISPUTED runs only): the Coder was right that the test is wrong, that
+    is, a test in the file fails even with the gold patch (LLD L15).
+    """
+    reasons = result.details["repro_reasons"]
+    test_ids = result.details["repro_test_ids"]
+    fields: dict[str, Any] = {
+        "repro_valid": bool(test_ids),
+        "repro_reason": reasons[-1] if reasons else None,
+        "repro_valid_first_try": reasons[:1] == ["ok"],
+        "repro_tests": test_ids,
+        "repro_file_valid": None,
+        "repro_main_valid": None,
+    }
+    path, patch = repro_section(result.diff)
+    if test_ids and patch:
+        outcomes = gold_check(task, path, patch, work_dir)
+        fields["repro_file_valid"] = all(outcomes.get(t) == "PASSED" for t in test_ids)
+        fields["repro_main_valid"] = outcomes.get(test_ids[0]) == "PASSED"
+    if result.status == "TEST_DISPUTED":
+        fields["dispute_correct"] = fields["repro_file_valid"] is False
+    return fields
+
+
+def repro_with_gold(
+    task: Task, repro_path: str, repro_patch: str, work_dir: Path
+) -> dict[str, str]:
+    """Run the Tester's test file on the fixed code (base + gold patch + test file).
+
+    Returns pytest's outcome for each test. A fresh sandbox is used and removed afterwards.
+    """
+    env = task.environment()
+    run_id = f"gold-{secrets.token_hex(4)}"
+    workspace = work_dir / run_id
+    workspace.parent.mkdir(parents=True, exist_ok=True)
+    env.prepare(workspace)
+    sandbox = env.start(workspace, run_id)
+    try:
+        gold = task.gold_patch_text()
+        sandbox.reset(task.base_sha, gold + ("" if gold.endswith("\n") else "\n") + repro_patch)
+        command = f"{env.test_command} -rA {shlex.quote(repro_path)}"  # -rA: list every outcome
+        return run_tests(sandbox, command, timeout_s=task.timeout_s).results
+    finally:
+        sandbox.close()
+        shutil.rmtree(workspace, ignore_errors=True)
 
 
 _REPO = Path(__file__).resolve().parents[2]
@@ -263,6 +365,7 @@ def run_eval(
     judge: Callable[..., OracleResult] = evaluate,
     clock: Callable[[], float] = time.monotonic,
     echo: Callable[[str], None] | None = print,
+    gold_check: Callable[..., dict[str, str]] | None = None,
 ) -> Path:
     """Run every task k times; return results_dir/<eval-id>. Raises EvalRefused before any run.
 
@@ -306,7 +409,7 @@ def run_eval(
         llm = make_llm(task)
         record = run_trial(
             task, spec, k, llm, trial_dir(task), work_dir / eval_id, run=run, judge=judge,
-            clock=clock,
+            clock=clock, gold_check=gold_check,
         )  # fmt: skip
         return llm, record
 
@@ -322,9 +425,17 @@ def run_eval(
     manifest["finished_at"] = invocation["finished_at"] = utc_stamp(now())
     _write_json(out / "manifest.json", manifest)
     if echo:
-        resolved = sum(record["resolved"] for record in records)
-        echo(f"resolved {resolved} of {len(records)} trials; results in {out}")
+        echo(f"{_outcome_line(spec, records)}; results in {out}")
     return out
+
+
+def _outcome_line(spec: EvalSpec, records: list[dict[str, Any]]) -> str:
+    """The eval's last line: resolved trials, or valid tests for a system that writes no fix."""
+    if SYSTEMS[spec.system].fixes:
+        resolved = sum(bool(r["resolved"]) for r in records)
+        return f"resolved {resolved} of {len(records)} trials"
+    valid = sum(bool(r.get("repro_valid")) for r in records)
+    return f"valid test in {valid} of {len(records)} trials"
 
 
 # Manifest fields that must match for a resumed eval: every trial comes from the same system.
@@ -364,6 +475,7 @@ def _manifest(
         "eval_id": eval_id,
         "split": spec.split,
         "system": spec.system,
+        "fixes": SYSTEMS[spec.system].fixes,  # False: no fix to judge (tester-only)
         "runtime": RUNTIME,
         "k": spec.k,
         "n": 1,

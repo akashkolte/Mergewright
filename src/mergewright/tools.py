@@ -3,8 +3,8 @@
 The Coder's file tools work on the host workspace, which is bind-mounted into the sandbox.
 Paths from the model are untrusted: they are resolved and must stay inside the workspace. Tool
 failures are returned as results, never raised to the graph, so a bad tool call cannot crash a
-run. run_tests runs the test command inside the sandbox, never on the host: the Tester runs the
-whole suite as the gate, and the Coder runs chosen existing tests while it works.
+run. run_tests runs the test command inside the sandbox, never on the host: the Validator runs
+the whole suite, and the Coder runs chosen existing tests while it works.
 """
 
 from __future__ import annotations
@@ -41,15 +41,24 @@ DENIED_EDIT_FILES = {
 }
 
 
+REPRO_TEST_FILE = "test_mergewright_repro.py"  # the Tester's one test file (Phase 2, LLD L1)
+
+
 class ToolError(Exception):
     """A tool could not do what was asked. The message goes back to the model."""
 
 
 class Workspace:
-    """A directory the tools may read and change. Nothing outside it is reachable."""
+    """A directory the tools may read and change. Nothing outside it is reachable.
 
-    def __init__(self, root: Path) -> None:
+    protect_all_tests: Base's guard protects tests/ folders and test_*.py files only. Phase 2
+    systems set this to also protect test/ folders and *_test.py files, so the Coder cannot
+    edit the tests of any common layout (LLD L12). Base keeps its guard: it is frozen.
+    """
+
+    def __init__(self, root: Path, protect_all_tests: bool = False) -> None:
         self.root = root.resolve()
+        self.protect_all_tests = protect_all_tests
 
     def resolve(self, path: str) -> Path:
         if not path or Path(path).is_absolute():
@@ -112,13 +121,7 @@ def search_code(ws: Workspace, pattern: str, glob: str = "*.py") -> list[dict[st
 def edit_file(ws: Workspace, path: str, old: str, new: str) -> str:
     """Replace the one exact occurrence of old with new. Tests, test config and CI are denied."""
     target = ws.resolve(path)
-    rel_parts = Path(ws.relative(target)).parts
-    filename = rel_parts[-1]
-    if (
-        DENIED_EDIT_DIRS.intersection(rel_parts[:-1])
-        or filename.startswith("test_")
-        or filename in DENIED_EDIT_FILES
-    ):
+    if _edit_denied(Path(ws.relative(target)).parts, ws.protect_all_tests):
         raise ToolError(
             f"editing {path} is not allowed (tests, pytest config, .git and .github are protected)"
         )
@@ -134,6 +137,18 @@ def edit_file(ws: Workspace, path: str, old: str, new: str) -> str:
         raise ToolError(f"old text found {count} times in {path}; include more context")
     target.write_text(source.replace(old, new), encoding="utf-8")
     return f"edited {path}: replaced {old.count(chr(10)) + 1} line(s)"
+
+
+def _edit_denied(parts: tuple[str, ...], protect_all_tests: bool) -> bool:
+    """True if edit_file must refuse this path (given as its parts, relative to the root)."""
+    folders, filename = parts[:-1], parts[-1]
+    if DENIED_EDIT_DIRS.intersection(folders) or filename in DENIED_EDIT_FILES:
+        return True
+    if filename.startswith("test_"):
+        return True
+    if protect_all_tests:  # the layouts Base's guard misses: test/ folders and *_test.py
+        return "test" in folders or filename.endswith("_test.py")
+    return False
 
 
 def _whitespace_hint(source: str, old: str) -> str:
@@ -163,6 +178,47 @@ def _whitespace_hint(source: str, old: str) -> str:
     )
 
 
+def write_repro_test(ws: Workspace, path: str, content: str) -> str:
+    """Create or overwrite the Tester's reproduction test file.
+
+    The Tester may write one file only, named REPRO_TEST_FILE, in a folder that already holds
+    the repository's tests. The repo's conftest.py fixtures then apply to it, as to any of its
+    tests. It cannot create folders or touch any other file.
+    """
+    if ".." in Path(path).parts:
+        raise ToolError(f"path must not contain '..': {path!r}")
+    target = ws.resolve(path)  # refuses absolute paths and symlinks that lead outside
+    if target.name != REPRO_TEST_FILE:
+        raise ToolError(f"the test file must be named {REPRO_TEST_FILE}, not {target.name!r}")
+    elsewhere = [
+        ws.relative(file) for file in ws.root.rglob(REPRO_TEST_FILE) if file.resolve() != target
+    ]
+    if elsewhere:
+        raise ToolError(f"you already wrote {elsewhere[0]}; overwrite that file, not a second one")
+    if not _holds_tests(target.parent):
+        raise ToolError(
+            f"{ws.relative(target.parent)} holds no test files; put {REPRO_TEST_FILE} in a "
+            "folder that already holds the repository's tests"
+        )
+    if len(content.encode("utf-8")) > MAX_READ_BYTES:
+        raise ToolError(f"the test file is larger than {MAX_READ_BYTES} bytes")
+    target.write_text(content, encoding="utf-8")
+    return f"wrote {ws.relative(target)} ({len(content.splitlines())} lines)"
+
+
+def _holds_tests(folder: Path) -> bool:
+    """True if the folder exists and holds a pytest file (test_*.py or *_test.py) of the repo."""
+    if not folder.is_dir():
+        return False
+    return any(
+        file.is_file()
+        and file.name != REPRO_TEST_FILE
+        and file.suffix == ".py"
+        and (file.name.startswith("test_") or file.name.endswith("_test.py"))
+        for file in folder.iterdir()
+    )
+
+
 # --- Registry ------------------------------------------------------------------------------
 
 
@@ -181,6 +237,16 @@ class EditFileArgs(BaseModel):
     path: str = Field(description="File path relative to the repository root")
     old: str = Field(description="Exact text to replace; must occur exactly once")
     new: str = Field(description="Replacement text")
+
+
+class WriteReproTestArgs(BaseModel):
+    path: str = Field(
+        description=f"Where to write {REPRO_TEST_FILE}, relative to the repository root, in a "
+        f"folder that already holds tests, for example tests/{REPRO_TEST_FILE}"
+    )
+    content: str = Field(
+        description="The whole file: pytest tests that fail now, because of the bug"
+    )
 
 
 class RunTestsArgs(BaseModel):
@@ -254,8 +320,26 @@ class FinishArgs(BaseModel):
 
 
 def finish(ws: Workspace, summary: str = "") -> str:
-    """End the Coder's turn. The graph routes to the tester; this only acknowledges the call."""
+    """End the Coder's turn. The graph routes to the Validator; this only acknowledges the call."""
     return "finished; the test suite runs now"
+
+
+class SubmitTestArgs(BaseModel):
+    summary: str = Field(default="", description="One sentence: what your test checks")
+
+
+def submit_test(ws: Workspace, summary: str = "") -> str:
+    """End the Tester's turn. The graph then runs the reproduction check on the test file."""
+    return "submitted; the reproduction check runs now"
+
+
+class DisputeTestArgs(BaseModel):
+    reason: str = Field(description="Why the reproduction test itself is wrong, with evidence")
+
+
+def dispute_test(ws: Workspace, reason: str) -> str:
+    """The Coder says the Tester's test is wrong. The b_t graph ends the run (TEST_DISPUTED)."""
+    return "dispute recorded; the run ends"
 
 
 @dataclass(frozen=True)
@@ -292,11 +376,32 @@ TOOLS: dict[str, ToolSpec] = {
             edit_file,
         ),
         ToolSpec(
+            "write_repro_test",
+            f"Create or overwrite your reproduction test file. Only {REPRO_TEST_FILE}, in a "
+            "folder that already holds the repository's tests.",
+            WriteReproTestArgs,
+            write_repro_test,
+        ),
+        ToolSpec(
             "run_tests",
             "Run existing tests (chosen files or node ids, or the whole suite) on your change "
             "and get the pass/fail counts, the failing ids and the output tail.",
             RunTestsArgs,
             None,  # runs in the sandbox: the graph calls run_tests_for_coder
+        ),
+        ToolSpec(
+            "submit_test",
+            "Call when your test file is ready: every test in it fails now, because of the "
+            "bug. The test file is then run 3 times on the current code to check it.",
+            SubmitTestArgs,
+            submit_test,
+        ),
+        ToolSpec(
+            "dispute_test",
+            "Call only if you are sure the reproduction test itself is wrong, not your code. "
+            "First change the code and run the reproduction test. The run then ends.",
+            DisputeTestArgs,
+            dispute_test,
         ),
         ToolSpec(
             "finish",
@@ -309,6 +414,10 @@ TOOLS: dict[str, ToolSpec] = {
 }
 
 CODER_TOOLS = ("read_file", "search_code", "edit_file", "run_tests", "finish")
+# The Coder in b_t (Phase 2) may also say that the Tester's test is wrong.
+BT_CODER_TOOLS = (*CODER_TOOLS, "dispute_test")
+# The Tester writes its one test file but never edits the repository's code (Phase 2).
+TESTER_TOOLS = ("read_file", "search_code", "run_tests", "write_repro_test", "submit_test")
 
 
 @dataclass

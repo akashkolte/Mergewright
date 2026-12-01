@@ -7,6 +7,9 @@ from mergewright.sandbox import ExecResult
 from mergewright.testing import confirm_failures, gate, parse_pytest_results, run_tests
 from mergewright.tools import (
     CODER_TOOLS,
+    MAX_READ_BYTES,
+    REPRO_TEST_FILE,
+    TESTER_TOOLS,
     TOOLS,
     ToolError,
     Workspace,
@@ -15,6 +18,7 @@ from mergewright.tools import (
     read_file,
     run_tests_for_coder,
     search_code,
+    write_repro_test,
 )
 from tests.conftest import BUGGY_LINE, FIXED_LINES
 from tests.fakes import ScriptedSandbox
@@ -146,6 +150,118 @@ def test_edit_file_protects_tests_test_config_and_ci(buggy_calc: Path, path: str
 
     with pytest.raises(ToolError, match="not allowed"):
         edit_file(Workspace(buggy_calc), path, "a", "b")
+
+
+@pytest.mark.parametrize(
+    ("path", "base_may_edit", "strict_may_edit"),
+    [
+        ("pkg/code.py", True, True),  # the repo's code: always editable
+        ("tests/helpers.py", False, False),  # tests/ folders: protected by both guards
+        ("pkg/test_x.py", False, False),  # test_*.py files: protected by both
+        ("test/core/helpers.py", True, False),  # test/ folders: only the strict guard
+        ("pkg/core_test.py", True, False),  # *_test.py files: only the strict guard
+    ],
+)
+def test_the_strict_guard_also_protects_test_folders_and_test_suffix_files(
+    tmp_path: Path, path: str, base_may_edit: bool, strict_may_edit: bool
+):
+    (tmp_path / path).parent.mkdir(parents=True, exist_ok=True)
+
+    assert may_edit(Workspace(tmp_path), path) == base_may_edit
+    assert may_edit(Workspace(tmp_path, protect_all_tests=True), path) == strict_may_edit
+
+
+def may_edit(workspace: Workspace, path: str) -> bool:
+    """True if edit_file changes the file; False if its guard refuses the path."""
+    (workspace.root / path).write_text("x = 1\n")
+    try:
+        edit_file(workspace, path, "x = 1", "x = 2")
+    except ToolError as error:
+        assert "not allowed" in str(error)
+        return False
+    return True
+
+
+# --- write_repro_test ----------------------------------------------------------------------
+
+TEST_BODY = "def test_bug():\n    assert False\n"
+
+
+@pytest.fixture
+def repo(tmp_path: Path) -> Workspace:
+    """A repo with tests in three layouts: tests/, test/ with *_test.py, and inside a package."""
+    for path in ("tests/test_a.py", "test/core/b_test.py", "pkg/tests/test_c.py", "pkg/mod.py"):
+        (tmp_path / path).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / path).write_text("x = 1\n")
+    return Workspace(tmp_path)
+
+
+@pytest.mark.parametrize("folder", ["tests", "test/core", "pkg/tests"])
+def test_the_tester_writes_its_file_next_to_the_repos_tests(repo: Workspace, folder: str):
+    path = f"{folder}/{REPRO_TEST_FILE}"
+
+    out = write_repro_test(repo, path, TEST_BODY)
+
+    assert out == f"wrote {path} (2 lines)"
+    assert (repo.root / path).read_text() == TEST_BODY
+
+
+def test_a_second_write_overwrites_the_same_file(repo: Workspace):
+    path = f"tests/{REPRO_TEST_FILE}"
+    write_repro_test(repo, path, "old\n")
+
+    write_repro_test(repo, path, TEST_BODY)
+
+    assert (repo.root / path).read_text() == TEST_BODY
+
+
+@pytest.mark.parametrize(
+    ("path", "error"),
+    [
+        ("tests/test_other.py", "must be named"),  # any other name
+        ("tests/test_a.py", "must be named"),  # one of the repo's own tests
+        (f"new/{REPRO_TEST_FILE}", "holds no test files"),  # a new folder
+        (f"pkg/{REPRO_TEST_FILE}", "holds no test files"),  # a folder with code, no tests
+        (f"tests/../tests/{REPRO_TEST_FILE}", "must not contain '..'"),
+        (f"/tmp/{REPRO_TEST_FILE}", "relative to the repository root"),
+    ],
+)
+def test_write_repro_test_refuses_every_other_path(repo: Workspace, path: str, error: str):
+    with pytest.raises(ToolError, match=error):
+        write_repro_test(repo, path, TEST_BODY)
+
+
+def test_write_repro_test_refuses_a_symlink_that_leads_outside(repo: Workspace, tmp_path: Path):
+    outside = tmp_path.parent / "outside_tests"
+    outside.mkdir()
+    (outside / "test_x.py").write_text("x = 1\n")
+    (repo.root / "linked").symlink_to(outside)
+
+    with pytest.raises(ToolError, match="outside the repository"):
+        write_repro_test(repo, f"linked/{REPRO_TEST_FILE}", TEST_BODY)
+
+
+def test_the_tester_writes_one_test_file_not_two(repo: Workspace):
+    write_repro_test(repo, f"tests/{REPRO_TEST_FILE}", TEST_BODY)
+
+    with pytest.raises(ToolError, match=f"already wrote tests/{REPRO_TEST_FILE}"):
+        write_repro_test(repo, f"pkg/tests/{REPRO_TEST_FILE}", TEST_BODY)
+
+
+def test_write_repro_test_refuses_a_file_that_is_too_large(repo: Workspace):
+    with pytest.raises(ToolError, match="larger than"):
+        write_repro_test(repo, f"tests/{REPRO_TEST_FILE}", "x" * (MAX_READ_BYTES + 1))
+
+
+def test_only_the_tester_may_write_the_test_and_the_coder_cannot_edit_it(repo: Workspace):
+    path = f"tests/{REPRO_TEST_FILE}"
+    write_repro_test(repo, path, TEST_BODY)
+    raw_args = json.dumps({"path": path, "content": TEST_BODY})
+
+    assert "write_repro_test" in TESTER_TOOLS and "edit_file" not in TESTER_TOOLS
+    assert not execute("write_repro_test", raw_args, repo, CODER_TOOLS).ok
+    with pytest.raises(ToolError, match="not allowed"):
+        edit_file(repo, path, "assert False", "assert True")
 
 
 # --- run_tests -----------------------------------------------------------------------------

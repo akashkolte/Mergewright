@@ -11,7 +11,7 @@ from __future__ import annotations
 import json
 import random
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -30,7 +30,10 @@ from mergewright.stats import (
 )
 
 # evaluation.failure_category labels, in table order; unknown labels follow, sorted.
-CATEGORIES = ("resolved", "overclaim", "no_fix", "budget", "policy", "infra", "error")
+# The runs that decline to write a fix (Phase 2). They are unresolved, and reported apart so that
+# a system cannot look careful by abstaining often.
+ABSTENTIONS = ("not_reproduced", "plan_only", "test_disputed")
+CATEGORIES = ("resolved", "overclaim", "no_fix", *ABSTENTIONS, "budget", "policy", "infra", "error")
 
 NOTES = (
     "Resolved: the agent ended DONE and the hidden-test oracle passed its patch. The task is "
@@ -40,6 +43,8 @@ NOTES = (
     "as not resolved in the resolve rate. Spec 9.1 re-runs them once; this report does not.",
     "Overclaim: trials that ended DONE but failed the hidden tests / trials that ended DONE "
     "without an infra error.",
+    "Abstention: trials that declined to write a fix (NOT_REPRODUCED, PLAN_ONLY, TEST_DISPUTED) "
+    "/ all trials. They count as not resolved in the resolve rate.",
     "Tokens and $ per resolved: the totals over all trials / resolved trials. $ is n/a if a "
     "trial has no cost (no price configured) or no trial resolved.",
 )
@@ -72,6 +77,15 @@ class EvalResult:
         model = self.manifest["model"]
         return ", ".join(model["served"]) or model["requested"]
 
+    @property
+    def fixes(self) -> bool:
+        """False for a system that writes no fix (tester-only): it has no resolve rate."""
+        return self.manifest.get("fixes", True)  # evals made before Phase 2 all fix
+
+    @property
+    def has_tester(self) -> bool:
+        return any("repro_valid" in record for record in self.records())
+
     def outcomes(self, task: str) -> list[bool]:
         return [bool(record["resolved"]) for record in self.trials[task]]
 
@@ -103,6 +117,7 @@ class Summary:
     pass_hat_k: float
     pass_at_k: float
     overclaim: float | None  # None: no trial ended DONE
+    abstention: float  # share of all trials that ended in an abstention
     infra: float
     tokens_per_resolved: float | None  # None: no trial resolved
     cost_per_resolved: float | None  # None: no trial resolved, or a cost is unknown
@@ -129,6 +144,7 @@ def summarize(ev: EvalResult, rng: random.Random, resamples: int = RESAMPLES) ->
         pass_hat_k=pass_hat_k(tasks),
         pass_at_k=pass_at_k(tasks),
         overclaim=overclaims / len(claimed) if claimed else None,
+        abstention=sum(1 for r in records if r["failure_category"] in ABSTENTIONS) / len(records),
         infra=sum(1 for r in records if r["infra_error"]) / len(records),
         tokens_per_resolved=tokens / resolved if resolved else None,
         cost_per_resolved=sum(costs) / resolved if known_cost else None,
@@ -155,18 +171,27 @@ def render(evals: Sequence[EvalResult], seed: int = 0, resamples: int = RESAMPLE
     warnings = _warnings(evals)
     if warnings:
         lines += ["**Warnings**", "", *(f"- {w}" for w in warnings), ""]
-    lines += ["## Results", "", *_results(evals, seed, resamples), ""]
-    lines += [f"- {note}" for note in NOTES] + [""]
-    lines += ["## Failure categories", "", *_categories(evals), ""]
-    if len(evals) > 1:
-        lines += ["## Comparisons", "", *_comparisons(evals, seed, resamples), ""]
+    fixing = [ev for ev in evals if ev.fixes]
+    if fixing:
+        lines += ["## Results", "", *_results(fixing, seed, resamples), ""]
+        lines += [f"- {note}" for note in NOTES] + [""]
+        lines += ["## Failure categories", "", *_categories(fixing), ""]
+    if len(fixing) > 1:
+        lines += ["## Comparisons", "", *_comparisons(fixing, seed, resamples), ""]
+    testing = [ev for ev in evals if ev.has_tester]
+    if testing:
+        lines += ["## Tester", "", *_tester(testing, seed, resamples), ""]
+        lines += [f"- {note}" for note in TESTER_NOTES] + [""]
+        lines += ["## Reproduction check reasons", "", *_repro_reasons(testing), ""]
+        lines += ["## Disputes", "", *_disputes(testing), ""]
+        lines += [f"- {DISPUTE_NOTE}", ""]
     lines += ["## Provenance", "", *_provenance(evals)]
     return "\n".join(lines) + "\n"
 
 
 def _results(evals: Sequence[EvalResult], seed: int, resamples: int) -> list[str]:
     header = ["system", "eval", "split", "model", "tasks", "k", "resolved [95 % CI]", "pass^k",
-              "pass@k", "overclaim", "infra", "tokens / resolved", "$ / resolved",
+              "pass@k", "overclaim", "abstention", "infra", "tokens / resolved", "$ / resolved",
               "wall p50 / p95", "mean steps"]  # fmt: skip
     rows = []
     for ev in evals:
@@ -174,7 +199,8 @@ def _results(evals: Sequence[EvalResult], seed: int, resamples: int) -> list[str
         rows.append([
             ev.system, ev.eval_id, ev.manifest["split"], ev.model, str(len(ev.trials)),
             str(ev.manifest["k"]), f"{_pct(s.rate)} {_interval(s.interval)}",
-            _pct(s.pass_hat_k), _pct(s.pass_at_k), _pct(s.overclaim), _pct(s.infra),
+            _pct(s.pass_hat_k), _pct(s.pass_at_k), _pct(s.overclaim), _pct(s.abstention),
+            _pct(s.infra),
             _number(s.tokens_per_resolved, "{:,.0f}"), _number(s.cost_per_resolved, "${:.4f}"),
             f"{s.wall_p50:.1f} s / {s.wall_p95:.1f} s", _number(s.mean_steps, "{:.1f}"),
         ])  # fmt: skip
@@ -188,6 +214,73 @@ def _categories(evals: Sequence[EvalResult]) -> list[str]:
     pairs = zip(evals, counts, strict=True)
     rows = [[ev.label, *(str(found[c]) for c in columns)] for ev, found in pairs]
     return _table(["system (eval)", *columns], rows)
+
+
+# The Tester's four rates (step 18a): a column name, and the test a trial must pass to count.
+# A field that is missing (a trial that ended in an error) counts as not passed.
+TESTER_RATES = (
+    # The test showed the bug on the Tester's first try, without the retry.
+    ("reproduced, 1st try", lambda r: r.get("repro_valid_first_try")),
+    # The test showed the bug, on the first try or after the one retry.
+    ("reproduced", lambda r: r.get("repro_valid")),
+    # It showed the bug, and every test in the file passes with the gold patch.
+    ("file valid", lambda r: r.get("repro_valid") and r.get("repro_file_valid")),
+    # It showed the bug, and the main (first) test passes with the gold patch.
+    ("main test valid", lambda r: r.get("repro_valid") and r.get("repro_main_valid")),
+)
+TESTER_NOTES = (
+    "Reproduced: the Tester's test failed on the unfixed code, 3 of 3 runs, because of the bug "
+    "(the reproduction check). 1st try: without the one retry.",
+    "Valid: reproduced, and it passes once the gold patch (the developers' fix) is applied. "
+    "File: every test in the file passes; main test: the first one does.",
+    "Each rate is the mean over tasks of a task's share of trials; the interval is a bootstrap "
+    "over tasks, as for the resolve rate. A trial with an error counts as not reproduced.",
+)
+
+
+def _tester(evals: Sequence[EvalResult], seed: int, resamples: int) -> list[str]:
+    header = ["system (eval)", "tasks", "k", *(f"{name} [95 % CI]" for name, _ in TESTER_RATES)]
+    rows = []
+    for ev in evals:
+        rates = [_rate(ev, passes, seed, resamples) for _, passes in TESTER_RATES]
+        rows.append([ev.label, str(len(ev.trials)), str(ev.manifest["k"]), *rates])
+    return _table(header, rows)
+
+
+def _rate(ev: EvalResult, passes: Callable[[dict], Any], seed: int, resamples: int) -> str:
+    """One rate as "40.0% [20.0, 60.0]": scored per task, like the resolve rate."""
+    scores = []
+    for trials in ev.trials.values():
+        scores.append(task_score([bool(passes(record)) for record in trials]))
+    interval = bootstrap_ci(scores, random.Random(seed), resamples)
+    return f"{_pct(mean(scores))} {_interval(interval)}"
+
+
+def _repro_reasons(evals: Sequence[EvalResult]) -> list[str]:
+    """How the last check of each trial ended: ok, or why the test was not good enough."""
+    counts = [Counter(r.get("repro_reason") or "none" for r in ev.records()) for ev in evals]
+    columns = sorted({reason for found in counts for reason in found})
+    pairs = zip(evals, counts, strict=True)
+    rows = [[ev.label, *(str(found[c]) for c in columns)] for ev, found in pairs]
+    return _table(["system (eval)", *columns], rows)
+
+
+DISPUTE_NOTE = (
+    "Disputes: trials where the Coder said the Tester's test is wrong (TEST_DISPUTED). Correct: "
+    "the test really is wrong, that is, it fails even with the gold patch."
+)
+
+
+def _disputes(evals: Sequence[EvalResult]) -> list[str]:
+    rows = []
+    for ev in evals:
+        records = ev.records()
+        disputed = [r for r in records if r["status"] == "TEST_DISPUTED"]
+        correct = sum(1 for r in disputed if r.get("dispute_correct"))
+        rows.append(
+            [ev.label, f"{len(disputed)} of {len(records)}", f"{correct} of {len(disputed)}"]
+        )
+    return _table(["system (eval)", "disputes", "correct"], rows)
 
 
 def _comparisons(evals: Sequence[EvalResult], seed: int, resamples: int) -> list[str]:

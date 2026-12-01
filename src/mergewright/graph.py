@@ -1,10 +1,15 @@
-"""The workflow graph: a bounded Coder <-> Tester loop in LangGraph.
+"""The workflow graph: a bounded Coder <-> Validator loop in LangGraph.
+
+The Validator is code, not an agent: it runs the full test suite after the Coder finishes.
+Today it checks one rule, the regression gate (testing.gate). Phase 2 adds the reproduction
+test (PR 11) and the checks on the patch (step 20) to the same node. The Tester of Phase 2 is
+an LLM agent that writes a reproduction test; it is not this node.
 
     START -> coder -> tools -> coder ...        (the model calls read/search/edit tools)
-             tools -> tester                   (the model called finish)
-             coder -> tester                   (the model replied without a tool call)
-             tester -> coder                   (tests fail, attempts left)
-             tester -> END                     (DONE, or FAILED_NO_FIX)
+             tools -> validator                (the model called finish)
+             coder -> validator                (the model replied without a tool call)
+             validator -> coder                (tests fail, attempts left)
+             validator -> END                  (DONE, or FAILED_NO_FIX)
              coder -> END                      (FAILED_BUDGET, FAILED_INFRA or FAILED_ERROR)
 
 The node bodies are plain functions that take their deps as an argument, so a durable runtime
@@ -16,6 +21,7 @@ from __future__ import annotations
 import time
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
+from pathlib import Path
 from typing import Any, Literal, TypedDict
 
 from langgraph.graph import END, START, StateGraph
@@ -29,6 +35,7 @@ from mergewright.testing import DEFAULT_TEST_COMMAND, confirm_failures, gate, ru
 from mergewright.tools import (
     CODER_TOOLS,
     TOOLS,
+    ToolResult,
     Workspace,
     execute,
     run_tests_for_coder,
@@ -42,6 +49,10 @@ Status = Literal[
     "FAILED_INFRA",
     "FAILED_ERROR",
     "FAILED_POLICY",
+    # Abstentions (Phase 2): the run declines to write a fix. No graph produces them yet.
+    "NOT_REPRODUCED",  # no valid failing test for the issue
+    "PLAN_ONLY",  # the fix is too big for an autonomous run; only the plan is posted
+    "TEST_DISPUTED",  # the Coder says the reproduction test is wrong
 ]
 
 
@@ -66,6 +77,19 @@ class AgentDeps:
     test_command: str = DEFAULT_TEST_COMMAND
     # FAILED and ERROR ids at base: the gate ignores them, and the Coder sees them marked.
     known_failing: frozenset[str] = frozenset()
+    # The agent these nodes act for: its name in the run log, and the only tools it may call.
+    # The Coder by default; the Tester (Phase 2) reuses the same nodes with its own values.
+    agent: str = "coder"
+    tools: tuple[str, ...] = CODER_TOOLS
+
+
+# Builds a run's first state from the issue, the workspace and the limits. Each system names one.
+StartState = Callable[[str, Path, Limits], dict[str, Any]]
+
+
+def start_base(issue: str, workspace_root: Path, limits: Limits) -> AgentState:
+    """Base's first state: only the issue is needed."""
+    return initial_state(issue)
 
 
 def initial_state(issue: str) -> AgentState:
@@ -95,7 +119,7 @@ def coder_step(state: AgentState, deps: AgentDeps, started: float) -> dict[str, 
     step = state["steps"] + 1
     begin = deps.clock()
     try:
-        response = deps.llm.complete(state["messages"], [TOOLS[n].schema() for n in CODER_TOOLS])
+        response = deps.llm.complete(state["messages"], [TOOLS[n].schema() for n in deps.tools])
     except LLMError as exc:
         deps.log.event("llm_error", step=step, error=str(exc))
         status = "FAILED_INFRA" if isinstance(exc, LLMUnavailable) else "FAILED_ERROR"
@@ -117,36 +141,60 @@ def tools_step(state: AgentState, deps: AgentDeps) -> dict[str, Any]:
     """Run the tool calls in the last assistant message."""
     results = []
     for call in state["messages"][-1].get("tool_calls", []):
-        name, args = call["function"]["name"], call["function"]["arguments"]
-        begin = deps.clock()
-        if name == "run_tests":
-            result = run_tests_for_coder(
-                deps.sandbox,
-                deps.test_command,
-                args,
-                deps.limits.tool_timeout_s,
-                deps.known_failing,
-            )
-        else:
-            result = execute(name, args, deps.workspace, CODER_TOOLS)
-        # A command in the sandbox can copy the canary into a workspace file.
-        output, leaked = deps.sandbox.canary.redact(result.output)
-        deps.log.event(
-            "tool_call",
-            agent="coder",
-            tool=name,
-            args=args,
-            ok=result.ok,
-            output=output,
-            canary_leaked=leaked,
-            seconds=round(deps.clock() - begin, 3),
-        )
-        results.append({"role": "tool", "tool_call_id": call["id"], "content": output})
+        result = run_tool_call(call, deps)
+        results.append({"role": "tool", "tool_call_id": call["id"], "content": result.output})
     return {"messages": [*state["messages"], *results]}
 
 
-def tester_step(state: AgentState, deps: AgentDeps) -> dict[str, Any]:
-    """Run the test suite and decide: done, give up, or send the failures to the coder."""
+def run_tool_call(
+    call: dict[str, Any], deps: AgentDeps, decided: ToolResult | None = None
+) -> ToolResult:
+    """Run one tool call from the model, log it, and return its result, canary redacted.
+
+    decided: a result the caller already decided (the tool is then not run), for example a
+    refused dispute_test in b_t. It is logged like any other call.
+    """
+    name, args = call["function"]["name"], call["function"]["arguments"]
+    begin = deps.clock()
+    if decided is not None:
+        result = decided
+    elif name == "run_tests" and name in deps.tools:
+        result = run_tests_for_coder(
+            deps.sandbox,
+            deps.test_command,
+            args,
+            deps.limits.tool_timeout_s,
+            deps.known_failing,
+        )
+    else:
+        result = execute(name, args, deps.workspace, deps.tools)
+    # A command in the sandbox can copy the canary into a workspace file.
+    output, leaked = deps.sandbox.canary.redact(result.output)
+    deps.log.event(
+        "tool_call",
+        agent=deps.agent,
+        tool=name,
+        args=args,
+        ok=result.ok,
+        output=output,
+        canary_leaked=leaked,
+        seconds=round(deps.clock() - begin, 3),
+    )
+    return ToolResult(result.ok, output)
+
+
+# Extra tests a system requires to pass, beyond the suite: (ids still failing, their output).
+MustPass = Callable[[], tuple[list[str], str]]
+
+
+def validator_step(
+    state: AgentState, deps: AgentDeps, must_pass: MustPass | None = None
+) -> dict[str, Any]:
+    """Run the test suite and decide: done, give up, or send the failures to the coder.
+
+    must_pass adds tests that must pass too. Base has none; b_t requires the Tester's
+    reproduction tests (Phase 2, LLD L13).
+    """
     attempt = state["test_attempts"] + 1
     begin = deps.clock()
     report = run_tests(deps.sandbox, deps.test_command, timeout_s=deps.limits.tool_timeout_s)
@@ -156,9 +204,14 @@ def tester_step(state: AgentState, deps: AgentDeps) -> dict[str, Any]:
         gate(report, deps.known_failing),
         deps.limits.tool_timeout_s,
     )
+    log_tail = report.log_tail
+    if must_pass:
+        still_failing, output = must_pass()
+        problems = [*problems, *(test for test in still_failing if test not in problems)]
+        log_tail = output if still_failing else log_tail  # show the Coder why those fail
     deps.log.event(
         "tool_call",
-        agent="tester",
+        agent="validator",
         tool="run_tests",
         args="{}",
         ok=not problems,
@@ -176,7 +229,7 @@ def tester_step(state: AgentState, deps: AgentDeps) -> dict[str, Any]:
         }
     feedback = {
         "role": "user",
-        "content": test_failure_message(problems, report.log_tail),
+        "content": test_failure_message(problems, log_tail),
     }
     return {"test_attempts": attempt, "messages": [*state["messages"], feedback]}
 
@@ -184,17 +237,17 @@ def tester_step(state: AgentState, deps: AgentDeps) -> dict[str, Any]:
 def next_after_coder(state: AgentState) -> str:
     if state["status"] != "RUNNING":
         return END
-    return "tools" if state["messages"][-1].get("tool_calls") else "tester"
+    return "tools" if state["messages"][-1].get("tool_calls") else "validator"
 
 
 def next_after_tools(state: AgentState) -> str:
-    """To the tester when the assistant message whose calls just ran called finish."""
+    """To the Validator when the assistant message whose calls just ran called finish."""
     assistant = next(m for m in reversed(state["messages"]) if m["role"] == "assistant")
     names = [call["function"]["name"] for call in assistant.get("tool_calls", [])]
-    return "tester" if "finish" in names else "coder"
+    return "validator" if "finish" in names else "coder"
 
 
-def next_after_tester(state: AgentState) -> str:
+def next_after_validator(state: AgentState) -> str:
     return END if state["status"] != "RUNNING" else "coder"
 
 
@@ -202,19 +255,19 @@ def assemble_graph(
     *,
     coder: Callable[..., Any],
     tools: Callable[..., Any],
-    tester: Callable[..., Any],
+    validator: Callable[..., Any],
     after_coder: Callable[..., Any],
     after_tools: Callable[..., Any],
-    after_tester: Callable[..., Any],
+    after_validator: Callable[..., Any],
 ) -> StateGraph:
-    """The Coder <-> Tester topology, with the given node and edge functions. Not compiled."""
+    """The Coder <-> Validator topology, with the given node and edge functions. Not compiled."""
     graph = StateGraph(AgentState)
-    for name, node in (("coder", coder), ("tools", tools), ("tester", tester)):
+    for name, node in (("coder", coder), ("tools", tools), ("validator", validator)):
         graph.add_node(name, node)
     graph.add_edge(START, "coder")
-    graph.add_conditional_edges("coder", after_coder, ["tools", "tester", END])
-    graph.add_conditional_edges("tools", after_tools, ["coder", "tester"])
-    graph.add_conditional_edges("tester", after_tester, ["coder", END])
+    graph.add_conditional_edges("coder", after_coder, ["tools", "validator", END])
+    graph.add_conditional_edges("tools", after_tools, ["coder", "validator"])
+    graph.add_conditional_edges("validator", after_validator, ["coder", END])
     return graph
 
 
@@ -228,10 +281,10 @@ def build_graph(deps: AgentDeps):
     return assemble_graph(
         coder=lambda state: coder_step(state, deps, started),
         tools=lambda state: tools_step(state, deps),
-        tester=lambda state: tester_step(state, deps),
+        validator=lambda state: validator_step(state, deps),
         after_coder=next_after_coder,
         after_tools=next_after_tools,
-        after_tester=next_after_tester,
+        after_validator=next_after_validator,
     ).compile()
 
 

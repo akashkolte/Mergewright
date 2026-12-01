@@ -241,7 +241,7 @@ def test_a_record_without_a_fingerprint_is_stale(task: Task):
     assert validation_state(task)[0] == "stale"
 
 
-def test_the_fingerprint_covers_the_verdict_code_and_the_replay_file(task: Task, tmp_path: Path):
+def test_the_fingerprint_covers_the_verdict_code_and_the_replay_files(task: Task, tmp_path: Path):
     package = tmp_path / "pkg"
     (package / "sandbox").mkdir(parents=True)
     for name in ("oracle.py", "testing.py", "sandbox/docker.py", "graph.py", "tools.py"):
@@ -256,6 +256,8 @@ def test_the_fingerprint_covers_the_verdict_code_and_the_replay_file(task: Task,
     (package / "sandbox" / "docker.py").write_text("# v2\n")
     second = fingerprint(task, package)
     (task.path / "replay.json").write_text("{}")
+    third = fingerprint(task, package)
+    (task.path / "replay.tester-only.json").write_text("{}")  # another system's responses
 
-    assert len({first, second, fingerprint(task, package)}) == 3
+    assert len({first, second, third, fingerprint(task, package)}) == 4
     assert first.startswith("sha256:")

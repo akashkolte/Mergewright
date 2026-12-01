@@ -1,0 +1,313 @@
+"""The Phase 2 pipeline: agents and checks around the Coder (docs/plans/phase-2.html).
+
+Two systems so far. The Tester is an LLM agent that writes one test showing the bug; the
+check is code that decides if the test is good enough (repro.py). Code, never an LLM, decides
+where the run goes next.
+
+The Tester part, the same in both systems:
+
+    START -> tester -> tester_tools -> tester ...   (the Tester reads code and writes its test)
+             tester_tools -> repro_check            (the Tester called submit_test)
+             tester -> repro_check                  (the Tester replied without a tool call)
+             repro_check -> tester                  (not valid, one retry left)
+             repro_check -> END                     (not valid twice: NOT_REPRODUCED)
+             tester -> END                          (FAILED_BUDGET, FAILED_INFRA or FAILED_ERROR)
+
+When the test is valid:
+
+    tester-only (step 18a):  repro_check -> reproduced -> END  (DONE; no Coder)
+    b_t (step 18b):          repro_check -> start_coder -> coder ...  (Base's loop, where the
+                             Validator also requires the Tester's tests to pass, and the
+                             Coder may end the run with dispute_test: TEST_DISPUTED)
+
+The Tester reuses the Coder's agent nodes (graph.coder_step and graph.tools_step), with its
+own name, tools and step cap. See "Step 18 low-level design" in docs/plans/phase-2-prs.md.
+"""
+
+from __future__ import annotations
+
+import json
+import shlex
+from dataclasses import replace
+from pathlib import Path
+from typing import Any
+
+from langgraph.graph import END, START, StateGraph
+
+from mergewright.config import Limits
+from mergewright.graph import (
+    AgentDeps,
+    AgentState,
+    coder_step,
+    next_after_coder,
+    next_after_tools,
+    next_after_validator,
+    run_tool_call,
+    tools_step,
+    validator_step,
+)
+from mergewright.prompts import (
+    CODER_SYSTEM_PROMPT,
+    TESTER_SYSTEM_PROMPT,
+    coder_repro_message,
+    repro_retry_message,
+    tester_message,
+)
+from mergewright.repomap import repo_map
+from mergewright.repro import ReproResult, check_reproduction, repro_section
+from mergewright.sandbox import CanaryLeakError
+from mergewright.sandbox.docker import GIT
+from mergewright.testing import run_tests
+from mergewright.tools import BT_CODER_TOOLS, TESTER_TOOLS, ToolResult, Workspace
+
+
+class TesterState(AgentState):
+    """The Base state, plus what the reproduction check found. Edges read only these fields."""
+
+    repro_path: str  # the Tester's test file, once the check found it valid
+    repro_test_ids: list[str]  # its tests, once valid; the Coder must make them pass
+    repro_reasons: list[str]  # the check's reason on each try: "ok", or why not valid
+    repro_output: str  # the valid test's failure output on base, shown to the Coder
+    issue: str  # the issue text, for the Coder's first message in b_t
+    # The evidence dispute_test needs in b_t (LLD L14): the Coder changed the code, and then
+    # ran the Tester's test.
+    coder_edited: bool
+    dispute_allowed: bool
+
+
+def initial_tester_state(issue: str, workspace_root: Path, limits: Limits) -> TesterState:
+    """The Tester's first messages: its rules, then the issue and the repo map."""
+    repo = repo_map(workspace_root, limits.repo_map_chars)
+    return {
+        "messages": [
+            {"role": "system", "content": TESTER_SYSTEM_PROMPT},
+            {"role": "user", "content": tester_message(issue, repo)},
+        ],
+        "steps": 0,
+        "test_attempts": 0,
+        "status": "RUNNING",
+        "reason": "",
+        "repro_path": "",
+        "repro_test_ids": [],
+        "repro_reasons": [],
+        "repro_output": "",
+        "issue": issue,
+        "coder_edited": False,
+        "dispute_allowed": False,
+    }
+
+
+def tester_deps(deps: AgentDeps) -> AgentDeps:
+    """The same deps, acting as the Tester: its name, its tools and its step cap.
+
+    The cap never goes above the run's own cap, so all agents together stay within Base's
+    budget.
+    """
+    cap = min(deps.limits.tester_max_steps, deps.limits.max_steps)
+    return replace(
+        deps, agent="tester", tools=TESTER_TOOLS, limits=replace(deps.limits, max_steps=cap)
+    )
+
+
+# --- Nodes ---------------------------------------------------------------------------------
+
+
+def repro_check_step(state: TesterState, deps: AgentDeps) -> dict[str, Any]:
+    """Check the Tester's test file, then decide: valid, one more try, or NOT_REPRODUCED."""
+    try:
+        path, patch = repro_section(deps.sandbox.diff())
+    except CanaryLeakError:
+        return {"status": "FAILED_POLICY", "reason": "the canary is in the Tester's test file"}
+    if path:
+        result = check_reproduction(
+            deps.sandbox, _base_commit(deps), patch, deps.test_command, path,
+            timeout_s=deps.limits.tool_timeout_s, runs=deps.limits.repro_runs,
+        )  # fmt: skip
+    else:
+        result = ReproResult(False, "no_file", [])
+    reasons = [*state["repro_reasons"], result.reason]
+    deps.log.event(
+        "repro_check",
+        attempt=len(reasons),
+        path=path,
+        valid=result.valid,
+        reason=result.reason,
+        outcomes=result.outcomes_per_run,
+    )
+    if result.valid:
+        test_ids = list(result.outcomes_per_run[0])  # pytest's order: the main test comes first
+        return {
+            "repro_reasons": reasons,
+            "repro_path": path,
+            "repro_test_ids": test_ids,
+            "repro_output": result.output,
+        }
+    if len(reasons) >= deps.limits.repro_tries:
+        reason = f"no valid reproduction test after {len(reasons)} tries: {result.reason}"
+        return {"repro_reasons": reasons, "status": "NOT_REPRODUCED", "reason": reason}
+    retry = {"role": "user", "content": repro_retry_message(result.reason, result.output)}
+    return {"repro_reasons": reasons, "messages": [*state["messages"], retry]}
+
+
+def reproduced_step(state: TesterState) -> dict[str, Any]:
+    """End of the tester-only system: the test is valid, and no Coder runs."""
+    return {
+        "status": "DONE",
+        "reason": f"the reproduction test shows the bug: {state['repro_path']}",
+    }
+
+
+def start_coder_step(state: TesterState) -> dict[str, Any]:
+    """Hand over to the Coder in b_t: a fresh conversation, with the Tester's test as the target.
+
+    The step count is not reset: all agents share the run's step budget (LLD L6).
+    """
+    message = coder_repro_message(
+        state["issue"], state["repro_path"], state["repro_test_ids"], state["repro_output"]
+    )
+    return {
+        "messages": [
+            {"role": "system", "content": CODER_SYSTEM_PROMPT},
+            {"role": "user", "content": message},
+        ]
+    }
+
+
+DISPUTE_REFUSED = (
+    "dispute_test is not allowed yet: first change the code, then run the reproduction test "
+    "with run_tests. Keep working on the fix."
+)
+
+
+def coder_tools_step(state: TesterState, deps: AgentDeps) -> dict[str, Any]:
+    """The Coder's tool calls in b_t: Base's tools, plus dispute_test with its evidence rule.
+
+    dispute_test ends the run as TEST_DISPUTED, but only after the Coder has changed the code
+    and then run the Tester's test (LLD L14). Earlier, it gets an error and the run goes on.
+    The test never goes back to the Tester: that would let the target move.
+    """
+    edited, allowed = state["coder_edited"], state["dispute_allowed"]
+    results, dispute = [], None
+    for call in state["messages"][-1].get("tool_calls", []):
+        name, args = call["function"]["name"], call["function"]["arguments"]
+        if name == "dispute_test" and not allowed:
+            result = run_tool_call(call, deps, decided=ToolResult(False, DISPUTE_REFUSED))
+        else:
+            result = run_tool_call(call, deps)
+        if name == "dispute_test" and allowed and result.ok:
+            dispute = json.loads(args or "{}").get("reason", "")
+        edited = edited or (name == "edit_file" and result.ok)
+        allowed = allowed or (name == "run_tests" and edited and state["repro_path"] in args)
+        results.append({"role": "tool", "tool_call_id": call["id"], "content": result.output})
+    update: dict[str, Any] = {
+        "messages": [*state["messages"], *results],
+        "coder_edited": edited,
+        "dispute_allowed": allowed,
+    }
+    if dispute is not None:
+        update |= {"status": "TEST_DISPUTED", "reason": f"the Coder disputes the test: {dispute}"}
+    return update
+
+
+def next_after_coder_tools(state: TesterState) -> str:
+    """Base's edge after the tools, but a dispute ends the run."""
+    return END if state["status"] != "RUNNING" else next_after_tools(state)
+
+
+def repro_still_failing(state: TesterState, deps: AgentDeps) -> tuple[list[str], str]:
+    """The Tester's tests that do not pass on the Coder's change, and their output.
+
+    The file is run by its path: some repos collect only *_test.py files, so the full suite
+    may skip test_mergewright_repro.py (LLD L13).
+    """
+    path, test_ids = state["repro_path"], state["repro_test_ids"]
+    command = f"{deps.test_command} -rA {shlex.quote(path)}"  # -rA: list every outcome
+    report = run_tests(deps.sandbox, command, timeout_s=deps.limits.tool_timeout_s)
+    failing = [test for test in test_ids if report.results.get(test) != "PASSED"]
+    return failing, report.log_tail
+
+
+def _base_commit(deps: AgentDeps) -> str:
+    """The commit the workspace is on. Agents never commit, so it is the task's base commit."""
+    result = deps.sandbox.exec([*GIT, "rev-parse", "HEAD"], timeout_s=60)
+    return result.output.strip()
+
+
+# --- Edges (code reads typed state; never an LLM) ------------------------------------------
+
+
+def next_after_tester(state: TesterState) -> str:
+    if state["status"] != "RUNNING":
+        return END
+    return "tester_tools" if state["messages"][-1].get("tool_calls") else "repro_check"
+
+
+def next_after_tester_tools(state: TesterState) -> str:
+    """To the check when the Tester's last message called submit_test; else back to it."""
+    assistant = next(m for m in reversed(state["messages"]) if m["role"] == "assistant")
+    names = [call["function"]["name"] for call in assistant.get("tool_calls", [])]
+    return "repro_check" if "submit_test" in names else "tester"
+
+
+def next_after_repro_check(state: TesterState) -> str:
+    if state["status"] != "RUNNING":
+        return END
+    return "valid" if state["repro_test_ids"] else "retry"
+
+
+# --- Graphs --------------------------------------------------------------------------------
+
+
+def build_tester_only_graph(deps: AgentDeps):
+    """The tester-only system (step 18a): the Tester and the check, with no Coder."""
+    graph = StateGraph(TesterState)
+    _add_tester(graph, deps, deps.clock(), when_valid="reproduced")
+    graph.add_node("reproduced", reproduced_step)
+    graph.add_edge("reproduced", END)
+    return graph.compile()
+
+
+def build_bt_graph(deps: AgentDeps):
+    """The b_t system (step 18b): Base plus the Tester as the gate, and nothing else new.
+
+    After a valid test, Base's Coder loop runs as in Base, with two changes: the Coder starts
+    from the Tester's test, and the Validator also requires that test to pass. The Coder's
+    edit guard also protects test/ folders and *_test.py files (LLD L12).
+    """
+    started = deps.clock()
+    coder = replace(
+        deps,
+        workspace=Workspace(deps.workspace.root, protect_all_tests=True),
+        tools=BT_CODER_TOOLS,
+    )
+    graph = StateGraph(TesterState)
+    _add_tester(graph, deps, started, when_valid="start_coder")
+    graph.add_node("start_coder", start_coder_step)
+    graph.add_node("coder", lambda state: coder_step(state, coder, started))
+    graph.add_node("tools", lambda state: coder_tools_step(state, coder))
+
+    def validator(state: TesterState) -> dict[str, Any]:
+        """Base's Validator, which here also requires the Tester's tests to pass."""
+        return validator_step(state, coder, must_pass=lambda: repro_still_failing(state, coder))
+
+    graph.add_node("validator", validator)
+    graph.add_edge("start_coder", "coder")
+    graph.add_conditional_edges("coder", next_after_coder, ["tools", "validator", END])
+    graph.add_conditional_edges("tools", next_after_coder_tools, ["coder", "validator", END])
+    graph.add_conditional_edges("validator", next_after_validator, ["coder", END])
+    return graph.compile()
+
+
+def _add_tester(graph: StateGraph, deps: AgentDeps, started: float, when_valid: str) -> None:
+    """Add the Tester part (see the module docstring); a valid test goes to when_valid."""
+    tester = tester_deps(deps)
+    # coder_step and tools_step are the shared agent nodes; tester_deps makes them the Tester.
+    graph.add_node("tester", lambda state: coder_step(state, tester, started))
+    graph.add_node("tester_tools", lambda state: tools_step(state, tester))
+    graph.add_node("repro_check", lambda state: repro_check_step(state, deps))
+    graph.add_edge(START, "tester")
+    graph.add_conditional_edges("tester", next_after_tester, ["tester_tools", "repro_check", END])
+    graph.add_conditional_edges("tester_tools", next_after_tester_tools, ["tester", "repro_check"])
+    graph.add_conditional_edges(
+        "repro_check", next_after_repro_check, {"valid": when_valid, "retry": "tester", END: END}
+    )
