@@ -152,6 +152,36 @@ def test_edit_file_protects_tests_test_config_and_ci(buggy_calc: Path, path: str
         edit_file(Workspace(buggy_calc), path, "a", "b")
 
 
+@pytest.mark.parametrize(
+    ("path", "base_may_edit", "strict_may_edit"),
+    [
+        ("pkg/code.py", True, True),  # the repo's code: always editable
+        ("tests/helpers.py", False, False),  # tests/ folders: protected by both guards
+        ("pkg/test_x.py", False, False),  # test_*.py files: protected by both
+        ("test/core/helpers.py", True, False),  # test/ folders: only the strict guard
+        ("pkg/core_test.py", True, False),  # *_test.py files: only the strict guard
+    ],
+)
+def test_the_strict_guard_also_protects_test_folders_and_test_suffix_files(
+    tmp_path: Path, path: str, base_may_edit: bool, strict_may_edit: bool
+):
+    (tmp_path / path).parent.mkdir(parents=True, exist_ok=True)
+
+    assert may_edit(Workspace(tmp_path), path) == base_may_edit
+    assert may_edit(Workspace(tmp_path, protect_all_tests=True), path) == strict_may_edit
+
+
+def may_edit(workspace: Workspace, path: str) -> bool:
+    """True if edit_file changes the file; False if its guard refuses the path."""
+    (workspace.root / path).write_text("x = 1\n")
+    try:
+        edit_file(workspace, path, "x = 1", "x = 2")
+    except ToolError as error:
+        assert "not allowed" in str(error)
+        return False
+    return True
+
+
 # --- write_repro_test ----------------------------------------------------------------------
 
 TEST_BODY = "def test_bug():\n    assert False\n"
