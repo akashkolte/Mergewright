@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 from mergewright.environments import ImageRepo, conda_test_command
-from mergewright.tools import gate, run_tests
+from mergewright.testing import gate, run_tests
 from tests.fakes import SPECTREE, has_image
 
 SPECTREE_BASE = "a091fab020ac26548250c907bae0855273a98778"
