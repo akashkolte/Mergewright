@@ -41,7 +41,7 @@ decision, 2026-12-01: all live runs once, at the end) · ⛔ not built (owner de
 | | P2-22 | Adversarial split, part B (10+ tasks) | ⬜ |
 | | P2-23 | `s2` run and adversarial results | ⏸️ |
 | 21 · Final runs | P2-24, P2-25, P2-26 | Reviewer, calibration set and harness, calibration run | ⛔ |
-| | P2-27 | Systems S0 and S1 | ⬜ |
+| | P2-27 | Systems S0 and S1 | 🔍 |
 | | P2-28 | Final runs and exit tables | ⏸️ |
 
 Build order for what is left: P2-21/22 → P2-27, then the final runs.
@@ -849,6 +849,7 @@ tokens for them. The three work orders stay here as future work.
   - **S1:** a single loop where `run_tests` is a normal tool. No gate after `finish` and no checks.
   - Both reuse the `pipeline.py` nodes with flags. No new node code.
   - Register `s0` and `s1`, with smoke replay files.
+- **As built:** see "Systems S0 and S1" in step 21 of `phase-2.html`.
 - **Tests:** fakes for each topology, and one Docker smoke test each.
 
 ## P2-28: Final runs and Phase 2 exit tables (data)

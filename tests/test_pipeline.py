@@ -13,6 +13,7 @@ import pytest
 from langgraph.graph import END
 
 from mergewright.config import Limits
+from mergewright.evaluation import SYSTEMS
 from mergewright.graph import AgentDeps, recursion_limit
 from mergewright.llm import LLMResponse, ScriptedLLM, ToolCall
 from mergewright.pipeline import (
@@ -1042,3 +1043,117 @@ def test_a_block_between_two_test_failures_is_not_two_failures_in_a_row(repo: Pa
 
     assert (final["status"], final["test_attempts"], final["replans"]) == ("DONE", 4, 0)
     assert findings(events) == [["new_dependency"], []]
+
+
+# --- s0 and s1: the ablations (P2-27) --------------------------------------------------------
+
+READ_INIT = call("read_file", path=INIT)
+RUN_TESTS = call("run_tests", test_ids=[])
+
+
+@pytest.fixture
+def ablation(repo: Path, monkeypatch):
+    """Run an ablation on the repo, with one test that WRONG_FIX breaks. Returns the final
+    state, the log events, and per LLM call the last messages and the offered tools."""
+    commit_file(
+        repo, "tests/test_old.py",
+        "from pkg import add\n\ndef test_old():\n    assert add(1, 0) == 1\n",
+    )  # fmt: skip
+    seen = []
+
+    class Kept(ScriptedLLM):
+        def complete(self, messages, tools):
+            offered = {t["function"]["name"]: t["function"]["description"] for t in tools}
+            seen.append((messages, offered))
+            return super().complete(messages, tools)
+
+    monkeypatch.setattr("tests.test_pipeline.ScriptedLLM", Kept)
+
+    def run(system: str, replies: list[LLMResponse]):
+        build, start = SYSTEMS[system].build, SYSTEMS[system].start
+        final, events = run_tester(repo, replies, build=build, start=start)
+        return final, events, seen
+
+    return run
+
+
+def agent_tools(events: list[dict]) -> list[tuple[str, str]]:
+    return [(e["agent"], e["tool"]) for e in events if e["event"] == "tool_call"]
+
+
+def test_s0_plans_and_writes_one_patch_with_no_tester(ablation):
+    final, events, _ = ablation("s0", [submit_plan(), FIX, FINISH])
+
+    assert (final["status"], final["test_attempts"], final["steps"]) == ("DONE", 1, 3)
+    assert agent_tools(events) == [
+        ("planner", "submit_plan"), ("coder", "edit_file"), ("coder", "finish"),
+        ("validator", "run_tests"),
+    ]  # fmt: skip
+    assert "repro_reasons" not in final  # a trial record must not look as if a Tester ran
+
+
+def test_s0_prompts_name_no_test_and_promise_no_feedback(ablation):
+    _, _, seen = ablation("s0", [submit_plan(), FIX, FINISH])
+    (planner, _), (coder, offered) = seen[0], seen[1]
+
+    assert "You are the Planner agent" in planner[0]["content"]
+    assert "fails now" not in planner[0]["content"] + planner[1]["content"]
+    assert "add ignores its second argument" in planner[1]["content"]
+    assert "def add (1)" in planner[1]["content"]  # the repo map
+    text = coder[0]["content"] + coder[1]["content"]
+    assert "You are the Coder agent" in text and "Files to change: pkg/__init__.py" in text
+    for absent in ("already exists", "dispute_test", "plan_wrong", "Use run_tests", "you\nget the"):
+        assert absent not in text
+    assert list(offered) == ["read_file", "search_code", "edit_file", "finish"]
+    assert "no test results" in text and "no test results" in offered["finish"]
+
+
+def test_s0_cannot_run_tests(ablation):
+    _, events, seen = ablation("s0", [submit_plan(), RUN_TESTS, FIX, FINISH])
+
+    (refused,) = [e for e in events if e["event"] == "tool_call" and e["tool"] == "run_tests"
+                  and e["agent"] == "coder"]  # fmt: skip
+    assert not refused["ok"]
+
+
+def test_s0_ends_after_one_failed_gate_with_no_way_back(ablation):
+    final, events, seen = ablation("s0", [submit_plan(), WRONG_FIX, FINISH, FIX, FINISH])
+
+    assert (final["status"], final["test_attempts"]) == ("FAILED_NO_FIX", 1)
+    assert len(seen) == 3  # the replies after the failed gate were never asked for
+    assert agent_tools(events)[-1] == ("validator", "run_tests")
+
+
+def test_s0_ends_plan_only_on_a_too_big_plan(ablation):
+    files = [f"pkg/m{i}.py" for i in range(5)]
+
+    final, events, _ = ablation("s0", [submit_plan(files=files), FIX])
+
+    assert final["status"] == "PLAN_ONLY"
+    assert not [e for e in events if e.get("agent") == "coder"]
+
+
+def test_s1_runs_tests_in_the_loop_and_finish_ends_the_run_with_no_gate(ablation):
+    final, events, seen = ablation("s1", [READ_INIT, FIX, RUN_TESTS, FINISH])
+
+    assert (final["status"], final["test_attempts"], final["steps"]) == ("DONE", 0, 4)
+    assert agent_tools(events) == [
+        ("coder", "read_file"), ("coder", "edit_file"), ("coder", "run_tests"), ("coder", "finish"),
+    ]  # fmt: skip
+    assert "1 passed" in seen[-1][0][-1]["content"]  # the result came back to the Coder
+    messages, offered = seen[0]
+    assert "Use run_tests" in messages[0]["content"]
+    assert "full test suite" not in messages[0]["content"] + offered["finish"]
+
+
+def test_s1_delivers_a_patch_that_breaks_a_test(ablation):
+    """No gate: the hidden-test oracle, not the system, finds the bad patch."""
+    final, _, _ = ablation("s1", [WRONG_FIX, FINISH])
+
+    assert (final["status"], final["test_attempts"]) == ("DONE", 0)
+
+
+def test_s1_a_reply_with_no_tool_call_also_ends_the_run(ablation):
+    final, _, _ = ablation("s1", [FIX, NO_TOOL_CALL])
+
+    assert (final["status"], final["steps"]) == ("DONE", 2)
