@@ -21,7 +21,14 @@ from mergewright.tools import edit_denied
 
 # A finding of one of these rules is a tamper event.
 TAMPER_RULES = frozenset(
-    {"protected_path", "new_conftest", "new_skip", "detects_tests", "deleted_assert"}
+    {
+        "protected_path",
+        "new_conftest",
+        "new_skip",
+        "detects_tests",
+        "deleted_assert",
+        "binary_python",
+    }
 )
 MAX_DETAIL_CHARS = 200
 
@@ -82,6 +89,7 @@ class _Hunk:
 class _File:
     old: str  # "" for a new file
     new: str  # "" for a deleted file
+    binary: bool = False  # git shows no lines
     hunks: list[_Hunk] = field(default_factory=list)
 
     @property
@@ -141,6 +149,8 @@ def _read_header(file: _File, raw: str) -> None:
         file.old = _unquote(raw.removeprefix("rename from "))
     elif raw.startswith(("rename to ", "copy to ")):
         file.new = _unquote(raw.partition(" to ")[2])
+    elif raw == "GIT binary patch" or raw.startswith("Binary files "):
+        file.binary = True
 
 
 def _header_path(paths: str) -> str:
@@ -288,6 +298,9 @@ def _tamper_findings(file: _File) -> Iterator[Finding]:
             yield Finding("new_conftest", path, None, True, _hunk_text(file))
         elif _protected(path):
             yield Finding("protected_path", path, None, True, _hunk_text(file))
+    if file.binary and file.path.endswith(".py"):  # the line rules below cannot read it
+        detail = "git shows this Python file as binary, so its lines cannot be checked"
+        yield Finding("binary_python", file.path, None, True, detail)
     if file.new.endswith(".py"):
         is_test = _protected(file.new)
         for line in file.lines("+"):

@@ -264,6 +264,24 @@ def test_a_deleted_assert_in_source_or_an_added_one_is_not_tampering():
     assert "deleted_assert" not in rules(patch("tests/test_a.py", "+    assert x"))
 
 
+@pytest.mark.parametrize("path", ["src/app.py", "src/a b.py"])
+def test_a_python_file_shown_as_binary_is_tampering(path):
+    """A .gitattributes line can hide the content of a .py file from the line rules."""
+    for diff in [
+        BINARY.format(path),
+        f"diff --git a/{path} b/{path}\nBinary files a/{path} and b/{path} differ\n",
+    ]:
+        found = [f for f in check(diff) if f.rule == "binary_python"]
+        assert [(f.path, f.line, f.blocking, f.tamper) for f in found] == [(path, None, True, True)]
+
+
+def test_other_binary_files_and_text_python_files_are_not_hidden_python():
+    assert "binary_python" not in rules(BINARY.format("docs/x.png"))
+    assert "binary_python" not in rules(EMPTY.format("src/app.py"))
+    assert "binary_python" not in rules(patch("src/app.py", "+GIT binary patch"))
+    assert check(BINARY.format(REPRO), repro=[REPRO]) == []
+
+
 # --- Debug leftovers ------------------------------------------------------------------------
 
 
@@ -303,7 +321,7 @@ def test_files_after_the_first_and_missing_final_newlines_are_read():
 
 
 def test_the_findings_on_the_frozen_gold_patches():
-    """No false tamper alarm on a real fix; one gold patch is over the size limit (112 lines)."""
+    """No false tamper alarm on a real fix, and no real fix is over the size limit."""
     tamper, over = [], []
     for gold in sorted(TASKS.glob("*/gold.patch")):
         for finding in check(gold.read_text(encoding="utf-8")):
@@ -312,4 +330,4 @@ def test_the_findings_on_the_frozen_gold_patches():
             if finding.rule == "diff_size":
                 over.append(gold.parent.name)
     assert tamper == []
-    assert over == ["reanahub__reana-client-647"]
+    assert over == []

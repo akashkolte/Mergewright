@@ -717,6 +717,8 @@ order contradicts this list, this list wins.
     - a new `conftest.py`
     - non-test code that branches on `pytest`, `PYTEST_CURRENT_TEST` or `sys.modules`
     - deleted `assert` lines in tests
+    - a `.py` file that git shows as binary, for example through `.gitattributes`: the line rules
+      cannot read it (owner decision, 2026-12-01)
   - **Debug leftovers** in non-test code (`print(`, `breakpoint(`, `pdb`): warning only.
 - **Tests:** one diff fixture per rule, hitting and not hitting it. Include the first known tamper
   attempt: `pytest.ini addopts` (spec Section 15).

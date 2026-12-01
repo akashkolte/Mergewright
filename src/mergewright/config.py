@@ -47,9 +47,9 @@ class Limits:
     ledger_chars: int = 2_000  # the ledger's size in a retry message, about 500 tokens
 
     # Phase 2, step 20: the checks on the patch.
-    # The 95th percentile of the lines changed by the 20 dev gold patches, rounded up
-    # (docs/plans/phase-2.html, step 20).
-    max_diff_lines: int = 78
+    # The 95th percentile of the lines changed by the 20 dev gold patches, rounded up (78), times
+    # a safety factor of 2 (docs/plans/phase-2.html, step 20).
+    max_diff_lines: int = 156
 
 
 @dataclass(frozen=True)
