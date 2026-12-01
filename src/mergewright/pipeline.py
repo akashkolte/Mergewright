@@ -1,10 +1,10 @@
 """The Phase 2 pipeline: agents and checks around the Coder (docs/plans/phase-2.html).
 
-Three systems so far. The Tester is an LLM agent that writes one test showing the bug; the
-check is code that decides if the test is good enough (repro.py). Code, never an LLM, decides
-where the run goes next.
+Four systems so far; base_l has no Tester and is described last. The Tester is an LLM agent
+that writes one test showing the bug; the check is code that decides if the test is good enough
+(repro.py). Code, never an LLM, decides where the run goes next.
 
-The Tester part, the same in all systems:
+The Tester part, the same in all systems but base_l:
 
     START -> tester -> tester_tools -> tester ...   (the Tester reads code and writes its test)
              tester_tools -> repro_check            (the Tester called submit_test)
@@ -36,6 +36,12 @@ The Planner part (b_tp). The Planner only reads, then submits its plan; the chec
                      plan_check -> END                        (no valid plan twice, or at the
                                                                Planner's step cap: FAILED_ERROR)
 
+base_l (P2-L, D11) is Base's loop with the attempt ledger and two loop guards. It has no Tester:
+
+    START -> coder -> tools -> coder ...   (as in Base)
+             tools -> END                  (the same tool call again and again: FAILED_NO_FIX)
+             validator -> coder            (rejected; an identical change is not tested again)
+
 The Tester and the Planner reuse the Coder's agent nodes (graph.coder_step and
 graph.tools_step), with their own names, tools and step caps. See "Step 18 low-level design" and
 P2-15 in docs/plans/phase-2-prs.md.
@@ -54,14 +60,26 @@ from typing import Any
 
 from langgraph.graph import END, START, StateGraph
 
+from mergewright.attempts import (
+    Attempt,
+    call_key,
+    coder_note,
+    ledger_message,
+    record_attempt,
+    recorded_attempts,
+    source_changes,
+)
 from mergewright.config import Limits
 from mergewright.graph import (
     AgentDeps,
     AgentState,
     coder_step,
+    initial_state,
     next_after_coder,
     next_after_tools,
     next_after_validator,
+    reject_attempt,
+    run_gate,
     run_tool_call,
     tools_step,
     validator_step,
@@ -75,7 +93,9 @@ from mergewright.prompts import (
     coder_repro_message,
     plan_retry_message,
     planner_message,
+    repeated_change_message,
     repro_retry_message,
+    test_failure_message,
     tester_message,
 )
 from mergewright.repomap import repo_map, rules_files, traceback_files
@@ -271,8 +291,8 @@ def coder_tools_step(state: TesterState, deps: AgentDeps) -> dict[str, Any]:
     return update
 
 
-def next_after_coder_tools(state: TesterState) -> str:
-    """Base's edge after the tools, but a dispute ends the run."""
+def next_after_coder_tools(state: AgentState) -> str:
+    """Base's edge after the tools, but a dispute (b_t) or a loop (base_l) ends the run."""
     return END if state["status"] != "RUNNING" else next_after_tools(state)
 
 
@@ -474,6 +494,74 @@ def start_coder_with_plan_step(state: PlannerState) -> dict[str, Any]:
     }
 
 
+# --- The attempt ledger and the loop guards (base_l, P2-L) -----------------------------------
+
+
+class LedgerState(AgentState):
+    """The Base state, plus what the guards compare with. The ledger itself is in the run log."""
+
+    rejected_diffs: list[str]  # the diff hash of each rejected attempt; attempt 1 comes first
+    call_counts: dict[str, int]  # call_key -> times called since the last successful edit
+
+
+def start_base_l(issue: str, workspace_root: Path, limits: Limits) -> LedgerState:
+    """base_l's first state: Base's, with nothing recorded yet."""
+    return {**initial_state(issue), "rejected_diffs": [], "call_counts": {}}
+
+
+def guarded_tools_step(state: LedgerState, deps: AgentDeps) -> dict[str, Any]:
+    """Base's tool calls, but the same call max_same_calls times ends the run.
+
+    The last of them does not run, and neither do the calls after it. A successful edit clears
+    the counts: to run the same tests after a change is work, not a loop (owner decision,
+    2026-12-01). finish is not counted: max_test_attempts already bounds it.
+    """
+    counts, results, loop = dict(state["call_counts"]), [], ""
+    for call in state["messages"][-1].get("tool_calls", []):
+        name = call["function"]["name"]
+        key = call_key(name, call["function"]["arguments"])
+        counts[key] = counts.get(key, 0) + (name != "finish")
+        if counts[key] >= deps.limits.max_same_calls:
+            loop = f"loop: {name} called {counts[key]} times with the same arguments and no edit"
+            run_tool_call(call, deps, decided=ToolResult(False, loop))  # logged, not run
+            break
+        result = run_tool_call(call, deps)
+        if name == "edit_file" and result.ok:
+            counts = {}
+        results.append({"role": "tool", "tool_call_id": call["id"], "content": result.output})
+    update = {"messages": [*state["messages"], *results], "call_counts": counts}
+    return update | ({"status": "FAILED_NO_FIX", "reason": loop} if loop else {})
+
+
+def ledger_validator_step(state: LedgerState, deps: AgentDeps) -> dict[str, Any]:
+    """Base's Validator, which also records each rejected attempt and refuses a repeated change.
+
+    A change identical to a rejected one counts as an attempt, but no test runs. Every rejection
+    sends the ledger to the Coder.
+    """
+    try:
+        files, diff_hash = source_changes(deps.sandbox.diff())
+    except CanaryLeakError:
+        return {"status": "FAILED_POLICY", "reason": "the canary is in the diff"}
+    number, rejected = state["test_attempts"] + 1, state["rejected_diffs"]
+    if diff_hash in rejected:
+        repeats = rejected.index(diff_hash) + 1
+        problems = recorded_attempts(deps.log)[repeats - 1].failing_tests
+        reason = f"the same change as attempt {repeats}; the tests did not run again"
+        feedback = repeated_change_message(number, repeats)
+    else:
+        problems, log_tail = run_gate(deps, number)
+        if not problems:
+            return {"test_attempts": number, "status": "DONE", "reason": "all tests pass"}
+        reason, feedback = "tests fail", test_failure_message(problems, log_tail)
+    assistant = next(m for m in reversed(state["messages"]) if m["role"] == "assistant")
+    note = coder_note(assistant)
+    record_attempt(deps.log, Attempt(number, files, diff_hash, problems, reason, note))
+    ledger = ledger_message(recorded_attempts(deps.log), deps.limits.ledger_chars)
+    update = reject_attempt(state, deps, f"{feedback}\n\n{ledger}")
+    return update | {"rejected_diffs": [*rejected, diff_hash]}
+
+
 # --- Edges (code reads typed state; never an LLM) ------------------------------------------
 
 
@@ -522,6 +610,18 @@ def _last_calls(state: AgentState) -> list[str]:
 
 
 # --- Graphs --------------------------------------------------------------------------------
+
+
+def build_base_l_graph(deps: AgentDeps):
+    """The base_l system (P2-L): Base plus the attempt ledger and the loop guards."""
+    started = deps.clock()
+    graph = StateGraph(LedgerState)
+    graph.add_node("coder", lambda state: coder_step(state, deps, started))
+    graph.add_node("tools", lambda state: guarded_tools_step(state, deps))
+    graph.add_node("validator", lambda state: ledger_validator_step(state, deps))
+    graph.add_edge(START, "coder")
+    _add_coder_edges(graph)
+    return graph.compile()
 
 
 def build_tester_only_graph(deps: AgentDeps):
@@ -594,6 +694,11 @@ def _add_coder(graph: StateGraph, deps: AgentDeps, started: float, entry: str) -
 
     graph.add_node("validator", validator)
     graph.add_edge(entry, "coder")
+    _add_coder_edges(graph)
+
+
+def _add_coder_edges(graph: StateGraph) -> None:
+    """Base's Coder <-> Validator edges, where the tools may also end the run."""
     graph.add_conditional_edges("coder", next_after_coder, ["tools", "validator", END])
     graph.add_conditional_edges("tools", next_after_coder_tools, ["coder", "validator", END])
     graph.add_conditional_edges("validator", next_after_validator, ["coder", END])

@@ -38,11 +38,13 @@ from mergewright.graph import GraphBuilder, StartState, build_graph, start_base
 from mergewright.llm import LLMClient
 from mergewright.oracle import OracleResult, evaluate, fingerprint, validation_state
 from mergewright.pipeline import (
+    build_base_l_graph,
     build_bt_graph,
     build_btp_graph,
     build_tester_only_graph,
     initial_planner_state,
     initial_tester_state,
+    start_base_l,
 )
 from mergewright.repro import repro_section
 from mergewright.runlog import RunLog
@@ -72,6 +74,8 @@ class System:
 
 SYSTEMS: dict[str, System] = {
     "base": System(build=build_graph),  # the Milestone 2 agent, default config, frozen
+    # P2-L (D11): Base plus the attempt ledger and the loop guards.
+    "base_l": System(build=build_base_l_graph, start=start_base_l),
     # Step 18a: the Tester and the reproduction check alone, measured against the gold patch.
     "tester-only": System(build=build_tester_only_graph, start=initial_tester_state, fixes=False),
     # Step 18b: Base with the Tester as the gate. The Coder must make the Tester's test pass.

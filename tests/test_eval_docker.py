@@ -110,3 +110,16 @@ def test_btp_fixes_a_smoke_task_inside_the_planners_files(tmp_path: Path):
     assert record["tool_calls_by_agent"]["planner"] == 2
     patch = (trial_dir / "1.patch").read_text()
     assert "test_mergewright_repro.py" in patch and "calc.py" in patch
+
+
+def test_base_l_refuses_a_repeated_change_and_then_fixes_a_smoke_task(tmp_path: Path):
+    """base_l for real: a wrong fix, the same fix again (refused, no test run), a correct fix."""
+    record, trial_dir = eval_calc_median(tmp_path, "base_l")
+
+    assert record["resolved"], record
+    assert record["test_attempts"] == 3
+    events = [json.loads(line) for line in (trial_dir / "1.trace.jsonl").read_text().splitlines()]
+    assert len([e for e in events if e["event"] == "test_result"]) == 2
+    attempts = [e for e in events if e["event"] == "attempt"]
+    assert [e["files"] for e in attempts] == [["calc.py"], ["calc.py"]]
+    assert "attempt 1" in attempts[1]["reason"]

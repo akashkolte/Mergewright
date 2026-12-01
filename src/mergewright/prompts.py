@@ -34,6 +34,14 @@ def test_failure_message(failures: list[str], log_tail: str) -> str:
     )
 
 
+def repeated_change_message(number: int, repeats: int) -> str:
+    return (
+        f"Attempt {number} was rejected: its change is identical to attempt {repeats}, which "
+        "already failed. The tests did not run again. The attempts below say why it failed.\n"
+        "Change the code in a different way, then call finish with a summary."
+    )
+
+
 # --- Tester (Phase 2) ----------------------------------------------------------------------
 
 TESTER_SYSTEM_PROMPT = """\
