@@ -1,0 +1,8 @@
+# Allow-list: nothing enters the agent image unless it is named here. So .env, .git, runs/ and
+# results/ can never be baked in.
+*
+!pyproject.toml
+!README.md
+!src
+**/__pycache__
+**/*.egg-info

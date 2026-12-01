@@ -4,6 +4,36 @@ Mergewright is a bounded coding agent. It reads a bug report for a Python reposi
 
 The design of the full system (a durable issue-to-pull-request service), its evaluation plan and its milestones are in [docs/mergewright-spec.md](docs/mergewright-spec.md).
 
+## Start with Docker
+
+You need only git and Docker Engine 25 or later (with Compose), running; `docker version` shows the server's version. On Windows, use a WSL 2 terminal. The model is BullsAI, so be on the UB campus network or VPN.
+
+```bash
+git clone https://github.com/akashkolte/Mergewright.git
+cd Mergewright
+cp .env.example .env      # set the model, the BullsAI base URL and your key
+docker compose up         # builds the images the first time, then fixes the demo bug live
+```
+
+No key? `MERGEWRIGHT_LLM=replay docker compose up` uses recorded model answers.
+
+On Linux (and in WSL 2 without Docker Desktop), first run:
+
+```bash
+export MW_UID=$(id -u) MW_GID=$(id -g) DOCKER_GID=$(stat -c %g /var/run/docker.sock)
+```
+
+Every other command in this file also runs in Docker. From the repository root, put `docker compose run --rm agent` in front of it, or open a shell with `docker compose run --rm agent bash`:
+
+```bash
+docker compose run --rm agent mergewright run --llm live --repo examples/buggy_calc --issue examples/inputs/buggy_calc_issue.md
+docker compose run --rm agent pytest
+```
+
+How it fits together: the `agent` container runs Mergewright and calls the model. For each run it starts a separate sandbox container, which runs the repository's code and tests with no network and no secrets. To start sandboxes, the agent container has the host's Docker socket, so it must be trusted like a program on your host; the sandboxes do not have the socket. `.env` is read at run time from the mounted checkout and is never in an image. Input folders and issue files must be inside the checkout. After a change to the dependencies in `pyproject.toml`, run `docker compose build agent`.
+
+The rest of this file uses a local Python environment instead.
+
 ## Requirements
 
 - Python 3.11 or later
@@ -12,7 +42,7 @@ The design of the full system (a durable issue-to-pull-request service), its eva
 
 The quick start needs no API key and no network access after setup.
 
-## Setup
+## Setup without the agent container
 
 ```bash
 git clone https://github.com/akashkolte/Mergewright.git
@@ -165,7 +195,7 @@ Each run writes `runs/<run_id>/run.jsonl`, one JSON object per line. Events: `ru
 | `tests/` | The project's tests; shared fakes and fixtures in `tests/fakes.py` |
 | `eval/` | Tasks (`eval/tasks/`) and the eval plan (`eval/PLAN.md`) |
 | `results/` | Committed eval results cited in the plans |
-| `docker/`, `scripts/` | The sandbox image and the cloud setup and eval scripts |
+| `compose.yaml`, `docker/`, `scripts/` | The agent and sandbox images, and the cloud setup and eval scripts |
 | `examples/` | Demo repository with one bug, its issue text and the replay file |
 | `docs/` | Specification, agenda, phase plans and spike results |
 | `presentation/` | Proposal slide deck and the script that builds it |
