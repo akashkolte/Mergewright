@@ -1,0 +1,14 @@
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..0fd0730
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,8 @@
++from shop.cart import Cart
++
++
++def test_total_with_a_15_percent_discount_rounds_to_the_nearest_cent():
++    cart = Cart(percent_off=15)
++    cart.add("book", 1999)
++    # 1999 * 0.85 = 1699.15 cents -> 1699
++    assert cart.total() == 1699

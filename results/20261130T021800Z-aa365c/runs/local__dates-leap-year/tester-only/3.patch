@@ -1,0 +1,24 @@
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..65299d3
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,18 @@
++import pytest
++from dates import days_in_month, is_leap_year
++
++
++def test_year_divisible_by_400_is_leap():
++    assert is_leap_year(2000)
++
++
++def test_february_2000_has_29_days():
++    assert days_in_month(2000, 2) == 29
++
++
++def test_year_divisible_by_400_is_leap_2400():
++    assert is_leap_year(2400)
++
++
++def test_february_2400_has_29_days():
++    assert days_in_month(2400, 2) == 29

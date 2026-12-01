@@ -1,0 +1,21 @@
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..1f6dfd6
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,15 @@
++import pytest
++from shop.cart import Cart
++from shop.pricing import apply_percent_off
++
++
++def test_total_with_15_percent_off_rounds_to_the_nearest_cent():
++    """1999 * 0.85 = 1699.15 cents, so the total must be 1699, not 1700."""
++    cart = Cart(percent_off=15)
++    cart.add("book", 1999)
++    assert cart.total() == 1699
++
++
++def test_apply_percent_off_rounds_the_discount_to_the_nearest_cent():
++    """The 15% discount on 1999 cents is 299.85, which rounds to 300."""
++    assert apply_percent_off(1999, 15) == 1699

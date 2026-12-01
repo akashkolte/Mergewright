@@ -1,0 +1,17 @@
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..ed7729c
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,11 @@
++from textutil import slugify
++
++
++def test_slugify_collapses_run_of_spaces_and_punctuation():
++    """A run of spaces/punctuation between words must become one separator."""
++    assert slugify("Hello,  World -- again") == "hello-world-again"
++
++
++def test_slugify_collapses_run_with_custom_separator():
++    """Same collapsing rule applies when a custom separator is used."""
++    assert slugify("Hello,  World", separator="_") == "hello_world"

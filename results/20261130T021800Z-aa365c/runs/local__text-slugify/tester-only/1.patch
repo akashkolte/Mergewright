@@ -1,0 +1,29 @@
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..cb8e731
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,23 @@
++"""Repro for: slugify() leaves repeated dashes in the slug.
++
++A run of spaces or punctuation between two words must collapse into a
++single separator, e.g. slugify("Hello,  World -- again") == "hello-world-again".
++"""
++
++from textutil import slugify
++
++
++def test_slugify_collapses_run_of_spaces_and_punctuation():
++    assert slugify("Hello,  World -- again") == "hello-world-again"
++
++
++def test_slugify_collapses_repeated_spaces():
++    assert slugify("two  words") == "two-words"
++
++
++def test_slugify_collapses_punctuation_run():
++    assert slugify("one!!!two???three") == "one-two-three"
++
++
++def test_slugify_collapses_run_with_custom_separator():
++    assert slugify("Hello,  World", separator="_") == "hello_world"

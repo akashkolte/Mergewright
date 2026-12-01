@@ -1,0 +1,23 @@
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..5aba81f
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,17 @@
++from settings import FALSE_WORDS, parse_bool
++
++
++def test_parse_bool_false_words():
++    assert all(parse_bool(word) is False for word in FALSE_WORDS)
++
++
++def test_parse_bool_zero_is_false():
++    assert parse_bool("0") is False
++
++
++def test_parse_bool_false_is_false():
++    assert parse_bool("false") is False
++
++
++def test_parse_bool_false_words_with_case_and_spaces():
++    assert all(parse_bool(word) is False for word in [" 0 ", "False", "NO", "Off"])
