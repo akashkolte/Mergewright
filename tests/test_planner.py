@@ -50,6 +50,7 @@ def test_a_complete_plan_is_accepted(changes: dict[str, Any]):
         {"change": ""},
         {"scope": "huge"},
         {"new_module": None},
+        {"risk": "low"},  # a field the plan does not have
     ],
 )
 def test_a_wrong_field_is_rejected(changes: dict[str, Any]):
