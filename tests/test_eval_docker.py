@@ -61,12 +61,14 @@ def test_eval_on_the_smoke_split_resolves_every_task(tmp_path: Path, monkeypatch
             assert (out / "runs" / task_id / "base" / f"{k}.trace.jsonl").is_file()
 
 
-def eval_calc_median(tmp_path: Path, system: str) -> tuple[dict, Path]:
+def eval_calc_median(tmp_path: Path, system: str, replay: dict | None = None) -> tuple[dict, Path]:
     """Validate a copy of local__calc-median, evaluate it once with the system's recorded
-    responses, and return the trial record and the trial's folder."""
+    responses (or with replay), and return the trial record and the trial's folder."""
     task = next(task for task in SMOKE if task.id == "local__calc-median")
     tasks_dir = tmp_path / "tasks"
     shutil.copytree(task.path, tasks_dir / task.id)
+    if replay:
+        (tasks_dir / task.id / f"replay.{system}.json").write_text(json.dumps(replay))
     assert validate_task(Task.load(tasks_dir / task.id), tmp_path / "oracle", runs=1)["valid"]
 
     code = main(["eval", "--split", "smoke", "--system", system, "--k", "1",
@@ -123,3 +125,30 @@ def test_base_l_refuses_a_repeated_change_and_then_fixes_a_smoke_task(tmp_path: 
     attempts = [e for e in events if e["event"] == "attempt"]
     assert [e["files"] for e in attempts] == [["calc.py"], ["calc.py"]]
     assert "attempt 1" in attempts[1]["reason"]
+
+
+def test_btp_replans_once_from_clean_code_on_a_smoke_task(tmp_path: Path):
+    """The replan for real: a wrong edit, plan_wrong, the reset in the sandbox, a second plan,
+    and a fix that fits only the base code."""
+    path = TASKS_DIR / "local__calc-median" / "replay.b_tp.json"
+    replay = json.loads(path.read_text())
+    before, (plan, *coder) = replay["responses"][:6], replay["responses"][6:]
+
+    def reply(name: str, args: dict) -> dict:
+        calls = [{"id": f"new_{name}", "name": name, "arguments": json.dumps(args)}]
+        return {"content": "", "tool_calls": calls}
+
+    old = "    return ordered[len(ordered) // 2]\n"
+    edit = {"path": "calc.py", "old": old, "new": "    return ordered[0]\n"}
+    second = json.loads(plan["tool_calls"][0]["arguments"]) | {"change": "use the mean of both"}
+    replay["responses"] = [
+        *before, plan, reply("edit_file", edit), reply("plan_wrong", {"reason": "not enough"}),
+        reply("submit_plan", second), *coder,
+    ]  # fmt: skip
+
+    record, trial_dir = eval_calc_median(tmp_path, "b_tp", replay)
+
+    assert record["resolved"], record
+    assert (record["replans"], record["test_attempts"]) == (1, 1)
+    patch = (trial_dir / "1.patch").read_text()
+    assert "test_mergewright_repro.py" in patch and "ordered[0]" not in patch

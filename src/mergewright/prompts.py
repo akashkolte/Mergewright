@@ -1,5 +1,6 @@
 """Prompts for the agents: the Coder, and the Tester and the Planner (Phase 2)."""
 
+import json
 from typing import Any
 
 CODER_SYSTEM_PROMPT = """\
@@ -200,6 +201,35 @@ def coder_plan_message(
         f"Root cause: {plan['root_cause']}\n"
         f"The change: {plan['change']}\n"
         f"Acceptance criteria:\n{listed}\n\n"
-        "Change only the files in the plan."
+        "Change only the files in the plan. If you become sure that the plan cannot fix the bug, "
+        "call plan_wrong with your evidence. The Planner then plans again (once in a run), and "
+        "the code goes back to its start."
         f"{_rules_block(rules)}"
     )
+
+
+def replan_message(
+    plan: dict[str, Any], reason: str, diff: str, output: str, ledger: str, max_diff_chars: int
+) -> str:
+    """The evidence for a second plan, added to the Planner's first message."""
+    if len(diff) > max_diff_chars:
+        diff = diff[:max_diff_chars] + "\n[cut]"
+    parts = [
+        "An earlier plan was rejected. Do not submit the same plan again (the same files and "
+        "change): that ends the run. The code went back to its start; the change below is gone.\n"
+        f"Why it was rejected: {reason}",
+        f"The rejected plan:\n{json.dumps(plan)}",
+        f"The Coder's change:\n<diff>\n{diff}\n</diff>" if diff else "The Coder changed nothing.",
+    ]
+    if output:
+        tail = output[-MAX_REPRO_OUTPUT_CHARS:]
+        parts.append(f"The last test run (last lines):\n<output>\n{tail}\n</output>")
+    if ledger:
+        parts.append(ledger)
+    return "\n\n".join(parts)
+
+
+def new_plan_message(ledger: str) -> str:
+    """Added to the Coder's first message after a replan."""
+    note = "This is a new plan; an earlier one was rejected. The code went back to its start."
+    return f"{note}\n\n{ledger}" if ledger else note

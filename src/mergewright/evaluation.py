@@ -237,7 +237,8 @@ def run_trial(
     if result and "scope" in result.details:  # the system has a Planner
         # plan_scope: None if no plan passed the check. plan_files: a local plan's files.
         plan = {"plan_scope": result.details["scope"] or None,
-                "plan_files": result.details["plan_files"]}  # fmt: skip
+                "plan_files": result.details["plan_files"],
+                "replans": result.details["replans"]}  # fmt: skip
     status = result.status if result else "ERROR"
     if status == "FAILED_INFRA":  # the endpoint failed the run, not the agent (spec 9.1)
         infra_error = infra_error or result.reason

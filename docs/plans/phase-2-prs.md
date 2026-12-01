@@ -25,14 +25,14 @@ decision, 2026-12-01: all live runs once, at the end)
 | 16 · Error analysis, dev to 40 | P2-01 | Failure labels in `mergewright report` | ✅ #46 |
 | | P2-02 | Label and rank the 44 Base failures | ✅ #46 |
 | | (no id) | Fix the three tool problems P2-02 found | ✅ #47 |
-| | P2-L | Attempt ledger and loop guards (`base_l`) | 🔍 |
+| | P2-L | Attempt ledger and loop guards (`base_l`) | ✅ #48 |
 | | P2-03, P2-04, P2-05 | Re-validate dev, grow dev to 40, Base-40 run | ⏸️ |
-| 17 · Decision rules | P2-06 | Write the decision rules | ⬜ |
+| 17 · Decision rules | P2-06 | Write the decision rules | ⏭️ |
 | 18 · Tester | P2-00, P2-07, P2-08, P2-09, P2-11 | Verdict split, registry, repro check, Tester, `b_t` | ✅ |
 | | P2-10 | `tester-only` run | ✅ #27, #30 |
 | | P2-12 | `b_t` run vs Base | ⏸️ |
 | 19 · Planner | P2-13, P2-14, P2-15 | Repo map and rules files, plan and scope check, `b_tp` | ✅ #37–#39, #43–#45 |
-| | P2-16 | Replan with evidence | ⏭️ |
+| | P2-16 | Replan with evidence | 🔍 |
 | | P2-17 | `b_tp` run | ⏸️ |
 | 20 · Checks | P2-18, P2-19, P2-20 | Diff checks and tamper detector, lint delta, `s2` | ⬜ |
 | | P2-21, P2-22 | Adversarial split (build the tasks) | ⬜ |
@@ -40,7 +40,7 @@ decision, 2026-12-01: all live runs once, at the end)
 | 21 · Reviewer | P2-24, P2-25, P2-27 | Reviewer, calibration set and harness, systems S0 and S1 | ⬜ |
 | | P2-26, P2-28 | Calibration run, final runs and exit tables | ⏸️ |
 
-Build order for what is left: P2-16 → P2-06 → P2-18 → P2-19 → P2-20 → P2-21/22 → P2-24 →
+Build order for what is left: P2-06 → P2-18 → P2-19 → P2-20 → P2-21/22 → P2-24 →
 P2-25 → P2-27, then the final runs.
 
 ## Rules for every PR
@@ -680,10 +680,17 @@ order contradicts this list, this list wins.
   - **Triggers:** the Planner runs again, once, with the evidence (the current diff, the last
     failures and the reason), when:
     - the Coder calls `plan_wrong(reason)` (a `b_tp` Coder tool), or
-    - the same failing test set repeats on two gate attempts, or
-    - the diff touches a file that is not in `plan_files` (the Tester's own files excluded)
+    - the same failing test set repeats on two gate attempts in a row under one plan (a refused
+      identical change is not a test run, so it does not count), or
+    - the tests fail and the diff touches a file that is not in `plan_files` (the Tester's own
+      files excluded). A change outside the plan that passes is `DONE` (owner decision,
+      2026-12-01); P2-18 adds a finding for it.
   - **After the replan:** the Coder continues from the new plan. `test_attempts` keeps counting
-    across plans.
+    across plans. The code goes back to its start and only the Tester's test stays; the Planner
+    sees the old change as evidence (owner decision, 2026-12-01).
+  - **Guards (owner decision, 2026-12-01):** `b_tp` also gets the ledger and both guards of P2-L.
+    So `b_tp` against `b_t` measures the Planner and the guards together; `base_l` against Base
+    measures the guards alone.
   - **A second trigger** ends the run as `FAILED_NO_FIX`, with the reason "replan used".
   - **Edge functions** read only typed state (`replans`, the last failure set's hash, `plan_files`),
     never message text (spec Section 4.2).
