@@ -157,6 +157,10 @@ Steps 16 and 17 wait. Step 18 is built first, in this order:
 P2-10 (the `tester-only` live run) needs the owner's approval. P2-12 (`b_t` vs Base) also needs
 Base-40, so it waits for step 16.
 
+**Owner decision, 2026-12-01:** there are no API tokens and no time for a dev run after each step.
+Every data work order from here on (Base-40, P2-12, P2-17 and later runs) is deferred to one set of
+runs at the end of the project. The code work orders go ahead in order without them.
+
 Each work order is split into small PRs of about 50–180 `src/` lines, so each one is quick to review.
 Every PR gets its own branch from `main`, or from the previous PR's branch until that one is merged.
 
