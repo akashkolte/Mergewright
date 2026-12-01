@@ -1,0 +1,49 @@
+"""The Planner's plan and the scope check (Phase 2, step 19).
+
+The Planner (an LLM) submits its plan as the arguments of the submit_plan tool, so the Plan model
+checks it like any other tool call. The scope check is code: a plan that is too big for a run
+without a human ends the run as PLAN_ONLY.
+"""
+
+from __future__ import annotations
+
+from typing import Annotated, Literal
+
+from pydantic import BaseModel, Field
+
+from mergewright.config import Limits
+
+Scope = Literal["local", "architectural"]
+_Text = Annotated[str, Field(min_length=1)]
+
+
+class Plan(BaseModel):
+    """What the Planner wants changed, and why. The descriptions are shown to the model."""
+
+    files: list[_Text] = Field(
+        min_length=1,
+        max_length=20,
+        description="The files to change, relative to the repository root",
+    )
+    symbols: list[str] = Field(description="The functions and classes to change")
+    root_cause: _Text = Field(description="Why the bug happens")
+    change: _Text = Field(description="The change that fixes it")
+    acceptance: list[str] = Field(description="What must be true when the bug is fixed")
+    scope: Scope = Field(
+        description="local: a small fix in existing code. architectural: a redesign"
+    )
+    public_api_change: bool = Field(
+        description="True if the fix changes the repository's public API"
+    )
+    new_module: bool = Field(description="True if the fix adds a new module")
+
+
+def scope_check(plan: Plan, limits: Limits) -> Scope:
+    """Architectural if the Planner says so, or if the plan breaks one of the limits for a run."""
+    too_big = (
+        plan.scope == "architectural"
+        or plan.public_api_change
+        or plan.new_module
+        or len(set(plan.files)) > limits.max_plan_files
+    )
+    return "architectural" if too_big else "local"
