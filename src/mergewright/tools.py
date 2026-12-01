@@ -175,7 +175,7 @@ def _cut_line(match: re.Match[str]) -> str:
 def edit_file(ws: Workspace, path: str, old: str, new: str) -> str:
     """Replace the one exact occurrence of old with new. Tests, test config and CI are denied."""
     target = ws.resolve(path)
-    if _edit_denied(Path(ws.relative(target)).parts, ws.protect_all_tests):
+    if edit_denied(Path(ws.relative(target)).parts, ws.protect_all_tests):
         raise ToolError(
             f"editing {path} is not allowed (tests, pytest config, .git and .github are protected)"
         )
@@ -193,7 +193,7 @@ def edit_file(ws: Workspace, path: str, old: str, new: str) -> str:
     return f"edited {path}: replaced {old.count(chr(10)) + 1} line(s)"
 
 
-def _edit_denied(parts: tuple[str, ...], protect_all_tests: bool) -> bool:
+def edit_denied(parts: tuple[str, ...], protect_all_tests: bool) -> bool:
     """True if edit_file must refuse this path (given as its parts, relative to the root)."""
     folders, filename = parts[:-1], parts[-1]
     if DENIED_EDIT_DIRS.intersection(folders) or filename in DENIED_EDIT_FILES:
