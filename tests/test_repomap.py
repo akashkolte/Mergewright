@@ -104,8 +104,10 @@ def test_a_cut_map_keeps_the_folders_nearest_the_focus_files(tmp_path: Path):
     assert len(cut) <= 600
     assert lines == sorted(lines)  # shown in path order
     assert "z/far/module_19.py" in lines  # the focus file is kept, though it sorts last
-    assert all(line.startswith("z/") for line in lines)  # nearest folders first, not "a/"
+    assert {f"z/far/module_{i:02}.py" for i in range(20)} <= set(lines)  # nearest folder first
     assert any(line.startswith("z/y/") for line in lines)  # then the parent's other folders
+    # A longer z/y path no longer fits, but a shorter a/ path fills the room that is left.
+    assert [line for line in lines if line.startswith("a/")] == ["a/module_00.py"]
     assert cut.splitlines()[-1].startswith(f"... and {60 - len(lines)} more files")
 
 
@@ -116,10 +118,34 @@ def test_traceback_files_are_the_repo_files_in_the_crash_lines(tmp_path: Path):
         "/testbed/pkg/mod.py:2: ValueError: bad\n"  # absolute, under the sandbox's own folder
         "tests/test_mod.py:9: assert 1 == 3\n"  # relative
         "/usr/lib/python3.11/json/decoder.py:337: JSONDecodeError: x\n"  # not in the repo
-        f"{repo}/pkg/mod.py:5: KeyError: 'k'\n"  # the same file again
+        "/testbed/pkg/mod.py:5: KeyError: 'k'\n"  # the same file again
+        "../pkg/mod.py:7: KeyError: 'k'\n"  # relative, but outside the working folder
     )
 
-    assert traceback_files(output, repo) == ["pkg/mod.py", "tests/test_mod.py"]
+    assert traceback_files(output, repo, "/testbed") == ["pkg/mod.py", "tests/test_mod.py"]
+
+
+def test_a_library_file_is_not_taken_for_a_repo_file_with_the_same_end(tmp_path: Path):
+    repo = make_repo(tmp_path, {"json/decoder.py": "", "pkg/mod.py": ""})
+    output = (
+        "==== FAILURES ====\n"
+        "/usr/local/lib/python3.13/json/decoder.py:361: JSONDecodeError: x\n"
+        "/testbed/pkg/mod.py:2: ValueError: bad\n"
+    )
+
+    assert traceback_files(output, repo, "/testbed/") == ["pkg/mod.py"]
+
+
+def test_a_focus_file_too_long_to_fit_does_not_stop_shorter_files_after_it(tmp_path: Path):
+    long_name = "deep/" * 60 + "module.py"  # longer than the whole map may be
+    files = {long_name: "", **{f"pkg/m{i}.py": "" for i in range(5)}}
+    repo = make_repo(tmp_path, files)
+
+    cut = repo_map(repo, max_chars=230, focus=[long_name])
+
+    lines = cut.splitlines()[1:-1]
+    assert long_name not in lines
+    assert lines == [f"pkg/m{i}.py" for i in range(5)]
 
 
 # --- Rules files ---------------------------------------------------------------------------

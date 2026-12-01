@@ -72,31 +72,36 @@ def repo_map(root: Path, max_chars: int, focus: Sequence[str] = ()) -> str:
     return _cut(files, max_chars, focus)
 
 
-def traceback_files(output: str, root: Path) -> list[str]:
+def traceback_files(output: str, root: Path, sandbox_root: str) -> list[str]:
     """The repo files named in the crash lines of pytest --tb=line output, once each, in order.
 
-    The paths are repo-relative. A sandbox can show a file by an absolute path under a folder
-    that the host does not have (/testbed/pkg/mod.py), so leading folders are dropped until the
-    rest names a file in the repo. Files outside the repo, such as the standard library's, are
-    left out.
+    The paths are repo-relative. pytest shows a file in the repo by an absolute path under the
+    folder where the tests run in the sandbox (sandbox_root, such as /testbed), which the host
+    does not have. Files outside the repo, such as the standard library's, are left out.
     """
     found: list[str] = []
     for failure in crash_lines(output):
-        path = _repo_file(root, failure.path)
+        path = _repo_file(root, failure.path, sandbox_root)
         if path and path not in found:
             found.append(path)
     return found
 
 
-def _repo_file(root: Path, path: str) -> str:
-    """path as a file relative to root, or "" when no end part of it is a file in the repo."""
-    parts = Path(path).parts
-    for start in range(len(parts)):
-        rest = Path(*parts[start:])
-        file = (root / rest).resolve()
-        if not rest.is_absolute() and file.is_file() and file.is_relative_to(root.resolve()):
-            return file.relative_to(root.resolve()).as_posix()
-    return ""
+def _repo_file(root: Path, path: str, sandbox_root: str) -> str:
+    """path as a file relative to root, or "" when it is not a file in the repo.
+
+    Only a relative path or a path under sandbox_root can be in the repo. No other leading
+    folders are removed: /usr/lib/python3/json/decoder.py is not the repo's json/decoder.py.
+    """
+    prefix = sandbox_root.rstrip("/") + "/"
+    if path.startswith(prefix):
+        path = path[len(prefix) :]
+    elif Path(path).is_absolute():
+        return ""
+    file, repo = (root / path).resolve(), root.resolve()
+    if not file.is_file() or not file.is_relative_to(repo):  # also catches "../"
+        return ""
+    return file.relative_to(repo).as_posix()
 
 
 def _listed_files(root: Path) -> list[str]:
@@ -145,14 +150,15 @@ def _cut(files: list[str], max_chars: int, focus: Sequence[str]) -> str:
     """The note, the files that fit in max_chars, and how many files are missing.
 
     The focus files come first, then the files nearest to them, then the others in path order.
-    The files that are kept are shown in path order.
+    The files that are kept are shown in path order. A file that does not fit is skipped, so a
+    long path does not stop the shorter ones after it.
     """
     room = max_chars - len(_NO_SYMBOLS) - len(_MORE_FILES) - 10  # 10: room for the number
     kept: list[str] = []
     size = 0
     for path in sorted(files, key=lambda path: (path not in focus, -_nearness(path, focus))):
         if size + 1 + len(path) > room:
-            break
+            continue
         kept.append(path)
         size += 1 + len(path)
     return "\n".join([_NO_SYMBOLS, *sorted(kept), _MORE_FILES.format(len(files) - len(kept))])

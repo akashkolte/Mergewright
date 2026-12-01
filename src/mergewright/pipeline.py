@@ -21,8 +21,24 @@ When the test is valid:
                              Validator also requires the Tester's tests to pass, and the
                              Coder may end the run with dispute_test: TEST_DISPUTED)
 
-The Tester reuses the Coder's agent nodes (graph.coder_step and graph.tools_step), with its
-own name, tools and step cap. See "Step 18 low-level design" in docs/plans/phase-2-prs.md.
+    b_tp (step 19):          repro_check -> start_planner -> planner ...  (the Planner part,
+                             below; a local plan goes to start_coder_with_plan -> coder ...)
+
+The Planner part (b_tp). The Planner only reads, then submits its plan; the check is code
+(planner.scope_check):
+
+    start_planner -> planner -> planner_tools -> planner ...  (the Planner reads code)
+                     planner_tools -> plan_check              (the Planner called submit_plan)
+                     planner -> plan_check                    (no tool call, or its own step cap)
+                     plan_check -> start_coder_with_plan      (a valid, local plan)
+                     plan_check -> END                        (an architectural plan: PLAN_ONLY)
+                     plan_check -> planner                    (no valid plan, one retry left)
+                     plan_check -> END                        (no valid plan twice, or at the
+                                                               Planner's step cap: FAILED_ERROR)
+
+The Tester and the Planner reuse the Coder's agent nodes (graph.coder_step and
+graph.tools_step), with their own names, tools and step caps. See "Step 18 low-level design" and
+P2-15 in docs/plans/phase-2-prs.md.
 """
 
 from __future__ import annotations
@@ -50,14 +66,19 @@ from mergewright.graph import (
     tools_step,
     validator_step,
 )
+from mergewright.planner import Plan, scope_reasons
 from mergewright.prompts import (
     CODER_SYSTEM_PROMPT,
+    PLANNER_SYSTEM_PROMPT,
     TESTER_SYSTEM_PROMPT,
+    coder_plan_message,
     coder_repro_message,
+    plan_retry_message,
+    planner_message,
     repro_retry_message,
     tester_message,
 )
-from mergewright.repomap import repo_map
+from mergewright.repomap import repo_map, rules_files, traceback_files
 from mergewright.repro import ReproResult, check_reproduction, repro_section
 from mergewright.sandbox import CanaryLeakError
 from mergewright.sandbox.docker import GIT
@@ -65,6 +86,7 @@ from mergewright.testing import run_tests
 from mergewright.tools import (
     BT_CODER_TOOLS,
     MAX_READ_BYTES,
+    PLANNER_TOOLS,
     TESTER_TOOLS,
     ToolError,
     ToolResult,
@@ -310,6 +332,143 @@ def _base_commit(deps: AgentDeps) -> str:
     return result.output.strip()
 
 
+# --- The Planner (b_tp, step 19) -------------------------------------------------------------
+
+PLAN_TRIES = 2  # the first plan, plus one retry (owner decision, 2026-12-01)
+
+
+class PlannerState(TesterState):
+    """The b_t state, plus the Planner's plan and the scope check's result."""
+
+    plan: dict[str, Any]  # the accepted plan (Plan.model_dump()), {} until then
+    scope: str  # "" until checked, then "local" or "architectural"
+    plan_files: list[str]  # a local plan's files
+    plan_errors: int  # invalid or missing plans so far
+    planner_first_step: int  # the run's step count when the Planner started
+    planner_out_of_steps: bool  # the Planner used its own step cap
+    rules: str  # the repository's rules files, for the Planner and the Coder
+
+
+def initial_planner_state(issue: str, workspace_root: Path, limits: Limits) -> PlannerState:
+    """b_tp's first state: the Tester's, with the Planner's fields empty."""
+    return {
+        **initial_tester_state(issue, workspace_root, limits),
+        "plan": {},
+        "scope": "",
+        "plan_files": [],
+        "plan_errors": 0,
+        "planner_first_step": 0,
+        "planner_out_of_steps": False,
+        "rules": "",
+    }
+
+
+def planner_deps(deps: AgentDeps) -> AgentDeps:
+    """The same deps, acting as the Planner: its name and its tools.
+
+    The run's max_steps stays: the Planner starts after the Tester's steps, so planner_step
+    checks its own cap from the state.
+    """
+    return replace(deps, agent="planner", tools=PLANNER_TOOLS)
+
+
+def start_planner_step(state: PlannerState, deps: AgentDeps) -> dict[str, Any]:
+    """Hand over to the Planner: a fresh conversation with the valid test and the repo's context.
+
+    The repo map keeps the files in the test's traceback first. The step count is not reset:
+    all agents share the run's step budget (LLD L6).
+    """
+    root = deps.workspace.root
+    sandbox_root = deps.sandbox.exec(["pwd"], timeout_s=60).output.strip()
+    focus = traceback_files(state["repro_output"], root, sandbox_root)
+    repo = repo_map(root, deps.limits.repo_map_chars, focus)
+    rules = rules_files(root, deps.limits.rules_chars)
+    message = planner_message(
+        state["issue"], state["repro_path"], state["repro_test_ids"], state["repro_output"],
+        repo, rules,
+    )  # fmt: skip
+    return {
+        "messages": [
+            {"role": "system", "content": PLANNER_SYSTEM_PROMPT},
+            {"role": "user", "content": message},
+        ],
+        "planner_first_step": state["steps"],
+        "rules": rules,
+    }
+
+
+def planner_step(state: PlannerState, planner: AgentDeps, started: float) -> dict[str, Any]:
+    """One Planner LLM call: the shared agent node, except at the Planner's own step cap.
+
+    At that cap the plan check ends the run, with no retry. The run's other caps (the wall
+    clock, max_steps) still end the run as FAILED_BUDGET.
+    """
+    within_clock = planner.clock() - started <= planner.limits.wall_clock_s
+    used = state["steps"] - state["planner_first_step"]
+    if used >= planner.limits.planner_max_steps and within_clock:
+        planner.log.event("planner_step_cap", steps=state["steps"])
+        return {"planner_out_of_steps": True}
+    return coder_step(state, planner, started)
+
+
+def planner_tools_step(state: PlannerState, planner: AgentDeps) -> dict[str, Any]:
+    """Run the Planner's tool calls. A submit_plan call that passes the Plan schema is kept."""
+    results, plan = [], state["plan"]
+    for call in state["messages"][-1].get("tool_calls", []):
+        result = run_tool_call(call, planner)
+        if call["function"]["name"] == "submit_plan" and result.ok:
+            plan = Plan.model_validate(json.loads(call["function"]["arguments"])).model_dump()
+        results.append({"role": "tool", "tool_call_id": call["id"], "content": result.output})
+    return {"messages": [*state["messages"], *results], "plan": plan}
+
+
+def plan_check_step(state: PlannerState, deps: AgentDeps) -> dict[str, Any]:
+    """Decide from the plan: the Coder (local), PLAN_ONLY, one more try, or FAILED_ERROR."""
+    if state["plan"]:
+        reasons = scope_reasons(Plan.model_validate(state["plan"]), deps.limits)
+        scope = "architectural" if reasons else "local"
+        deps.log.event("plan", plan=state["plan"], scope=scope, reasons=reasons)
+        if not reasons:
+            return {"scope": scope, "plan_files": list(state["plan"]["files"])}
+        reason = (
+            f"the fix is too big for a run without a human: {'; '.join(reasons)}. "
+            f"The plan: {json.dumps(state['plan'])}"
+        )
+        return {"scope": scope, "status": "PLAN_ONLY", "reason": reason}
+    errors = state["plan_errors"] + 1
+    if "submit_plan" in _last_calls(state):
+        problem = "submit_plan refused the plan; the error is in its result"
+    else:
+        problem = "the Planner's reply did not call submit_plan"
+    deps.log.event("plan", plan={}, attempt=errors, problem=problem)
+    used = state["steps"] - state["planner_first_step"]
+    if state["planner_out_of_steps"] or used >= deps.limits.planner_max_steps:
+        reason = f"no valid plan: the Planner used its step cap ({problem})"
+        return {"plan_errors": errors, "status": "FAILED_ERROR", "reason": reason}
+    if errors >= PLAN_TRIES:
+        reason = f"no valid plan after {errors} tries: {problem}"
+        return {"plan_errors": errors, "status": "FAILED_ERROR", "reason": reason}
+    retry = {"role": "user", "content": plan_retry_message(problem)}
+    return {"plan_errors": errors, "messages": [*state["messages"], retry]}
+
+
+def start_coder_with_plan_step(state: PlannerState) -> dict[str, Any]:
+    """Hand over to the Coder in b_tp: a fresh conversation, with the test and the plan.
+
+    The step count is not reset: all agents share the run's step budget (LLD L6).
+    """
+    message = coder_plan_message(
+        state["issue"], state["repro_path"], state["repro_test_ids"], state["repro_output"],
+        state["plan"], state["rules"],
+    )  # fmt: skip
+    return {
+        "messages": [
+            {"role": "system", "content": CODER_SYSTEM_PROMPT},
+            {"role": "user", "content": message},
+        ]
+    }
+
+
 # --- Edges (code reads typed state; never an LLM) ------------------------------------------
 
 
@@ -323,15 +482,38 @@ def next_after_tester(state: TesterState) -> str:
 
 def next_after_tester_tools(state: TesterState) -> str:
     """To the check when the Tester's last message called submit_test; else back to it."""
-    assistant = next(m for m in reversed(state["messages"]) if m["role"] == "assistant")
-    names = [call["function"]["name"] for call in assistant.get("tool_calls", [])]
-    return "repro_check" if "submit_test" in names else "tester"
+    return "repro_check" if "submit_test" in _last_calls(state) else "tester"
 
 
 def next_after_repro_check(state: TesterState) -> str:
     if state["status"] != "RUNNING":
         return END
     return "valid" if state["repro_test_ids"] else "retry"
+
+
+def next_after_planner(state: PlannerState) -> str:
+    if state["status"] != "RUNNING":
+        return END
+    if state["planner_out_of_steps"]:
+        return "plan_check"
+    return "planner_tools" if state["messages"][-1].get("tool_calls") else "plan_check"
+
+
+def next_after_planner_tools(state: PlannerState) -> str:
+    """To the check when the Planner's last message called submit_plan; else back to it."""
+    return "plan_check" if "submit_plan" in _last_calls(state) else "planner"
+
+
+def next_after_plan_check(state: PlannerState) -> str:
+    if state["status"] != "RUNNING":
+        return END
+    return "local" if state["scope"] == "local" else "retry"
+
+
+def _last_calls(state: AgentState) -> list[str]:
+    """The names of the tools that the last assistant message called."""
+    assistant = next(m for m in reversed(state["messages"]) if m["role"] == "assistant")
+    return [call["function"]["name"] for call in assistant.get("tool_calls", [])]
 
 
 # --- Graphs --------------------------------------------------------------------------------

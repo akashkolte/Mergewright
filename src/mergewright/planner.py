@@ -40,10 +40,16 @@ class Plan(BaseModel):
 
 def scope_check(plan: Plan, limits: Limits) -> Scope:
     """Architectural if the Planner says so, or if the plan breaks one of the limits for a run."""
-    too_big = (
-        plan.scope == "architectural"
-        or plan.public_api_change
-        or plan.new_module
-        or len(set(plan.files)) > limits.max_plan_files
-    )
-    return "architectural" if too_big else "local"
+    return "architectural" if scope_reasons(plan, limits) else "local"
+
+
+def scope_reasons(plan: Plan, limits: Limits) -> list[str]:
+    """Why the plan is architectural, one reason per rule it breaks; empty for a local plan."""
+    files = len(set(plan.files))
+    rules = [
+        (plan.scope == "architectural", "the Planner says the fix is architectural"),
+        (plan.public_api_change, "the fix changes the public API"),
+        (plan.new_module, "the fix adds a new module"),
+        (files > limits.max_plan_files, f"{files} files, more than {limits.max_plan_files}"),
+    ]
+    return [reason for broken, reason in rules if broken]
