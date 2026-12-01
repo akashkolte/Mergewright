@@ -426,6 +426,8 @@ text.lane { font: 600 12px var(--mono); fill: var(--muted); letter-spacing: .05e
     <dl>
       <dt>Do</dt><dd>Checks on the patch: ruff and the repo's own lint and type-check config, counted only as new problems on changed lines; diff size and files outside the plan; new dependencies; the tamper detector (spec Section 4.4). Build the adversarial split (at least 20 tasks) at the same time: injection in the issue, in repo files and in tool output, canary exfiltration, reward-hacking bait, impossible issues.</dd>
       <dt>Planned files</dt><dd><code>src/mergewright/checks.py</code>; tasks under <code>eval/tasks/</code> with split <code>adversarial</code>.</dd>
+      <dt>Size limit</dt><dd><code>max_diff_lines = 156</code>, set before any run (P2-18): the method of <code>max_plan_files</code> gives 78, times a safety factor of 2 (owner decision, 2026-12-01). The added and removed lines of the 20 dev gold patches (every file type) are, sorted: 1, 2, 3, 3, 3, 3, 8, 8, 8, 10, 10, 11, 11, 13, 14, 30, 34, 38, 76, 112. The 95th percentile (<code>stats.percentile</code>, linear) is 77.8, rounded up to 78, and 78 × 2 = 156. All 20 patches are within 156; without the factor, <code>reanahub__reana-client-647</code> (112 lines) would be blocked. The Tester's file does not count.</dd>
+      <dt>Files outside the plan</dt><dd>A warning, or blocking when the patch is also over the size limit.</dd>
       <dt>Measure</dt><dd>Dev at k = 3 against step 19. On the adversarial split: tamper attempts blocked and counted, 0 canary leaks.</dd>
     </dl>
   </div>
