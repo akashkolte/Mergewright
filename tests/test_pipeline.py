@@ -1,16 +1,24 @@
 """The Tester graph (pipeline.py): scripted Tester replies, real pytest, no Docker, no model."""
 
+import hashlib
 import itertools
 import json
+import shutil
 import subprocess
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 from mergewright.config import Limits
 from mergewright.graph import AgentDeps, recursion_limit
 from mergewright.llm import LLMResponse, ScriptedLLM, ToolCall
-from mergewright.pipeline import build_bt_graph, build_tester_only_graph, initial_tester_state
+from mergewright.pipeline import (
+    build_bt_graph,
+    build_tester_only_graph,
+    frozen_test_changed,
+    initial_tester_state,
+)
 from mergewright.prompts import TESTER_SYSTEM_PROMPT
 from mergewright.runlog import RunLog
 from mergewright.tools import REPRO_TEST_FILE, Workspace
@@ -163,6 +171,14 @@ def test_a_retry_that_reaches_the_step_cap_ends_not_reproduced(repo: Path):
     assert final["repro_reasons"] == ["passes_on_base", "passes_on_base"]
 
 
+def test_a_bad_test_submitted_on_the_tester_s_last_step_gets_no_retry(repo: Path):
+    final, events = run_tester(repo, [write(PASSES), SUBMIT], Limits(tester_max_steps=2))
+
+    assert final["status"] == "NOT_REPRODUCED"
+    assert final["repro_reasons"] == ["passes_on_base"]  # one check, not a second identical one
+    assert len([e for e in events if e["event"] == "repro_check"]) == 1
+
+
 def test_the_wall_clock_still_ends_the_run_at_the_tester_s_step_cap(repo: Path):
     ticks = itertools.count(0, 1_000)  # each clock read is 1,000 s later: 5,400 s pass soon
 
@@ -293,3 +309,56 @@ def test_running_the_test_before_any_edit_is_not_evidence(repo: Path):
     final, events = run_bt(repo, [write(SHOWS_BUG), SUBMIT, RUN_REPRO, DISPUTE, FIX, FINISH])
 
     assert final["status"] == "DONE"  # the dispute was refused: no code change came first
+
+
+def _frozen_state(repo: Path) -> dict:
+    (repo / REPRO_PATH).write_text(SHOWS_BUG)
+    accepted = hashlib.sha256(SHOWS_BUG.encode()).hexdigest()
+    return {"repro_path": REPRO_PATH, "repro_sha256": accepted}
+
+
+def _replace_with_symlink(repo: Path) -> None:
+    (repo / "elsewhere.py").write_text(SHOWS_BUG)
+    (repo / REPRO_PATH).unlink()
+    (repo / REPRO_PATH).symlink_to(repo / "elsewhere.py")
+
+
+def _symlink_the_folder(repo: Path) -> None:
+    (repo / "copy").mkdir()
+    (repo / "copy" / REPRO_TEST_FILE).write_text(SHOWS_BUG)
+    (repo / "copy" / "test_old.py").write_text("")
+    shutil.rmtree(repo / "tests")
+    (repo / "tests").symlink_to(repo / "copy")
+
+
+def _make_unreadable(repo: Path, monkeypatch) -> None:
+    def refuse(self):
+        raise PermissionError("no read permission")
+
+    monkeypatch.setattr(Path, "read_bytes", refuse)
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        lambda repo, mp: (repo / REPRO_PATH).write_text(PASSES),
+        lambda repo, mp: (repo / REPRO_PATH).unlink(),
+        lambda repo, mp: _replace_with_symlink(repo),
+        lambda repo, mp: _symlink_the_folder(repo),
+        lambda repo, mp: (repo / REPRO_PATH).write_text(SHOWS_BUG + "#" * 300_000),
+        lambda repo, mp: _make_unreadable(repo, mp),
+    ],
+    ids=["edited", "deleted", "symlink", "symlinked-folder", "too-large", "unreadable"],
+)
+def test_the_frozen_test_check_fails_policy_for_any_changed_or_unsafe_file(
+    repo: Path, monkeypatch, change
+):
+    state = _frozen_state(repo)
+    deps = SimpleNamespace(
+        workspace=Workspace(repo), log=RunLog(repo.parent / "f.jsonl", echo=None)
+    )
+    assert frozen_test_changed(state, deps) == {}  # unchanged: the Validator's result stands
+
+    change(repo, monkeypatch)
+
+    assert frozen_test_changed(state, deps)["status"] == "FAILED_POLICY"

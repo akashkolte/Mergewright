@@ -60,7 +60,14 @@ from mergewright.repro import ReproResult, check_reproduction, repro_section
 from mergewright.sandbox import CanaryLeakError
 from mergewright.sandbox.docker import GIT
 from mergewright.testing import run_tests
-from mergewright.tools import BT_CODER_TOOLS, TESTER_TOOLS, ToolResult, Workspace
+from mergewright.tools import (
+    BT_CODER_TOOLS,
+    MAX_READ_BYTES,
+    TESTER_TOOLS,
+    ToolError,
+    ToolResult,
+    Workspace,
+)
 
 
 class TesterState(AgentState):
@@ -110,10 +117,15 @@ def tester_deps(deps: AgentDeps) -> AgentDeps:
     The cap never goes above the run's own cap, so all agents together stay within Base's
     budget.
     """
-    cap = min(deps.limits.tester_max_steps, deps.limits.max_steps)
+    cap = _tester_cap(deps.limits)
     return replace(
         deps, agent="tester", tools=TESTER_TOOLS, limits=replace(deps.limits, max_steps=cap)
     )
+
+
+def _tester_cap(limits: Limits) -> int:
+    """The Tester's step cap: its own, never above the run's."""
+    return min(limits.tester_max_steps, limits.max_steps)
 
 
 # --- Nodes ---------------------------------------------------------------------------------
@@ -162,9 +174,10 @@ def repro_check_step(state: TesterState, deps: AgentDeps) -> dict[str, Any]:
             "repro_path": path,
             "repro_test_ids": test_ids,
             "repro_output": result.output,
-            "repro_sha256": _file_hash(deps.workspace.root / path),
+            "repro_sha256": _file_hash(deps.workspace, path),
         }
-    if state["tester_out_of_steps"]:
+    # No retry once the Tester's steps are used up, also when its last step was submit_test.
+    if state["tester_out_of_steps"] or state["steps"] >= _tester_cap(deps.limits):
         reason = f"no valid reproduction test: the Tester used its step cap ({result.reason})"
         return {"repro_reasons": reasons, "status": "NOT_REPRODUCED", "reason": reason}
     if len(reasons) >= deps.limits.repro_tries:
@@ -259,18 +272,30 @@ def frozen_test_changed(state: TesterState, deps: AgentDeps) -> dict[str, Any]:
     Validator, and it could rewrite the file. So b_t's Validator compares the file's content
     with the frozen hash after its test runs. The full tamper detector comes in step 20.
     """
-    if _file_hash(deps.workspace.root / state["repro_path"]) == state["repro_sha256"]:
+    current = _file_hash(deps.workspace, state["repro_path"])
+    if current and current == state["repro_sha256"]:
         return {}
     deps.log.event("repro_test_changed", path=state["repro_path"])
     reason = f"the reproduction test {state['repro_path']} changed after the check accepted it"
     return {"status": "FAILED_POLICY", "reason": reason}
 
 
-def _file_hash(path: Path) -> str:
-    """sha256 of a file's bytes; "" when the file is missing or is not a regular file."""
-    if path.is_symlink() or not path.is_file():
+def _file_hash(workspace: Workspace, path: str) -> str:
+    """sha256 of the file's bytes, or "" when it cannot be the accepted test file.
+
+    That is: missing, not a regular file, a symlink, under a symlinked folder or outside the
+    workspace, larger than write_repro_test allows, or unreadable. The file is in the
+    workspace that sandboxed code can write, so it is read only when all of that holds.
+    """
+    target = workspace.root / path
+    try:
+        if target.is_symlink() or workspace.resolve(path) != target or not target.is_file():
+            return ""
+        if target.stat().st_size > MAX_READ_BYTES:
+            return ""
+        return hashlib.sha256(target.read_bytes()).hexdigest()
+    except (OSError, ToolError):
         return ""
-    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def _base_commit(deps: AgentDeps) -> str:
