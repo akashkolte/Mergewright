@@ -35,6 +35,11 @@ class Limits:
     repro_runs: int = 3  # runs per check: a flaky test must not become the target (L4)
     repo_map_chars: int = 8_000  # the repo map's size, about 2,000 tokens
 
+    # Phase 2, step 19: the Planner and the scope check.
+    # The 95th percentile of the files changed by the 20 dev gold patches, rounded up
+    # (docs/plans/phase-2.html, step 19).
+    max_plan_files: int = 4
+
 
 @dataclass(frozen=True)
 class LiveSettings:

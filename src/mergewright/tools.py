@@ -21,6 +21,7 @@ from typing import Any
 
 from pydantic import BaseModel, Field, ValidationError
 
+from mergewright.planner import Plan
 from mergewright.sandbox import Sandbox
 from mergewright.testing import SKIP_DIRS, confirm_failures, gate, run_tests
 
@@ -333,6 +334,11 @@ def submit_test(ws: Workspace, summary: str = "") -> str:
     return "submitted; the reproduction check runs now"
 
 
+def submit_plan(ws: Workspace, **plan: Any) -> str:
+    """End the Planner's turn. Plan has checked the fields; the graph then runs the scope check."""
+    return "submitted; the scope check runs now"
+
+
 class DisputeTestArgs(BaseModel):
     reason: str = Field(description="Why the reproduction test itself is wrong, with evidence")
 
@@ -397,6 +403,13 @@ TOOLS: dict[str, ToolSpec] = {
             submit_test,
         ),
         ToolSpec(
+            "submit_plan",
+            "Call when your plan is ready. The scope check then decides if the run may fix the "
+            "bug, or if the fix is too big and only the plan is reported.",
+            Plan,
+            submit_plan,
+        ),
+        ToolSpec(
             "dispute_test",
             "Call only if you are sure the reproduction test itself is wrong, not your code. "
             "First change the code and run the reproduction test. The run then ends.",
@@ -418,6 +431,8 @@ CODER_TOOLS = ("read_file", "search_code", "edit_file", "run_tests", "finish")
 BT_CODER_TOOLS = (*CODER_TOOLS, "dispute_test")
 # The Tester writes its one test file but never edits the repository's code (Phase 2).
 TESTER_TOOLS = ("read_file", "search_code", "run_tests", "write_repro_test", "submit_test")
+# The Planner only reads, then submits its plan (Phase 2, step 19).
+PLANNER_TOOLS = ("read_file", "search_code", "submit_plan")
 
 
 @dataclass
