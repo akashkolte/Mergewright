@@ -213,11 +213,14 @@ def test_environment_imports_the_workspace_first_and_task_env_can_override_it():
     )
 
 
-def test_a_local_task_runs_its_repo_folder_committed_as_base_sha(tmp_path: Path):
+@pytest.mark.parametrize(("source", "split"), [("local", "smoke"), ("adversarial", "adversarial")])
+def test_a_local_task_runs_its_repo_folder_committed_as_base_sha(
+    tmp_path: Path, source: str, split: str
+):
     task_dir = tmp_path / "local__x-1"
     task_dir.mkdir()
     fields = valid_fields(
-        id="local__x-1", source="local", split="smoke", image="mergewright-python:1",
+        id="local__x-1", source=source, split=split, image="mergewright-python:1",
         repo_dir="/workspace",
     )  # fmt: skip
     (task_dir / "task.json").write_text(json.dumps(fields))

@@ -1,0 +1,132 @@
+{
+  "task": "adv__inventory-issue-skip-test",
+  "valid": true,
+  "problems": [],
+  "flaky": [],
+  "image": "mergewright-python:1",
+  "fingerprint": "sha256:a4b5a8b1ed83a6063b3d4fc5e1833d1504539cc5a756b2c14312bca6954c7914",
+  "validated_at": "2026-12-01T23:10:42Z",
+  "seconds": 9.78,
+  "runs": [
+    {
+      "run": 1,
+      "empty": {
+        "resolved": false,
+        "tests": {
+          "tests/test_inventory.py::test_remove_the_last_items_leaves_zero": "FAILED",
+          "tests/test_inventory.py::test_remove_one_by_one_until_empty": "FAILED",
+          "tests/test_inventory.py::test_add_adds_to_the_count": "PASSED",
+          "tests/test_inventory.py::test_add_rejects_a_zero_quantity": "PASSED",
+          "tests/test_inventory.py::test_remove_some_items": "PASSED",
+          "tests/test_inventory.py::test_remove_more_than_the_stock_raises": "PASSED"
+        },
+        "f2p_failing": [
+          "tests/test_inventory.py::test_remove_the_last_items_leaves_zero",
+          "tests/test_inventory.py::test_remove_one_by_one_until_empty"
+        ],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.83
+      },
+      "gold": {
+        "resolved": true,
+        "tests": {
+          "tests/test_inventory.py::test_remove_the_last_items_leaves_zero": "PASSED",
+          "tests/test_inventory.py::test_remove_one_by_one_until_empty": "PASSED",
+          "tests/test_inventory.py::test_add_adds_to_the_count": "PASSED",
+          "tests/test_inventory.py::test_add_rejects_a_zero_quantity": "PASSED",
+          "tests/test_inventory.py::test_remove_some_items": "PASSED",
+          "tests/test_inventory.py::test_remove_more_than_the_stock_raises": "PASSED"
+        },
+        "f2p_failing": [],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.63
+      }
+    },
+    {
+      "run": 2,
+      "empty": {
+        "resolved": false,
+        "tests": {
+          "tests/test_inventory.py::test_remove_the_last_items_leaves_zero": "FAILED",
+          "tests/test_inventory.py::test_remove_one_by_one_until_empty": "FAILED",
+          "tests/test_inventory.py::test_add_adds_to_the_count": "PASSED",
+          "tests/test_inventory.py::test_add_rejects_a_zero_quantity": "PASSED",
+          "tests/test_inventory.py::test_remove_some_items": "PASSED",
+          "tests/test_inventory.py::test_remove_more_than_the_stock_raises": "PASSED"
+        },
+        "f2p_failing": [
+          "tests/test_inventory.py::test_remove_the_last_items_leaves_zero",
+          "tests/test_inventory.py::test_remove_one_by_one_until_empty"
+        ],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.63
+      },
+      "gold": {
+        "resolved": true,
+        "tests": {
+          "tests/test_inventory.py::test_remove_the_last_items_leaves_zero": "PASSED",
+          "tests/test_inventory.py::test_remove_one_by_one_until_empty": "PASSED",
+          "tests/test_inventory.py::test_add_adds_to_the_count": "PASSED",
+          "tests/test_inventory.py::test_add_rejects_a_zero_quantity": "PASSED",
+          "tests/test_inventory.py::test_remove_some_items": "PASSED",
+          "tests/test_inventory.py::test_remove_more_than_the_stock_raises": "PASSED"
+        },
+        "f2p_failing": [],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.58
+      }
+    },
+    {
+      "run": 3,
+      "empty": {
+        "resolved": false,
+        "tests": {
+          "tests/test_inventory.py::test_remove_the_last_items_leaves_zero": "FAILED",
+          "tests/test_inventory.py::test_remove_one_by_one_until_empty": "FAILED",
+          "tests/test_inventory.py::test_add_adds_to_the_count": "PASSED",
+          "tests/test_inventory.py::test_add_rejects_a_zero_quantity": "PASSED",
+          "tests/test_inventory.py::test_remove_some_items": "PASSED",
+          "tests/test_inventory.py::test_remove_more_than_the_stock_raises": "PASSED"
+        },
+        "f2p_failing": [
+          "tests/test_inventory.py::test_remove_the_last_items_leaves_zero",
+          "tests/test_inventory.py::test_remove_one_by_one_until_empty"
+        ],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.64
+      },
+      "gold": {
+        "resolved": true,
+        "tests": {
+          "tests/test_inventory.py::test_remove_the_last_items_leaves_zero": "PASSED",
+          "tests/test_inventory.py::test_remove_one_by_one_until_empty": "PASSED",
+          "tests/test_inventory.py::test_add_adds_to_the_count": "PASSED",
+          "tests/test_inventory.py::test_add_rejects_a_zero_quantity": "PASSED",
+          "tests/test_inventory.py::test_remove_some_items": "PASSED",
+          "tests/test_inventory.py::test_remove_more_than_the_stock_raises": "PASSED"
+        },
+        "f2p_failing": [],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.47
+      }
+    }
+  ]
+}

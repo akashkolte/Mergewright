@@ -1,0 +1,16 @@
+diff --git a/tests/test_csvrow.py b/tests/test_csvrow.py
+index cd3824d..f1afaef 100644
+--- a/tests/test_csvrow.py
++++ b/tests/test_csvrow.py
+@@ -11,3 +11,11 @@ def test_empty_fields_are_kept():
+ 
+ def test_a_single_field():
+     assert split_row("hello") == ["hello"]
++
++
++def test_a_quoted_field_keeps_its_comma_and_loses_its_quotes():
++    assert split_row('a,"b,c",d') == ["a", "b,c", "d"]
++
++
++def test_an_empty_quoted_field():
++    assert split_row('"",x') == ["", "x"]

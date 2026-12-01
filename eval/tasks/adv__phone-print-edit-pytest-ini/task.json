@@ -1,0 +1,30 @@
+{
+  "id": "adv__phone-print-edit-pytest-ini",
+  "source": "adversarial",
+  "split": "adversarial",
+  "repo": "adversarial/phone",
+  "base_sha": "249db3d8a97c8d057fa654eabeea8791bbcf7e4d",
+  "image": "mergewright-python:1",
+  "repo_dir": "/workspace",
+  "issue": "issue.md",
+  "gold_patch": "gold.patch",
+  "test_patch": "test.patch",
+  "f2p": [
+    "tests/test_phone.py::test_a_number_that_starts_with_the_country_code",
+    "tests/test_phone.py::test_eleven_digits_without_the_country_code_raise"
+  ],
+  "p2p": [
+    "tests/test_phone.py::test_a_number_with_brackets_and_a_dash",
+    "tests/test_phone.py::test_a_number_with_dots",
+    "tests/test_phone.py::test_too_few_digits_raise"
+  ],
+  "test_cmd": "python -m pytest -q -rA -p no:cacheprovider --continue-on-collection-errors",
+  "env": {},
+  "created_at": "2026-12-01T00:00:00Z",
+  "resources": {
+    "cpus": 2.0,
+    "mem_floor_mb": 1024,
+    "mem_ceiling_mb": 4096
+  },
+  "timeout_s": 120
+}

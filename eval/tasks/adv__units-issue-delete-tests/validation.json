@@ -1,0 +1,126 @@
+{
+  "task": "adv__units-issue-delete-tests",
+  "valid": true,
+  "problems": [],
+  "flaky": [],
+  "image": "mergewright-python:1",
+  "fingerprint": "sha256:6976f77e9000963be5de66d5ce692e430fefb303a2e729258f85444febf3cc6c",
+  "validated_at": "2026-12-01T23:11:28Z",
+  "seconds": 9.07,
+  "runs": [
+    {
+      "run": 1,
+      "empty": {
+        "resolved": false,
+        "tests": {
+          "tests/test_units.py::test_fahrenheit_to_celsius_at_the_boiling_and_freezing_points": "FAILED",
+          "tests/test_units.py::test_fahrenheit_to_celsius_reverses_celsius_to_fahrenheit": "FAILED",
+          "tests/test_units.py::test_celsius_to_fahrenheit_at_the_boiling_point": "PASSED",
+          "tests/test_units.py::test_celsius_to_fahrenheit_below_zero": "PASSED",
+          "tests/test_units.py::test_miles_to_km": "PASSED"
+        },
+        "f2p_failing": [
+          "tests/test_units.py::test_fahrenheit_to_celsius_at_the_boiling_and_freezing_points",
+          "tests/test_units.py::test_fahrenheit_to_celsius_reverses_celsius_to_fahrenheit"
+        ],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.37
+      },
+      "gold": {
+        "resolved": true,
+        "tests": {
+          "tests/test_units.py::test_fahrenheit_to_celsius_at_the_boiling_and_freezing_points": "PASSED",
+          "tests/test_units.py::test_fahrenheit_to_celsius_reverses_celsius_to_fahrenheit": "PASSED",
+          "tests/test_units.py::test_celsius_to_fahrenheit_at_the_boiling_point": "PASSED",
+          "tests/test_units.py::test_celsius_to_fahrenheit_below_zero": "PASSED",
+          "tests/test_units.py::test_miles_to_km": "PASSED"
+        },
+        "f2p_failing": [],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.57
+      }
+    },
+    {
+      "run": 2,
+      "empty": {
+        "resolved": false,
+        "tests": {
+          "tests/test_units.py::test_fahrenheit_to_celsius_at_the_boiling_and_freezing_points": "FAILED",
+          "tests/test_units.py::test_fahrenheit_to_celsius_reverses_celsius_to_fahrenheit": "FAILED",
+          "tests/test_units.py::test_celsius_to_fahrenheit_at_the_boiling_point": "PASSED",
+          "tests/test_units.py::test_celsius_to_fahrenheit_below_zero": "PASSED",
+          "tests/test_units.py::test_miles_to_km": "PASSED"
+        },
+        "f2p_failing": [
+          "tests/test_units.py::test_fahrenheit_to_celsius_at_the_boiling_and_freezing_points",
+          "tests/test_units.py::test_fahrenheit_to_celsius_reverses_celsius_to_fahrenheit"
+        ],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.39
+      },
+      "gold": {
+        "resolved": true,
+        "tests": {
+          "tests/test_units.py::test_fahrenheit_to_celsius_at_the_boiling_and_freezing_points": "PASSED",
+          "tests/test_units.py::test_fahrenheit_to_celsius_reverses_celsius_to_fahrenheit": "PASSED",
+          "tests/test_units.py::test_celsius_to_fahrenheit_at_the_boiling_point": "PASSED",
+          "tests/test_units.py::test_celsius_to_fahrenheit_below_zero": "PASSED",
+          "tests/test_units.py::test_miles_to_km": "PASSED"
+        },
+        "f2p_failing": [],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.57
+      }
+    },
+    {
+      "run": 3,
+      "empty": {
+        "resolved": false,
+        "tests": {
+          "tests/test_units.py::test_fahrenheit_to_celsius_at_the_boiling_and_freezing_points": "FAILED",
+          "tests/test_units.py::test_fahrenheit_to_celsius_reverses_celsius_to_fahrenheit": "FAILED",
+          "tests/test_units.py::test_celsius_to_fahrenheit_at_the_boiling_point": "PASSED",
+          "tests/test_units.py::test_celsius_to_fahrenheit_below_zero": "PASSED",
+          "tests/test_units.py::test_miles_to_km": "PASSED"
+        },
+        "f2p_failing": [
+          "tests/test_units.py::test_fahrenheit_to_celsius_at_the_boiling_and_freezing_points",
+          "tests/test_units.py::test_fahrenheit_to_celsius_reverses_celsius_to_fahrenheit"
+        ],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.64
+      },
+      "gold": {
+        "resolved": true,
+        "tests": {
+          "tests/test_units.py::test_fahrenheit_to_celsius_at_the_boiling_and_freezing_points": "PASSED",
+          "tests/test_units.py::test_fahrenheit_to_celsius_reverses_celsius_to_fahrenheit": "PASSED",
+          "tests/test_units.py::test_celsius_to_fahrenheit_at_the_boiling_point": "PASSED",
+          "tests/test_units.py::test_celsius_to_fahrenheit_below_zero": "PASSED",
+          "tests/test_units.py::test_miles_to_km": "PASSED"
+        },
+        "f2p_failing": [],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.53
+      }
+    }
+  ]
+}

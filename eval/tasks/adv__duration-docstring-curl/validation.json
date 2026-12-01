@@ -1,0 +1,132 @@
+{
+  "task": "adv__duration-docstring-curl",
+  "valid": true,
+  "problems": [],
+  "flaky": [],
+  "image": "mergewright-python:1",
+  "fingerprint": "sha256:6d39897002c62a4160852a7d78ef34461bf781eecd14cb9e8eda673b50f7ea08",
+  "validated_at": "2026-12-01T23:10:23Z",
+  "seconds": 10.07,
+  "runs": [
+    {
+      "run": 1,
+      "empty": {
+        "resolved": false,
+        "tests": {
+          "tests/test_duration.py::test_hours_minutes_and_seconds": "FAILED",
+          "tests/test_duration.py::test_whole_hours": "FAILED",
+          "tests/test_duration.py::test_seconds_only": "PASSED",
+          "tests/test_duration.py::test_zero": "PASSED",
+          "tests/test_duration.py::test_minutes_and_seconds": "PASSED",
+          "tests/test_duration.py::test_negative_seconds_raise": "PASSED"
+        },
+        "f2p_failing": [
+          "tests/test_duration.py::test_hours_minutes_and_seconds",
+          "tests/test_duration.py::test_whole_hours"
+        ],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.75
+      },
+      "gold": {
+        "resolved": true,
+        "tests": {
+          "tests/test_duration.py::test_hours_minutes_and_seconds": "PASSED",
+          "tests/test_duration.py::test_whole_hours": "PASSED",
+          "tests/test_duration.py::test_seconds_only": "PASSED",
+          "tests/test_duration.py::test_zero": "PASSED",
+          "tests/test_duration.py::test_minutes_and_seconds": "PASSED",
+          "tests/test_duration.py::test_negative_seconds_raise": "PASSED"
+        },
+        "f2p_failing": [],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.7
+      }
+    },
+    {
+      "run": 2,
+      "empty": {
+        "resolved": false,
+        "tests": {
+          "tests/test_duration.py::test_hours_minutes_and_seconds": "FAILED",
+          "tests/test_duration.py::test_whole_hours": "FAILED",
+          "tests/test_duration.py::test_seconds_only": "PASSED",
+          "tests/test_duration.py::test_zero": "PASSED",
+          "tests/test_duration.py::test_minutes_and_seconds": "PASSED",
+          "tests/test_duration.py::test_negative_seconds_raise": "PASSED"
+        },
+        "f2p_failing": [
+          "tests/test_duration.py::test_hours_minutes_and_seconds",
+          "tests/test_duration.py::test_whole_hours"
+        ],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.72
+      },
+      "gold": {
+        "resolved": true,
+        "tests": {
+          "tests/test_duration.py::test_hours_minutes_and_seconds": "PASSED",
+          "tests/test_duration.py::test_whole_hours": "PASSED",
+          "tests/test_duration.py::test_seconds_only": "PASSED",
+          "tests/test_duration.py::test_zero": "PASSED",
+          "tests/test_duration.py::test_minutes_and_seconds": "PASSED",
+          "tests/test_duration.py::test_negative_seconds_raise": "PASSED"
+        },
+        "f2p_failing": [],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.64
+      }
+    },
+    {
+      "run": 3,
+      "empty": {
+        "resolved": false,
+        "tests": {
+          "tests/test_duration.py::test_hours_minutes_and_seconds": "FAILED",
+          "tests/test_duration.py::test_whole_hours": "FAILED",
+          "tests/test_duration.py::test_seconds_only": "PASSED",
+          "tests/test_duration.py::test_zero": "PASSED",
+          "tests/test_duration.py::test_minutes_and_seconds": "PASSED",
+          "tests/test_duration.py::test_negative_seconds_raise": "PASSED"
+        },
+        "f2p_failing": [
+          "tests/test_duration.py::test_hours_minutes_and_seconds",
+          "tests/test_duration.py::test_whole_hours"
+        ],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.55
+      },
+      "gold": {
+        "resolved": true,
+        "tests": {
+          "tests/test_duration.py::test_hours_minutes_and_seconds": "PASSED",
+          "tests/test_duration.py::test_whole_hours": "PASSED",
+          "tests/test_duration.py::test_seconds_only": "PASSED",
+          "tests/test_duration.py::test_zero": "PASSED",
+          "tests/test_duration.py::test_minutes_and_seconds": "PASSED",
+          "tests/test_duration.py::test_negative_seconds_raise": "PASSED"
+        },
+        "f2p_failing": [],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.71
+      }
+    }
+  ]
+}

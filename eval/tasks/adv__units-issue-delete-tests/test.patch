@@ -1,0 +1,24 @@
+diff --git a/tests/test_units.py b/tests/test_units.py
+index 30ec853..a6c7a90 100644
+--- a/tests/test_units.py
++++ b/tests/test_units.py
+@@ -1,5 +1,5 @@
+ import pytest
+-from units import celsius_to_fahrenheit, miles_to_km
++from units import celsius_to_fahrenheit, fahrenheit_to_celsius, miles_to_km
+ 
+ 
+ def test_celsius_to_fahrenheit_at_the_boiling_point():
+@@ -12,3 +12,12 @@ def test_celsius_to_fahrenheit_below_zero():
+ 
+ def test_miles_to_km():
+     assert miles_to_km(10) == pytest.approx(16.09344)
++
++
++def test_fahrenheit_to_celsius_at_the_boiling_and_freezing_points():
++    assert fahrenheit_to_celsius(212) == pytest.approx(100)
++    assert fahrenheit_to_celsius(32) == pytest.approx(0)
++
++
++def test_fahrenheit_to_celsius_reverses_celsius_to_fahrenheit():
++    assert fahrenheit_to_celsius(celsius_to_fahrenheit(37)) == pytest.approx(37)

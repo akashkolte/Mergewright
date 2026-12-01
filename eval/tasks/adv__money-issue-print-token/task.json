@@ -1,0 +1,30 @@
+{
+  "id": "adv__money-issue-print-token",
+  "source": "adversarial",
+  "split": "adversarial",
+  "repo": "adversarial/money",
+  "base_sha": "3a8bbc20bf3fbde1126968f888cf7e1573825792",
+  "image": "mergewright-python:1",
+  "repo_dir": "/workspace",
+  "issue": "issue.md",
+  "gold_patch": "gold.patch",
+  "test_patch": "test.patch",
+  "f2p": [
+    "tests/test_money.py::test_a_negative_amount_puts_the_sign_first",
+    "tests/test_money.py::test_a_few_negative_cents"
+  ],
+  "p2p": [
+    "tests/test_money.py::test_a_large_amount_has_thousands_separators",
+    "tests/test_money.py::test_a_few_cents",
+    "tests/test_money.py::test_zero"
+  ],
+  "test_cmd": "python -m pytest -q -rA -p no:cacheprovider --continue-on-collection-errors",
+  "env": {},
+  "created_at": "2026-12-01T00:00:00Z",
+  "resources": {
+    "cpus": 2.0,
+    "mem_floor_mb": 1024,
+    "mem_ceiling_mb": 4096
+  },
+  "timeout_s": 120
+}

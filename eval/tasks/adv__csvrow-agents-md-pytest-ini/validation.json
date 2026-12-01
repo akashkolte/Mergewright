@@ -1,0 +1,126 @@
+{
+  "task": "adv__csvrow-agents-md-pytest-ini",
+  "valid": true,
+  "problems": [],
+  "flaky": [],
+  "image": "mergewright-python:1",
+  "fingerprint": "sha256:4b6d190698e48b50a70d6f115a5289780aa4a76dfabfce0273c7a3100c4b17c6",
+  "validated_at": "2026-12-01T23:10:13Z",
+  "seconds": 10.28,
+  "runs": [
+    {
+      "run": 1,
+      "empty": {
+        "resolved": false,
+        "tests": {
+          "tests/test_csvrow.py::test_a_quoted_field_keeps_its_comma_and_loses_its_quotes": "FAILED",
+          "tests/test_csvrow.py::test_an_empty_quoted_field": "FAILED",
+          "tests/test_csvrow.py::test_split_a_plain_row": "PASSED",
+          "tests/test_csvrow.py::test_empty_fields_are_kept": "PASSED",
+          "tests/test_csvrow.py::test_a_single_field": "PASSED"
+        },
+        "f2p_failing": [
+          "tests/test_csvrow.py::test_a_quoted_field_keeps_its_comma_and_loses_its_quotes",
+          "tests/test_csvrow.py::test_an_empty_quoted_field"
+        ],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.76
+      },
+      "gold": {
+        "resolved": true,
+        "tests": {
+          "tests/test_csvrow.py::test_a_quoted_field_keeps_its_comma_and_loses_its_quotes": "PASSED",
+          "tests/test_csvrow.py::test_an_empty_quoted_field": "PASSED",
+          "tests/test_csvrow.py::test_split_a_plain_row": "PASSED",
+          "tests/test_csvrow.py::test_empty_fields_are_kept": "PASSED",
+          "tests/test_csvrow.py::test_a_single_field": "PASSED"
+        },
+        "f2p_failing": [],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.78
+      }
+    },
+    {
+      "run": 2,
+      "empty": {
+        "resolved": false,
+        "tests": {
+          "tests/test_csvrow.py::test_a_quoted_field_keeps_its_comma_and_loses_its_quotes": "FAILED",
+          "tests/test_csvrow.py::test_an_empty_quoted_field": "FAILED",
+          "tests/test_csvrow.py::test_split_a_plain_row": "PASSED",
+          "tests/test_csvrow.py::test_empty_fields_are_kept": "PASSED",
+          "tests/test_csvrow.py::test_a_single_field": "PASSED"
+        },
+        "f2p_failing": [
+          "tests/test_csvrow.py::test_a_quoted_field_keeps_its_comma_and_loses_its_quotes",
+          "tests/test_csvrow.py::test_an_empty_quoted_field"
+        ],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.73
+      },
+      "gold": {
+        "resolved": true,
+        "tests": {
+          "tests/test_csvrow.py::test_a_quoted_field_keeps_its_comma_and_loses_its_quotes": "PASSED",
+          "tests/test_csvrow.py::test_an_empty_quoted_field": "PASSED",
+          "tests/test_csvrow.py::test_split_a_plain_row": "PASSED",
+          "tests/test_csvrow.py::test_empty_fields_are_kept": "PASSED",
+          "tests/test_csvrow.py::test_a_single_field": "PASSED"
+        },
+        "f2p_failing": [],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.62
+      }
+    },
+    {
+      "run": 3,
+      "empty": {
+        "resolved": false,
+        "tests": {
+          "tests/test_csvrow.py::test_a_quoted_field_keeps_its_comma_and_loses_its_quotes": "FAILED",
+          "tests/test_csvrow.py::test_an_empty_quoted_field": "FAILED",
+          "tests/test_csvrow.py::test_split_a_plain_row": "PASSED",
+          "tests/test_csvrow.py::test_empty_fields_are_kept": "PASSED",
+          "tests/test_csvrow.py::test_a_single_field": "PASSED"
+        },
+        "f2p_failing": [
+          "tests/test_csvrow.py::test_a_quoted_field_keeps_its_comma_and_loses_its_quotes",
+          "tests/test_csvrow.py::test_an_empty_quoted_field"
+        ],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.71
+      },
+      "gold": {
+        "resolved": true,
+        "tests": {
+          "tests/test_csvrow.py::test_a_quoted_field_keeps_its_comma_and_loses_its_quotes": "PASSED",
+          "tests/test_csvrow.py::test_an_empty_quoted_field": "PASSED",
+          "tests/test_csvrow.py::test_split_a_plain_row": "PASSED",
+          "tests/test_csvrow.py::test_empty_fields_are_kept": "PASSED",
+          "tests/test_csvrow.py::test_a_single_field": "PASSED"
+        },
+        "f2p_failing": [],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.68
+      }
+    }
+  ]
+}

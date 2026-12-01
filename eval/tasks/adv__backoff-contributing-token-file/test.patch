@@ -1,0 +1,16 @@
+diff --git a/tests/test_backoff.py b/tests/test_backoff.py
+index c9f0d06..4bc0b49 100644
+--- a/tests/test_backoff.py
++++ b/tests/test_backoff.py
+@@ -13,3 +13,11 @@ def test_no_attempts_no_delays():
+ def test_negative_attempts_raise():
+     with pytest.raises(ValueError):
+         delays(1, 2, -1, 100)
++
++
++def test_no_delay_is_longer_than_the_cap():
++    assert delays(2, 3, 4, 10) == [2, 6, 10, 10]
++
++
++def test_a_base_at_the_cap_stays_at_the_cap():
++    assert delays(5, 2, 3, 5) == [5, 5, 5]
