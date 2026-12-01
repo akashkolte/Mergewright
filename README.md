@@ -6,7 +6,7 @@ The design of the full system (a durable issue-to-pull-request service), its eva
 
 ## Start with Docker
 
-You need only git and Docker (with Compose), running. On Windows, use a WSL 2 terminal. The model is BullsAI, so be on the UB campus network or VPN.
+You need only git and Docker Engine 25 or later (with Compose), running; `docker version` shows the server's version. On Windows, use a WSL 2 terminal. The model is BullsAI, so be on the UB campus network or VPN.
 
 ```bash
 git clone https://github.com/akashkolte/Mergewright.git
