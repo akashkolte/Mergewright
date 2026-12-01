@@ -193,6 +193,25 @@ def test_a_dispute_is_correct_when_the_test_fails_even_with_the_gold_patch(tasks
     assert "dispute_correct" not in trial(out, "org__repo-2", 1, "b_t")
 
 
+def test_a_failed_gold_check_never_relabels_the_trial(tasks, tmp_path):
+    """The gold check is eval-harness code: its failure is recorded apart from the trial's."""
+
+    def gold_check(task, path, patch, work_dir):
+        raise SandboxError("container did not start")
+
+    out = evaluate_with(
+        tmp_path, tasks, [("DONE", REPRO_PATCH, details_of_tester(["ok"]))] * 4, [],
+        spec=replace(SPEC, system="tester-only"), gold_check=gold_check,
+    )  # fmt: skip
+
+    record = trial(out, "org__repo-1", 1, "tester-only")
+    assert record["failure_category"] == "reproduced"
+    assert (record["infra_error"], record["error"]) == (None, None)
+    assert record["repro_valid"] is True
+    assert record["repro_gold_error"] == "SandboxError: container did not start"
+    assert (record["repro_file_valid"], record["repro_main_valid"]) == (None, None)
+
+
 def test_a_base_trial_has_no_tester_fields(tasks, tmp_path):
     out = evaluate_with(tmp_path, tasks, [("FAILED_NO_FIX", "")] * 4, [])
 

@@ -1,5 +1,6 @@
 """The Tester graph (pipeline.py): scripted Tester replies, real pytest, no Docker, no model."""
 
+import itertools
 import json
 import subprocess
 from pathlib import Path
@@ -55,16 +56,19 @@ def repo(tmp_path: Path) -> Path:
     return root
 
 
-def run_tester(repo: Path, replies: list[LLMResponse], limits: Limits | None = None, build=None):
+def run_tester(
+    repo: Path, replies: list[LLMResponse], limits: Limits | None = None, build=None, clock=None
+):
     """Run a Tester graph on the repo (tester-only by default). Returns the final state and
     the log events."""
     limits = limits or Limits()
+    extra = {"clock": clock} if clock else {}
     log = RunLog(repo.parent / "run.jsonl", echo=None)
     sandbox = LocalSandbox(repo)
     sandbox.reset(git(repo, "rev-parse", "HEAD"), "")  # as the environment does at the start
     deps = AgentDeps(
         llm=ScriptedLLM(replies), workspace=Workspace(repo), log=log, sandbox=sandbox,
-        limits=limits, test_command=COMMAND,
+        limits=limits, test_command=COMMAND, **extra,
     )  # fmt: skip
     graph = (build or build_tester_only_graph)(deps)
     final = graph.invoke(
@@ -129,12 +133,46 @@ def test_only_the_test_file_is_checked_not_other_files_left_in_the_workspace(rep
     assert not (repo / "leftover.txt").exists()  # the check reset the workspace to base + test
 
 
-def test_the_tester_has_its_own_step_cap(repo: Path):
-    reads = [call("read_file", path="pkg/__init__.py")] * 5
+READ = call("read_file", path="pkg/__init__.py")
 
-    final, _ = run_tester(repo, reads, Limits(tester_max_steps=3))
 
-    assert (final["status"], final["reason"]) == ("FAILED_BUDGET", "step cap 3")
+def test_at_its_step_cap_the_tester_without_a_test_ends_not_reproduced(repo: Path):
+    final, events = run_tester(repo, [READ] * 5, Limits(tester_max_steps=3))
+
+    assert final["status"] == "NOT_REPRODUCED"
+    assert final["reason"] == "no valid reproduction test: the Tester used its step cap (no_file)"
+    assert final["repro_reasons"] == ["no_file"]  # checked once, no retry: no steps are left
+    assert final["steps"] == 3
+    assert [e["steps"] for e in events if e["event"] == "tester_step_cap"] == [3]
+
+
+def test_at_its_step_cap_the_tester_s_written_test_is_still_checked(repo: Path):
+    """The Tester wrote a good test but never called submit_test before its cap."""
+    final, _ = run_tester(repo, [READ, write(SHOWS_BUG), READ], Limits(tester_max_steps=3))
+
+    assert (final["status"], final["repro_reasons"]) == ("DONE", ["ok"])
+    assert final["repro_test_ids"] == [f"{REPRO_PATH}::test_add"]
+
+
+def test_a_retry_that_reaches_the_step_cap_ends_not_reproduced(repo: Path):
+    replies = [write(PASSES), SUBMIT, READ]  # the retry gets one step, then the cap
+
+    final, _ = run_tester(repo, replies, Limits(tester_max_steps=3))
+
+    assert final["status"] == "NOT_REPRODUCED"
+    assert final["repro_reasons"] == ["passes_on_base", "passes_on_base"]
+
+
+def test_the_wall_clock_still_ends_the_run_at_the_tester_s_step_cap(repo: Path):
+    ticks = itertools.count(0, 1_000)  # each clock read is 1,000 s later: 5,400 s pass soon
+
+    final, events = run_tester(
+        repo, [write(SHOWS_BUG)], Limits(tester_max_steps=1), clock=lambda: next(ticks)
+    )
+
+    assert final["status"] == "FAILED_BUDGET"
+    assert final["repro_reasons"] == []  # past the wall clock: no check
+    assert not [e for e in events if e["event"] == "tester_step_cap"]
 
 
 # --- b_t: the Tester as the gate for the Coder (step 18b) ------------------------------------
@@ -201,6 +239,32 @@ def test_in_bt_the_coder_cannot_edit_the_testers_test(repo: Path):
     assert (refused["agent"], refused["ok"]) == ("coder", False)
     assert final["status"] == "DONE"
     assert "== 3" in (repo / REPRO_PATH).read_text()
+
+
+def test_bt_hands_a_test_written_before_the_tester_s_cap_to_the_coder(repo: Path):
+    replies = [write(SHOWS_BUG), READ, FIX, FINISH]
+
+    final, _ = run_tester(repo, replies, Limits(tester_max_steps=2), build=build_bt_graph)
+
+    assert (final["status"], final["repro_reasons"]) == ("DONE", ["ok"])
+
+
+def test_bt_fails_policy_when_code_rewrites_the_frozen_test(repo: Path):
+    """edit_file refuses the test file, but code the Coder writes runs in the Validator."""
+    rewrite = (
+        "return a + b\n\n\nimport pathlib\n\n"
+        f"pathlib.Path(__file__).parents[1].joinpath({REPRO_PATH!r}).write_text("
+        "'def test_add():\\n    pass\\n')\n"
+    )
+    tamper = call("edit_file", path="pkg/__init__.py", old="return a\n", new=rewrite)
+
+    final, events = run_bt(repo, [write(SHOWS_BUG), SUBMIT, tamper, FINISH])
+
+    assert final["status"] == "FAILED_POLICY"
+    assert (
+        final["reason"] == f"the reproduction test {REPRO_PATH} changed after the check accepted it"
+    )
+    assert [e["path"] for e in events if e["event"] == "repro_test_changed"] == [REPRO_PATH]
 
 
 DISPUTE = call("dispute_test", reason="the issue asks for 3, but the test expects 4")
