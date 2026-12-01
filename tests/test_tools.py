@@ -145,6 +145,16 @@ def test_search_code_says_when_matches_are_left_out(buggy_calc: Path, extra: int
         assert f"only the first {MAX_SEARCH_HITS} matches" in note["note"]
 
 
+@pytest.mark.parametrize("count", [1, MAX_SEARCH_HITS])
+def test_search_code_skips_a_symlink_to_a_missing_file(buggy_calc: Path, count: int):
+    (buggy_calc / "many.py").write_text("needle\n" * count)
+    (buggy_calc / "zz_link.py").symlink_to("missing.py")
+
+    hits = search_code(Workspace(buggy_calc), "needle")
+
+    assert len(hits) == count
+
+
 @pytest.mark.parametrize("path", ["pkg/one.py", "pkg", "pkg/"])
 def test_search_code_path_limits_the_search(buggy_calc: Path, path: str):
     (buggy_calc / "pkg").mkdir()
