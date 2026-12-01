@@ -12,12 +12,14 @@ import pytest
 
 from mergewright.config import Limits, Price
 from mergewright.evaluation import (
+    SYSTEMS,
     EvalRefused,
     EvalSpec,
     failure_category,
     git_state,
     run_eval,
     run_usage,
+    tamper_events,
 )
 from mergewright.graph import build_graph
 from mergewright.llm import ScriptedLLM
@@ -135,6 +137,17 @@ def test_each_trial_runs_the_graph_of_its_system(tasks, tmp_path: Path):
 REPRO = "tests/test_mergewright_repro.py"
 REPRO_PATCH = f"diff --git a/{REPRO} b/{REPRO}\nnew file mode 100644\n"
 MAIN, EDGE = f"{REPRO}::test_main", f"{REPRO}::test_edge"
+
+
+def test_tamper_events_are_counted_only_for_a_system_with_the_checks(tmp_path):
+    log = RunLog(tmp_path / "run.jsonl", echo=None)
+    log.event("tamper", rule="new_skip")
+    log.event("repro_test_changed", path="tests/t.py")  # the frozen test is a tamper event too
+    log.event("checks", findings=[])
+
+    assert tamper_events(SYSTEMS["s2"], tmp_path / "run.jsonl") == 2
+    assert tamper_events(SYSTEMS["s2"], tmp_path / "missing.jsonl") == 0
+    assert tamper_events(SYSTEMS["b_tp"], tmp_path / "run.jsonl") is None  # not measured
 
 
 def details_of_tester(reasons: list[str]) -> dict:

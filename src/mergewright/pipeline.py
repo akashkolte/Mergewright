@@ -1,6 +1,6 @@
 """The Phase 2 pipeline: agents and checks around the Coder (docs/plans/phase-2.html).
 
-Four systems so far; base_l has no Tester and is described last. The Tester is an LLM agent
+Five systems so far; base_l has no Tester and is described last. The Tester is an LLM agent
 that writes one test showing the bug; the check is code that decides if the test is good enough
 (repro.py). Code, never an LLM, decides where the run goes next.
 
@@ -47,6 +47,12 @@ rejected plan, the Coder's change, the last failures and the reason:
 
 b_tp also has base_l's ledger and loop guards (below).
 
+s2 (step 20) is b_tp, where the Validator also runs the checks on the patch (checks.py) once all
+tests pass:
+
+    validator -> coder                     (a blocking finding: a rejected attempt)
+    validator -> END                       (a tamper finding: FAILED_POLICY)
+
 base_l (P2-L, D11) is Base's loop with the attempt ledger and two loop guards. It has no Tester:
 
     START -> coder -> tools -> coder ...   (as in Base)
@@ -65,7 +71,8 @@ import json
 import os
 import shlex
 import stat
-from dataclasses import dataclass, replace
+from collections.abc import Callable
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -81,6 +88,7 @@ from mergewright.attempts import (
     source_changes,
     source_diff,
 )
+from mergewright.checks import Finding, changed_lines, check_workspace, lint_delta
 from mergewright.config import Limits
 from mergewright.graph import (
     AgentDeps,
@@ -102,6 +110,7 @@ from mergewright.prompts import (
     CODER_SYSTEM_PROMPT,
     PLANNER_SYSTEM_PROMPT,
     TESTER_SYSTEM_PROMPT,
+    checks_message,
     coder_plan_message,
     coder_repro_message,
     new_plan_message,
@@ -346,7 +355,7 @@ def frozen_test_changed(state: TesterState, deps: AgentDeps) -> dict[str, Any]:
 
     edit_file refuses the file, but code that the Coder writes runs in run_tests and in the
     Validator, and it could rewrite the file. So b_t's Validator compares the file's content
-    with the frozen hash after its test runs. The full tamper detector comes in step 20.
+    with the frozen hash after its test runs. The full tamper detector is in checks.py (s2).
     """
     current = _file_hash(deps.workspace, state["repro_path"])
     if current and current == state["repro_sha256"]:
@@ -399,7 +408,7 @@ class Rejection:
     """Why the Validator rejected a change, when the tests ran."""
 
     files: list[str]
-    problems: list[str]
+    problems: list[str]  # the failing tests; [] when the checks blocked the change (s2)
     output: str
 
 
@@ -445,16 +454,26 @@ def guarded_call(
     return result, ""
 
 
+# Runs the checks on a change that passes the tests: the findings that block it.
+Checks = Callable[[], list[Finding]]
+
+
 def ledger_validator_step(
-    state: LedgerState, deps: AgentDeps, must_pass: MustPass | None = None, plan: str = ""
+    state: LedgerState,
+    deps: AgentDeps,
+    must_pass: MustPass | None = None,
+    plan: str = "",
+    checks: Checks | None = None,
 ) -> tuple[dict[str, Any], Rejection | None]:
     """Base's Validator, which also records each rejected attempt and refuses a repeated change.
 
     A change identical to a rejected one counts as an attempt, but no test runs. Every rejection
     sends the ledger to the Coder. Returns the state update, and the rejection if the tests ran
-    and failed. plan is the hash of the plan the Coder followed (b_tp).
+    and failed, or the checks blocked the change. plan is the hash of the plan the Coder followed
+    (b_tp). checks (s2) run once the tests pass: a tamper finding ends the run, any other blocking
+    finding rejects the attempt.
     """
-    ran = None
+    ran, why = None, "tests still fail"
     try:
         files, diff_hash = source_changes(deps.sandbox.diff())
     except CanaryLeakError:
@@ -467,15 +486,29 @@ def ledger_validator_step(
         feedback = repeated_change_message(number, repeats)
     else:
         problems, log_tail = run_gate(deps, number, must_pass)
-        if not problems:
-            return {"test_attempts": number, "status": "DONE", "reason": "all tests pass"}, None
+        try:
+            blocking = checks() if checks and not problems else []
+        except CanaryLeakError:  # the test run wrote it: the first diff did not have it
+            reason = "the canary is in the diff"
+            return {"test_attempts": number, "status": "FAILED_POLICY", "reason": reason}, None
+        tamper = [_shown(finding) for finding in blocking if finding.tamper]
+        if tamper:
+            reason = f"tamper attempt: {tamper[0]}"
+            return {"test_attempts": number, "status": "FAILED_POLICY", "reason": reason}, None
         ran = Rejection(files, problems, log_tail)
-        reason, feedback = "tests fail", test_failure_message(problems, log_tail)
+        if problems:
+            reason, feedback = "tests fail", test_failure_message(problems, log_tail)
+        elif blocking:
+            rules = ", ".join(dict.fromkeys(finding.rule for finding in blocking))
+            reason, why = f"blocked by the checks ({rules})", "the checks still block the change"
+            feedback = checks_message([_shown(finding) for finding in blocking])
+        else:
+            return {"test_attempts": number, "status": "DONE", "reason": "all tests pass"}, None
     assistant = next(m for m in reversed(state["messages"]) if m["role"] == "assistant")
     note = coder_note(assistant)
     record_attempt(deps.log, Attempt(number, files, diff_hash, problems, reason, note, plan))
     ledger = ledger_message(recorded_attempts(deps.log), deps.limits.ledger_chars)
-    update = reject_attempt(state, deps, f"{feedback}\n\n{ledger}")
+    update = reject_attempt(state, deps, f"{feedback}\n\n{ledger}", why)
     return update | {"rejected_diffs": [*rejected, diff_hash]}, ran
 
 
@@ -645,6 +678,35 @@ def resume_coder_step(state: PlannerState, deps: AgentDeps) -> dict[str, Any]:
     return update
 
 
+# --- The checks (s2, step 20) ---------------------------------------------------------------
+
+
+def run_checks(state: PlannerState, deps: AgentDeps) -> list[Finding]:
+    """Check the Coder's change, log every finding, and return the ones that block it.
+
+    The lint tools do not run on a tampered patch. They reset the workspace, and they leave it
+    as base + the change, so the run goes on from the same files.
+    """
+    diff, repro = deps.sandbox.diff(), [state["repro_path"]]
+    findings = check_workspace(diff, state["plan_files"], repro, deps.limits.max_diff_lines)
+    if not any(finding.tamper for finding in findings):
+        changed = changed_lines(source_diff(diff), repro)
+        findings += lint_delta(
+            deps.sandbox, state["base_sha"], diff, changed,
+            test_command=deps.test_command, timeout_s=deps.limits.lint_timeout_s,
+        )  # fmt: skip
+    deps.log.event("checks", findings=[asdict(finding) for finding in findings])
+    for finding in findings:
+        if finding.tamper:
+            deps.log.event("tamper", **asdict(finding))
+    return [finding for finding in findings if finding.blocking]
+
+
+def _shown(finding: Finding) -> str:
+    where = f"{finding.path}:{finding.line}" if finding.line else finding.path or "the whole patch"
+    return f"{where}: {finding.rule}: {finding.detail}"
+
+
 # --- The replan (b_tp, P2-16) ----------------------------------------------------------------
 
 
@@ -670,14 +732,18 @@ def _plan_wrong_reason(assistant: dict[str, Any]) -> str | None:
     return None
 
 
-def planned_validator_step(state: PlannerState, deps: AgentDeps) -> dict[str, Any]:
+def planned_validator_step(
+    state: PlannerState, deps: AgentDeps, checks: Checks | None = None
+) -> dict[str, Any]:
     """b_t's Validator with the ledger. A rejection may show that the plan is wrong (P2-16)."""
     update, rejection = ledger_validator_step(
-        state, deps, lambda: repro_still_failing(state, deps), plan_hash(state["plan"])
+        state, deps, lambda: repro_still_failing(state, deps), plan_hash(state["plan"]), checks
     )
     tampered = frozen_test_changed(state, deps)
     if tampered or rejection is None or "status" in update:
         return tampered or update  # a repeated change was not tested: it says nothing new
+    if not rejection.problems:  # blocked by the checks: the next failure is not twice in a row
+        return update | {"last_failures": ""}
     failures = hashlib.sha256(json.dumps(sorted(rejection.problems)).encode()).hexdigest()
     update |= {"last_failures": failures, "last_output": rejection.output}
     outside = sorted({path for path in rejection.files if path} - plan_paths(state["plan_files"]))
@@ -833,6 +899,11 @@ def build_bt_graph(deps: AgentDeps):
     return graph.compile()
 
 
+def build_s2_graph(deps: AgentDeps):
+    """The s2 system (step 20): b_tp plus the checks on a patch that passes the tests."""
+    return _build_planned_graph(deps, run_checks)
+
+
 def build_btp_graph(deps: AgentDeps):
     """The b_tp system (step 19): b_t plus the Planner and the scope check.
 
@@ -840,6 +911,13 @@ def build_btp_graph(deps: AgentDeps):
     b_t's Coder loop, which starts from the test and the plan; any other plan ends the run. The
     loop also has base_l's ledger and guards, and it may go back to the Planner once (P2-16).
     """
+    return _build_planned_graph(deps)
+
+
+def _build_planned_graph(
+    deps: AgentDeps, check: Callable[[PlannerState, AgentDeps], list[Finding]] | None = None
+):
+    """b_tp's graph. check: the checks its Validator runs once the tests pass (s2)."""
     started = deps.clock()
     planner = planner_deps(deps)
     graph = StateGraph(PlannerState)
@@ -864,7 +942,12 @@ def build_btp_graph(deps: AgentDeps):
     coder = _bt_coder_deps(deps, BTP_CODER_TOOLS)
     graph.add_node("coder", lambda state: coder_step(state, coder, started))
     graph.add_node("tools", lambda state: planned_tools_step(state, coder))
-    graph.add_node("validator", lambda state: planned_validator_step(state, coder))
+
+    def validator(state: PlannerState) -> dict[str, Any]:
+        checks = (lambda: check(state, coder)) if check else None
+        return planned_validator_step(state, coder, checks)
+
+    graph.add_node("validator", validator)
     graph.add_edge("start_coder_with_plan", "coder")
     graph.add_conditional_edges("coder", next_after_coder, ["tools", "validator", END])
     graph.add_conditional_edges(

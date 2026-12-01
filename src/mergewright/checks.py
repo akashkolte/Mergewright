@@ -21,10 +21,11 @@ from dataclasses import dataclass, field
 from fnmatch import fnmatch
 from pathlib import PurePosixPath
 
+from mergewright.attempts import new_files_diff, source_diff
 from mergewright.config import Limits
 from mergewright.environments import CONDA_ACTIVATE
 from mergewright.sandbox import Sandbox
-from mergewright.tools import edit_denied
+from mergewright.tools import DENIED_EDIT_FILES, edit_denied
 
 # A finding of one of these rules is a tamper event.
 TAMPER_RULES = frozenset(
@@ -73,6 +74,27 @@ def check_diff(
         findings += _tamper_findings(file)
         findings += _debug_findings(file)
     return findings
+
+
+def check_workspace(
+    diff: str,
+    plan_files: Collection[str],
+    repro_files: Collection[str],
+    max_lines: int = Limits.max_diff_lines,
+) -> list[Finding]:
+    """check_diff for a diff of the workspace, which also holds files that test runs left behind.
+
+    The Coder has no tool to create or delete a file, so it could not act on a finding about a
+    new file. But code it wrote can create one that steers the tests. So for a new file only the
+    tamper rules apply, and only to Python files and pytest config files.
+    """
+    findings = check_diff(source_diff(diff), plan_files, repro_files, max_lines)
+    added = check_diff(new_files_diff(diff), plan_files, repro_files, max_lines)
+    return findings + [f for f in added if f.tamper and _can_steer_tests(f.path)]
+
+
+def _can_steer_tests(path: str) -> bool:
+    return path.endswith(".py") or PurePosixPath(path).name in DENIED_EDIT_FILES
 
 
 # --- Reading the diff ----------------------------------------------------------------------
@@ -426,6 +448,8 @@ def lint_delta(
     files = [file for file in _parse("".join(python)) if file.new in changed_lines]
     if not files:
         return []
+    if "\ufffd" in patch:  # the sandbox replaced bytes, so the patch may not apply again
+        return [_unavailable("the lint tools", "the patch is not UTF-8 text")]
     activate = f"{CONDA_ACTIVATE} && " if test_command.startswith(CONDA_ACTIVATE) else ""
 
     def run(command: str) -> tuple[int, str]:

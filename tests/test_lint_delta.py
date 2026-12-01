@@ -219,6 +219,15 @@ def test_the_tools_run_in_the_conda_env_of_a_task_image():
     assert sandbox.commands[0][-1].startswith(f"{CONDA_ACTIVATE} && ")
 
 
+def test_a_patch_that_is_not_utf8_is_left_alone():
+    """The sandbox replaced its bytes, so the patch cannot be applied again."""
+    sandbox = ScriptedSandbox([])
+    patch = PATCH.replace("z = 4", "z = '\ufffd'")
+    findings = lint_delta(sandbox, "abc1234", patch, changed_lines(patch, []))
+    assert "UTF-8" in unavailable(findings)
+    assert sandbox.resets == []
+
+
 def test_a_path_with_a_space_is_quoted():
     patch = NEW_FILE.replace("new.py", "a b.py")
     sandbox = ScriptedSandbox([out(RUFF), CLEAN])
