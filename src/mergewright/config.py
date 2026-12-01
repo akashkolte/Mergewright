@@ -52,6 +52,7 @@ class Limits:
     # The 95th percentile of the lines changed by the 20 dev gold patches, rounded up (78), times
     # a safety factor of 2 (docs/plans/phase-2.html, step 20).
     max_diff_lines: int = 156
+    lint_timeout_s: float = 120.0  # one run of one lint or type tool
 
 
 @dataclass(frozen=True)
