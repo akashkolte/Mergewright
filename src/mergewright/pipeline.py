@@ -29,7 +29,9 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import shlex
+import stat
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
@@ -284,18 +286,22 @@ def _file_hash(workspace: Workspace, path: str) -> str:
     """sha256 of the file's bytes, or "" when it cannot be the accepted test file.
 
     That is: missing, not a regular file, a symlink, under a symlinked folder or outside the
-    workspace, larger than write_repro_test allows, or unreadable. The file is in the
-    workspace that sandboxed code can write, so it is read only when all of that holds.
+    workspace, larger than write_repro_test allows, or unreadable. Sandboxed code can write
+    the workspace, also while this runs, so the file is opened once without following a
+    symlink, checked through that descriptor, and read with a size bound.
     """
     target = workspace.root / path
     try:
-        if target.is_symlink() or workspace.resolve(path) != target or not target.is_file():
+        if workspace.resolve(path) != target:
             return ""
-        if target.stat().st_size > MAX_READ_BYTES:
-            return ""
-        return hashlib.sha256(target.read_bytes()).hexdigest()
-    except (OSError, ToolError):
+        fd = os.open(target, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        with os.fdopen(fd, "rb") as handle:
+            if not stat.S_ISREG(os.fstat(handle.fileno()).st_mode):
+                return ""
+            data = handle.read(MAX_READ_BYTES + 1)
+    except (OSError, RuntimeError, ToolError):  # RuntimeError: a symlink loop (Python 3.11)
         return ""
+    return "" if len(data) > MAX_READ_BYTES else hashlib.sha256(data).hexdigest()
 
 
 def _base_commit(deps: AgentDeps) -> str:

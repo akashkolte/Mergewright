@@ -3,6 +3,7 @@
 import hashlib
 import itertools
 import json
+import os
 import shutil
 import subprocess
 from pathlib import Path
@@ -332,10 +333,20 @@ def _symlink_the_folder(repo: Path) -> None:
 
 
 def _make_unreadable(repo: Path, monkeypatch) -> None:
-    def refuse(self):
+    def refuse(*args, **kwargs):
         raise PermissionError("no read permission")
 
-    monkeypatch.setattr(Path, "read_bytes", refuse)
+    monkeypatch.setattr(os, "open", refuse)
+
+
+def _loop_the_folder(repo: Path) -> None:
+    shutil.rmtree(repo / "tests")
+    (repo / "tests").symlink_to(repo / "tests")  # resolving it never ends
+
+
+def _make_a_fifo(repo: Path) -> None:
+    (repo / REPRO_PATH).unlink()
+    os.mkfifo(repo / REPRO_PATH)  # opening it must not wait for a writer
 
 
 @pytest.mark.parametrize(
@@ -347,8 +358,19 @@ def _make_unreadable(repo: Path, monkeypatch) -> None:
         lambda repo, mp: _symlink_the_folder(repo),
         lambda repo, mp: (repo / REPRO_PATH).write_text(SHOWS_BUG + "#" * 300_000),
         lambda repo, mp: _make_unreadable(repo, mp),
+        lambda repo, mp: _loop_the_folder(repo),
+        lambda repo, mp: _make_a_fifo(repo),
     ],
-    ids=["edited", "deleted", "symlink", "symlinked-folder", "too-large", "unreadable"],
+    ids=[
+        "edited",
+        "deleted",
+        "symlink",
+        "symlinked-folder",
+        "too-large",
+        "unreadable",
+        "folder-loop",
+        "fifo",
+    ],  # fmt: skip
 )
 def test_the_frozen_test_check_fails_policy_for_any_changed_or_unsafe_file(
     repo: Path, monkeypatch, change
