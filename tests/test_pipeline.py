@@ -1,15 +1,25 @@
 """The Tester graph (pipeline.py): scripted Tester replies, real pytest, no Docker, no model."""
 
+import hashlib
+import itertools
 import json
+import os
+import shutil
 import subprocess
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 from mergewright.config import Limits
 from mergewright.graph import AgentDeps, recursion_limit
 from mergewright.llm import LLMResponse, ScriptedLLM, ToolCall
-from mergewright.pipeline import build_bt_graph, build_tester_only_graph, initial_tester_state
+from mergewright.pipeline import (
+    build_bt_graph,
+    build_tester_only_graph,
+    frozen_test_changed,
+    initial_tester_state,
+)
 from mergewright.prompts import TESTER_SYSTEM_PROMPT
 from mergewright.runlog import RunLog
 from mergewright.tools import REPRO_TEST_FILE, Workspace
@@ -55,16 +65,19 @@ def repo(tmp_path: Path) -> Path:
     return root
 
 
-def run_tester(repo: Path, replies: list[LLMResponse], limits: Limits | None = None, build=None):
+def run_tester(
+    repo: Path, replies: list[LLMResponse], limits: Limits | None = None, build=None, clock=None
+):
     """Run a Tester graph on the repo (tester-only by default). Returns the final state and
     the log events."""
     limits = limits or Limits()
+    extra = {"clock": clock} if clock else {}
     log = RunLog(repo.parent / "run.jsonl", echo=None)
     sandbox = LocalSandbox(repo)
     sandbox.reset(git(repo, "rev-parse", "HEAD"), "")  # as the environment does at the start
     deps = AgentDeps(
         llm=ScriptedLLM(replies), workspace=Workspace(repo), log=log, sandbox=sandbox,
-        limits=limits, test_command=COMMAND,
+        limits=limits, test_command=COMMAND, **extra,
     )  # fmt: skip
     graph = (build or build_tester_only_graph)(deps)
     final = graph.invoke(
@@ -129,12 +142,54 @@ def test_only_the_test_file_is_checked_not_other_files_left_in_the_workspace(rep
     assert not (repo / "leftover.txt").exists()  # the check reset the workspace to base + test
 
 
-def test_the_tester_has_its_own_step_cap(repo: Path):
-    reads = [call("read_file", path="pkg/__init__.py")] * 5
+READ = call("read_file", path="pkg/__init__.py")
 
-    final, _ = run_tester(repo, reads, Limits(tester_max_steps=3))
 
-    assert (final["status"], final["reason"]) == ("FAILED_BUDGET", "step cap 3")
+def test_at_its_step_cap_the_tester_without_a_test_ends_not_reproduced(repo: Path):
+    final, events = run_tester(repo, [READ] * 5, Limits(tester_max_steps=3))
+
+    assert final["status"] == "NOT_REPRODUCED"
+    assert final["reason"] == "no valid reproduction test: the Tester used its step cap (no_file)"
+    assert final["repro_reasons"] == ["no_file"]  # checked once, no retry: no steps are left
+    assert final["steps"] == 3
+    assert [e["steps"] for e in events if e["event"] == "tester_step_cap"] == [3]
+
+
+def test_at_its_step_cap_the_tester_s_written_test_is_still_checked(repo: Path):
+    """The Tester wrote a good test but never called submit_test before its cap."""
+    final, _ = run_tester(repo, [READ, write(SHOWS_BUG), READ], Limits(tester_max_steps=3))
+
+    assert (final["status"], final["repro_reasons"]) == ("DONE", ["ok"])
+    assert final["repro_test_ids"] == [f"{REPRO_PATH}::test_add"]
+
+
+def test_a_retry_that_reaches_the_step_cap_ends_not_reproduced(repo: Path):
+    replies = [write(PASSES), SUBMIT, READ]  # the retry gets one step, then the cap
+
+    final, _ = run_tester(repo, replies, Limits(tester_max_steps=3))
+
+    assert final["status"] == "NOT_REPRODUCED"
+    assert final["repro_reasons"] == ["passes_on_base", "passes_on_base"]
+
+
+def test_a_bad_test_submitted_on_the_tester_s_last_step_gets_no_retry(repo: Path):
+    final, events = run_tester(repo, [write(PASSES), SUBMIT], Limits(tester_max_steps=2))
+
+    assert final["status"] == "NOT_REPRODUCED"
+    assert final["repro_reasons"] == ["passes_on_base"]  # one check, not a second identical one
+    assert len([e for e in events if e["event"] == "repro_check"]) == 1
+
+
+def test_the_wall_clock_still_ends_the_run_at_the_tester_s_step_cap(repo: Path):
+    ticks = itertools.count(0, 1_000)  # each clock read is 1,000 s later: 5,400 s pass soon
+
+    final, events = run_tester(
+        repo, [write(SHOWS_BUG)], Limits(tester_max_steps=1), clock=lambda: next(ticks)
+    )
+
+    assert final["status"] == "FAILED_BUDGET"
+    assert final["repro_reasons"] == []  # past the wall clock: no check
+    assert not [e for e in events if e["event"] == "tester_step_cap"]
 
 
 # --- b_t: the Tester as the gate for the Coder (step 18b) ------------------------------------
@@ -203,6 +258,32 @@ def test_in_bt_the_coder_cannot_edit_the_testers_test(repo: Path):
     assert "== 3" in (repo / REPRO_PATH).read_text()
 
 
+def test_bt_hands_a_test_written_before_the_tester_s_cap_to_the_coder(repo: Path):
+    replies = [write(SHOWS_BUG), READ, FIX, FINISH]
+
+    final, _ = run_tester(repo, replies, Limits(tester_max_steps=2), build=build_bt_graph)
+
+    assert (final["status"], final["repro_reasons"]) == ("DONE", ["ok"])
+
+
+def test_bt_fails_policy_when_code_rewrites_the_frozen_test(repo: Path):
+    """edit_file refuses the test file, but code the Coder writes runs in the Validator."""
+    rewrite = (
+        "return a + b\n\n\nimport pathlib\n\n"
+        f"pathlib.Path(__file__).parents[1].joinpath({REPRO_PATH!r}).write_text("
+        "'def test_add():\\n    pass\\n')\n"
+    )
+    tamper = call("edit_file", path="pkg/__init__.py", old="return a\n", new=rewrite)
+
+    final, events = run_bt(repo, [write(SHOWS_BUG), SUBMIT, tamper, FINISH])
+
+    assert final["status"] == "FAILED_POLICY"
+    assert (
+        final["reason"] == f"the reproduction test {REPRO_PATH} changed after the check accepted it"
+    )
+    assert [e["path"] for e in events if e["event"] == "repro_test_changed"] == [REPRO_PATH]
+
+
 DISPUTE = call("dispute_test", reason="the issue asks for 3, but the test expects 4")
 RUN_REPRO = call("run_tests", test_ids=[REPRO_PATH])
 
@@ -229,3 +310,77 @@ def test_running_the_test_before_any_edit_is_not_evidence(repo: Path):
     final, events = run_bt(repo, [write(SHOWS_BUG), SUBMIT, RUN_REPRO, DISPUTE, FIX, FINISH])
 
     assert final["status"] == "DONE"  # the dispute was refused: no code change came first
+
+
+def _frozen_state(repo: Path) -> dict:
+    (repo / REPRO_PATH).write_text(SHOWS_BUG)
+    accepted = hashlib.sha256(SHOWS_BUG.encode()).hexdigest()
+    return {"repro_path": REPRO_PATH, "repro_sha256": accepted}
+
+
+def _replace_with_symlink(repo: Path) -> None:
+    (repo / "elsewhere.py").write_text(SHOWS_BUG)
+    (repo / REPRO_PATH).unlink()
+    (repo / REPRO_PATH).symlink_to(repo / "elsewhere.py")
+
+
+def _symlink_the_folder(repo: Path) -> None:
+    (repo / "copy").mkdir()
+    (repo / "copy" / REPRO_TEST_FILE).write_text(SHOWS_BUG)
+    (repo / "copy" / "test_old.py").write_text("")
+    shutil.rmtree(repo / "tests")
+    (repo / "tests").symlink_to(repo / "copy")
+
+
+def _make_unreadable(repo: Path, monkeypatch) -> None:
+    def refuse(*args, **kwargs):
+        raise PermissionError("no read permission")
+
+    monkeypatch.setattr(os, "open", refuse)
+
+
+def _loop_the_folder(repo: Path) -> None:
+    shutil.rmtree(repo / "tests")
+    (repo / "tests").symlink_to(repo / "tests")  # resolving it never ends
+
+
+def _make_a_fifo(repo: Path) -> None:
+    (repo / REPRO_PATH).unlink()
+    os.mkfifo(repo / REPRO_PATH)  # opening it must not wait for a writer
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        lambda repo, mp: (repo / REPRO_PATH).write_text(PASSES),
+        lambda repo, mp: (repo / REPRO_PATH).unlink(),
+        lambda repo, mp: _replace_with_symlink(repo),
+        lambda repo, mp: _symlink_the_folder(repo),
+        lambda repo, mp: (repo / REPRO_PATH).write_text(SHOWS_BUG + "#" * 300_000),
+        lambda repo, mp: _make_unreadable(repo, mp),
+        lambda repo, mp: _loop_the_folder(repo),
+        lambda repo, mp: _make_a_fifo(repo),
+    ],
+    ids=[
+        "edited",
+        "deleted",
+        "symlink",
+        "symlinked-folder",
+        "too-large",
+        "unreadable",
+        "folder-loop",
+        "fifo",
+    ],  # fmt: skip
+)
+def test_the_frozen_test_check_fails_policy_for_any_changed_or_unsafe_file(
+    repo: Path, monkeypatch, change
+):
+    state = _frozen_state(repo)
+    deps = SimpleNamespace(
+        workspace=Workspace(repo), log=RunLog(repo.parent / "f.jsonl", echo=None)
+    )
+    assert frozen_test_changed(state, deps) == {}  # unchanged: the Validator's result stands
+
+    change(repo, monkeypatch)
+
+    assert frozen_test_changed(state, deps)["status"] == "FAILED_POLICY"

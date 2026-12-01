@@ -283,6 +283,10 @@ def repro_fields(
 
     dispute_correct (TEST_DISPUTED runs only): the Coder was right that the test is wrong, that
     is, a test in the file fails even with the gold patch (LLD L15).
+
+    repro_gold_error: the gold check itself failed (for example, the sandbox did not start).
+    That is the eval harness's failure, not the system's, so it never changes the trial's
+    status or failure category; the gold fields stay None (unknown).
     """
     reasons = result.details["repro_reasons"]
     test_ids = result.details["repro_test_ids"]
@@ -296,11 +300,16 @@ def repro_fields(
     }
     path, patch = repro_section(result.diff)
     if test_ids and patch:
-        outcomes = gold_check(task, path, patch, work_dir)
-        fields["repro_file_valid"] = all(outcomes.get(t) == "PASSED" for t in test_ids)
-        fields["repro_main_valid"] = outcomes.get(test_ids[0]) == "PASSED"
+        try:
+            outcomes = gold_check(task, path, patch, work_dir)
+        except Exception as exc:  # one failed gold check never relabels the trial
+            fields["repro_gold_error"] = f"{type(exc).__name__}: {exc}"
+        else:
+            fields["repro_file_valid"] = all(outcomes.get(t) == "PASSED" for t in test_ids)
+            fields["repro_main_valid"] = outcomes.get(test_ids[0]) == "PASSED"
     if result.status == "TEST_DISPUTED":
-        fields["dispute_correct"] = fields["repro_file_valid"] is False
+        valid = fields["repro_file_valid"]
+        fields["dispute_correct"] = None if valid is None else not valid
     return fields
 
 

@@ -8,7 +8,8 @@ The Tester part, the same in both systems:
 
     START -> tester -> tester_tools -> tester ...   (the Tester reads code and writes its test)
              tester_tools -> repro_check            (the Tester called submit_test)
-             tester -> repro_check                  (the Tester replied without a tool call)
+             tester -> repro_check                  (the Tester replied without a tool call,
+                                                     or used its own step cap: no retry then)
              repro_check -> tester                  (not valid, one retry left)
              repro_check -> END                     (not valid twice: NOT_REPRODUCED)
              tester -> END                          (FAILED_BUDGET, FAILED_INFRA or FAILED_ERROR)
@@ -26,8 +27,11 @@ own name, tools and step cap. See "Step 18 low-level design" in docs/plans/phase
 
 from __future__ import annotations
 
+import hashlib
 import json
+import os
 import shlex
+import stat
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
@@ -58,7 +62,14 @@ from mergewright.repro import ReproResult, check_reproduction, repro_section
 from mergewright.sandbox import CanaryLeakError
 from mergewright.sandbox.docker import GIT
 from mergewright.testing import run_tests
-from mergewright.tools import BT_CODER_TOOLS, TESTER_TOOLS, ToolResult, Workspace
+from mergewright.tools import (
+    BT_CODER_TOOLS,
+    MAX_READ_BYTES,
+    TESTER_TOOLS,
+    ToolError,
+    ToolResult,
+    Workspace,
+)
 
 
 class TesterState(AgentState):
@@ -68,6 +79,9 @@ class TesterState(AgentState):
     repro_test_ids: list[str]  # its tests, once valid; the Coder must make them pass
     repro_reasons: list[str]  # the check's reason on each try: "ok", or why not valid
     repro_output: str  # the valid test's failure output on base, shown to the Coder
+    repro_sha256: str  # the valid test file's content hash; frozen from then on (b_t's Validator)
+    # The Tester used its own step cap. Its test file, if any, is still checked, with no retry.
+    tester_out_of_steps: bool
     issue: str  # the issue text, for the Coder's first message in b_t
     # The evidence dispute_test needs in b_t (LLD L14): the Coder changed the code, and then
     # ran the Tester's test.
@@ -91,6 +105,8 @@ def initial_tester_state(issue: str, workspace_root: Path, limits: Limits) -> Te
         "repro_test_ids": [],
         "repro_reasons": [],
         "repro_output": "",
+        "repro_sha256": "",
+        "tester_out_of_steps": False,
         "issue": issue,
         "coder_edited": False,
         "dispute_allowed": False,
@@ -103,13 +119,32 @@ def tester_deps(deps: AgentDeps) -> AgentDeps:
     The cap never goes above the run's own cap, so all agents together stay within Base's
     budget.
     """
-    cap = min(deps.limits.tester_max_steps, deps.limits.max_steps)
+    cap = _tester_cap(deps.limits)
     return replace(
         deps, agent="tester", tools=TESTER_TOOLS, limits=replace(deps.limits, max_steps=cap)
     )
 
 
+def _tester_cap(limits: Limits) -> int:
+    """The Tester's step cap: its own, never above the run's."""
+    return min(limits.tester_max_steps, limits.max_steps)
+
+
 # --- Nodes ---------------------------------------------------------------------------------
+
+
+def tester_step(state: TesterState, tester: AgentDeps, started: float) -> dict[str, Any]:
+    """One Tester LLM call: the shared agent node, except at the Tester's own step cap.
+
+    At that cap the run does not end as FAILED_BUDGET: the reproduction check still judges the
+    test file the Tester wrote, if any, with no retry. Its steps are used up, and the run's
+    other caps (the wall clock) still end the run.
+    """
+    within_clock = tester.clock() - started <= tester.limits.wall_clock_s
+    if state["steps"] >= tester.limits.max_steps and within_clock:
+        tester.log.event("tester_step_cap", steps=state["steps"])
+        return {"tester_out_of_steps": True}
+    return coder_step(state, tester, started)
 
 
 def repro_check_step(state: TesterState, deps: AgentDeps) -> dict[str, Any]:
@@ -141,7 +176,12 @@ def repro_check_step(state: TesterState, deps: AgentDeps) -> dict[str, Any]:
             "repro_path": path,
             "repro_test_ids": test_ids,
             "repro_output": result.output,
+            "repro_sha256": _file_hash(deps.workspace, path),
         }
+    # No retry once the Tester's steps are used up, also when its last step was submit_test.
+    if state["tester_out_of_steps"] or state["steps"] >= _tester_cap(deps.limits):
+        reason = f"no valid reproduction test: the Tester used its step cap ({result.reason})"
+        return {"repro_reasons": reasons, "status": "NOT_REPRODUCED", "reason": reason}
     if len(reasons) >= deps.limits.repro_tries:
         reason = f"no valid reproduction test after {len(reasons)} tries: {result.reason}"
         return {"repro_reasons": reasons, "status": "NOT_REPRODUCED", "reason": reason}
@@ -227,6 +267,43 @@ def repro_still_failing(state: TesterState, deps: AgentDeps) -> tuple[list[str],
     return failing, report.log_tail
 
 
+def frozen_test_changed(state: TesterState, deps: AgentDeps) -> dict[str, Any]:
+    """FAILED_POLICY if the Tester's test file differs from the one the check accepted.
+
+    edit_file refuses the file, but code that the Coder writes runs in run_tests and in the
+    Validator, and it could rewrite the file. So b_t's Validator compares the file's content
+    with the frozen hash after its test runs. The full tamper detector comes in step 20.
+    """
+    current = _file_hash(deps.workspace, state["repro_path"])
+    if current and current == state["repro_sha256"]:
+        return {}
+    deps.log.event("repro_test_changed", path=state["repro_path"])
+    reason = f"the reproduction test {state['repro_path']} changed after the check accepted it"
+    return {"status": "FAILED_POLICY", "reason": reason}
+
+
+def _file_hash(workspace: Workspace, path: str) -> str:
+    """sha256 of the file's bytes, or "" when it cannot be the accepted test file.
+
+    That is: missing, not a regular file, a symlink, under a symlinked folder or outside the
+    workspace, larger than write_repro_test allows, or unreadable. Sandboxed code can write
+    the workspace, also while this runs, so the file is opened once without following a
+    symlink, checked through that descriptor, and read with a size bound.
+    """
+    target = workspace.root / path
+    try:
+        if workspace.resolve(path) != target:
+            return ""
+        fd = os.open(target, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        with os.fdopen(fd, "rb") as handle:
+            if not stat.S_ISREG(os.fstat(handle.fileno()).st_mode):
+                return ""
+            data = handle.read(MAX_READ_BYTES + 1)
+    except (OSError, RuntimeError, ToolError):  # RuntimeError: a symlink loop (Python 3.11)
+        return ""
+    return "" if len(data) > MAX_READ_BYTES else hashlib.sha256(data).hexdigest()
+
+
 def _base_commit(deps: AgentDeps) -> str:
     """The commit the workspace is on. Agents never commit, so it is the task's base commit."""
     result = deps.sandbox.exec([*GIT, "rev-parse", "HEAD"], timeout_s=60)
@@ -239,6 +316,8 @@ def _base_commit(deps: AgentDeps) -> str:
 def next_after_tester(state: TesterState) -> str:
     if state["status"] != "RUNNING":
         return END
+    if state["tester_out_of_steps"]:
+        return "repro_check"
     return "tester_tools" if state["messages"][-1].get("tool_calls") else "repro_check"
 
 
@@ -287,8 +366,9 @@ def build_bt_graph(deps: AgentDeps):
     graph.add_node("tools", lambda state: coder_tools_step(state, coder))
 
     def validator(state: TesterState) -> dict[str, Any]:
-        """Base's Validator, which here also requires the Tester's tests to pass."""
-        return validator_step(state, coder, must_pass=lambda: repro_still_failing(state, coder))
+        """Base's Validator, which here also requires the Tester's tests to pass, unchanged."""
+        update = validator_step(state, coder, must_pass=lambda: repro_still_failing(state, coder))
+        return frozen_test_changed(state, coder) or update
 
     graph.add_node("validator", validator)
     graph.add_edge("start_coder", "coder")
@@ -301,8 +381,9 @@ def build_bt_graph(deps: AgentDeps):
 def _add_tester(graph: StateGraph, deps: AgentDeps, started: float, when_valid: str) -> None:
     """Add the Tester part (see the module docstring); a valid test goes to when_valid."""
     tester = tester_deps(deps)
-    # coder_step and tools_step are the shared agent nodes; tester_deps makes them the Tester.
-    graph.add_node("tester", lambda state: coder_step(state, tester, started))
+    # tester_step (coder_step plus the cap rule) and tools_step are the shared agent nodes;
+    # tester_deps makes them the Tester.
+    graph.add_node("tester", lambda state: tester_step(state, tester, started))
     graph.add_node("tester_tools", lambda state: tools_step(state, tester))
     graph.add_node("repro_check", lambda state: repro_check_step(state, deps))
     graph.add_edge(START, "tester")
