@@ -212,6 +212,10 @@ order contradicts this list, this list wins.
 - **L6 · Budget.** One budget for the whole run, equal to Base's: 50 steps, 5400 s of wall clock and
   3 gate attempts in total. The Tester's steps count toward the 50, with a Tester cap of 20. The code
   has no token or dollar cap today; adding one would change Base, so step 18 adds none.
+  (Revised 2026-12-01.) At its cap, the Tester's file, if any, still goes to the check, with no
+  retry; no valid test ends the run as `NOT_REPRODUCED`. Only the wall clock ends the run as
+  `FAILED_BUDGET` before the check. In the first dev run, 12 of the 26 capped trials had written a
+  test file that was never checked.
 - **L7 · All settings live in `config.Limits`** (revised 2026-11-30). The Tester's step cap (20),
   the check's tries (2) and runs (3) and the repo map size (8,000 characters) sit next to Base's
   caps. They change measured results, so they belong in one place and in every eval's manifest.
@@ -226,6 +230,9 @@ order contradicts this list, this list wins.
   plus the repro file and runs the repro file again. It records:
   - **file valid:** every repro test passes with gold
   - **main test valid:** the first test passes with gold
+
+  A gold check that fails (for example, the sandbox does not start) is recorded as
+  `repro_gold_error`, with both fields unknown. It never changes the trial's status or category.
 
   The gold check is eval-harness code in `evaluation.py`. The pipeline never sees the gold patch.
 - **L10 · No oracle in `tester-only`.** A `tester-only` trial has no code fix, so the hidden-test
@@ -248,7 +255,10 @@ order contradicts this list, this list wins.
   copy of `edit_file`.
 - **L13 · The gate also runs the repro file by path.** Some repos collect only `*_test.py`, so the
   full suite may skip `test_mergewright_repro.py`. After the suite, the gate runs the repro file by
-  its path, and every repro test must be `PASSED`.
+  its path, and every repro test must be `PASSED`. Then it compares the repro file's content with
+  the hash taken when the check accepted it: code the Coder writes runs in the tests and could
+  rewrite the file. A change ends the run as `FAILED_POLICY` (revised 2026-12-01; the full tamper
+  detector is step 20).
 - **L14 · `dispute_test` needs evidence.** The Coder may call it only after it has edited a file and
   then run the repro tests. Code checks this with a typed state field. Before that, the call returns
   an error and the run continues.
