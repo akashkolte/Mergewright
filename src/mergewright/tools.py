@@ -14,7 +14,7 @@ import json
 import os
 import re
 import shlex
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -28,6 +28,7 @@ from mergewright.testing import SKIP_DIRS, confirm_failures, gate, run_tests
 MAX_READ_BYTES = 200_000
 MAX_READ_LINES = 400
 MAX_SEARCH_HITS = 50
+MAX_SEARCH_LINE_CHARS = 300
 DENIED_EDIT_DIRS = {".git", ".github", "tests"}
 # conftest.py and the files pytest reads its config from: an edit could skip the failing tests.
 DENIED_EDIT_FILES = {
@@ -95,28 +96,66 @@ def read_file(ws: Workspace, path: str, start: int | None = None, end: int | Non
     return body + ("\n[truncated]" if truncated else "")
 
 
-def search_code(ws: Workspace, pattern: str, glob: str = "*.py") -> list[dict[str, Any]]:
-    """Return up to MAX_SEARCH_HITS lines that match a regular expression."""
+def search_code(
+    ws: Workspace, pattern: str, glob: str = "*.py", path: str | None = None
+) -> list[dict[str, Any]]:
+    """Return up to MAX_SEARCH_HITS lines that match a regular expression.
+
+    path limits the search to one file or folder. A long line (generated code, data) is cut to
+    MAX_SEARCH_LINE_CHARS: the conversation is sent again at every step, so one hit must be small.
+    If there are more matches, a last entry says so.
+    """
     try:
         regex = re.compile(pattern)
     except re.error as exc:
         raise ToolError(f"invalid regular expression {pattern!r}: {exc}") from exc
     hits: list[dict[str, Any]] = []
-    for dirpath, dirnames, filenames in os.walk(ws.root):
+    for file in _files_to_search(ws, glob, path):
+        text = file.read_text(encoding="utf-8", errors="replace")
+        for number, line in enumerate(text.splitlines(), start=1):
+            match = regex.search(line)
+            if match is None:
+                continue
+            if len(hits) == MAX_SEARCH_HITS:
+                note = f"only the first {MAX_SEARCH_HITS} matches are shown; "
+                return [*hits, {"note": note + "narrow the search with path or glob"}]
+            hits.append({"path": ws.relative(file), "line": number, "text": _cut_line(match)})
+    return hits
+
+
+def _files_to_search(ws: Workspace, glob: str, path: str | None) -> Iterator[Path]:
+    """The file at path, or the files under it (default: the repository) whose name matches glob."""
+    start = ws.resolve(path) if path else ws.root
+    if not start.exists():
+        raise ToolError(f"path not found: {path}")
+    if start.is_file():
+        yield start
+        return
+    for dirpath, dirnames, filenames in os.walk(start):
         dirnames[:] = sorted(d for d in dirnames if d not in SKIP_DIRS)
         for name in sorted(filenames):
-            if not fnmatch.fnmatch(name, glob):
-                continue
             file = Path(dirpath) / name
-            if not file.resolve().is_relative_to(ws.root):
-                continue  # a symlink that points outside the workspace
-            text = file.read_text(encoding="utf-8", errors="replace")
-            for number, line in enumerate(text.splitlines(), start=1):
-                if regex.search(line):
-                    hits.append({"path": ws.relative(file), "line": number, "text": line.strip()})
-                    if len(hits) >= MAX_SEARCH_HITS:
-                        return hits
-    return hits
+            # A symlink can be broken or a loop (is_file is False; resolve can raise on a loop),
+            # or point outside the workspace.
+            if not fnmatch.fnmatch(name, glob) or not file.is_file():
+                continue
+            if file.resolve().is_relative_to(ws.root):
+                yield file
+
+
+def _cut_line(match: re.Match[str]) -> str:
+    """The stripped line of a match. A long line is cut to a window centered on the match."""
+    line = match.string.strip()
+    if len(line) <= MAX_SEARCH_LINE_CHARS:
+        return line
+    indent = len(match.string) - len(match.string.lstrip())
+    margin = max(MAX_SEARCH_LINE_CHARS - (match.end() - match.start()), 0) // 2
+    start = min(match.start() - indent - margin, len(line) - MAX_SEARCH_LINE_CHARS)
+    start = max(start, 0)
+    end = start + MAX_SEARCH_LINE_CHARS
+    before = "[truncated] " if start > 0 else ""
+    after = " [truncated]" if end < len(line) else ""
+    return before + line[start:end] + after
 
 
 def edit_file(ws: Workspace, path: str, old: str, new: str) -> str:
@@ -232,6 +271,10 @@ class ReadFileArgs(BaseModel):
 class SearchCodeArgs(BaseModel):
     pattern: str = Field(description="Python regular expression to search for")
     glob: str = Field(default="*.py", description="File name pattern, for example *.py")
+    path: str | None = Field(
+        default=None,
+        description="File or folder to search, relative to the repository root (default: all)",
+    )
 
 
 class EditFileArgs(BaseModel):
