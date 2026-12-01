@@ -1,0 +1,50 @@
+# The whole project in Docker. Start from the repository root:
+#   docker compose up                                      the demo run, with the live model
+#   MERGEWRIGHT_LLM=replay docker compose up               the demo run, no key or network
+#   docker compose run --rm agent <any command>            mergewright ..., pytest, ruff, bash
+#
+# The agent container starts sandbox containers next to itself, through the host's Docker
+# socket. The host's Docker resolves their mounts, so the checkout has the same path inside the
+# agent container as on the host, and temporary files live in the checkout too.
+#
+# The agent reads .env from the mounted checkout at run time. It is not in the image, and not
+# in the container's environment, where `docker inspect` would show the key.
+#
+# Linux: the agent must run as the owner of the checkout and in the group of the Docker socket.
+#   export MW_UID=$(id -u) MW_GID=$(id -g) DOCKER_GID=$(stat -c %g /var/run/docker.sock)
+services:
+  agent:
+    build:
+      context: .
+      dockerfile: docker/agent/Dockerfile
+    image: mergewright-agent:1
+    command: ["mergewright", "run", "--llm", "${MERGEWRIGHT_LLM:-live}"]
+    depends_on:
+      sandbox-image:
+        condition: service_completed_successfully
+    init: true
+    stop_signal: SIGINT  # like Ctrl+C: Python runs its cleanup and removes the sandbox
+    user: "${MW_UID:-1000}:${MW_GID:-1000}"
+    group_add: ["${DOCKER_GID:-0}"]  # 0: the socket's group in Docker Desktop
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    working_dir: ${PWD}
+    volumes:
+      - ${PWD}:${PWD}
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      HOME: /tmp
+      TMPDIR: ${PWD}/runs/tmp
+      # The mounted source, not the copy in the image: no rebuild after a code change, and an
+      # eval records the checkout's git SHA.
+      PYTHONPATH: ${PWD}/src
+      PYTHONUNBUFFERED: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+
+  # Builds the image that the sandboxes use, then exits. The sandboxes themselves are started
+  # by the agent (src/mergewright/sandbox/docker.py), one for each run.
+  sandbox-image:
+    build: docker/python
+    image: mergewright-python:1
+    command: ["true"]
+    network_mode: none

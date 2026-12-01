@@ -40,6 +40,12 @@ jobs:
       - name: Tests (unit, Docker guards, replay smoke suite)
         run: pytest -q
 
+      - name: Agent in Docker (replay run and a sandbox guard test, as in the README)
+        run: |
+          export MW_UID=$(id -u) MW_GID=$(id -g) DOCKER_GID=$(stat -c %g /var/run/docker.sock)
+          docker compose run --rm -T agent mergewright run --llm replay
+          docker compose run --rm -T agent pytest -q tests/test_sandbox_docker.py
+
       - name: Smoke validation records are valid and current
         run: mergewright tasks list --split smoke --check
 
