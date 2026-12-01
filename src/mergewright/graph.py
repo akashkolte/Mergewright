@@ -301,4 +301,5 @@ def build_graph(deps: AgentDeps):
 
 def recursion_limit(limits: Limits) -> int:
     """LangGraph's superstep cap. Must sit above our own step cap, so our cap decides."""
-    return limits.max_steps * 2 + limits.max_test_attempts + 10
+    # 20: the nodes that are neither a step nor an attempt (the checks and the hand-overs).
+    return limits.max_steps * 2 + limits.max_test_attempts + 20

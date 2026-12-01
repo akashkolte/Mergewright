@@ -87,14 +87,24 @@ def coder_note(assistant: dict[str, Any]) -> str:
 
 
 def source_changes(diff: str) -> tuple[list[str], str]:
-    """(files, hash) of the changes to the repository's own files in a diff of the workspace.
-
-    New files are left out. The Coder's edit_file cannot create one, so they are leftovers of
-    test runs (for example __pycache__), and they would make two identical fixes look different.
-    """
-    changed = [(path, part) for path, part in diff_sections(diff) if not _is_new_file(part)]
+    """(files, hash) of the changes to the repository's own files in a diff of the workspace."""
+    changed = _changed_sections(diff)
     digest = hashlib.sha256("".join(part for _, part in changed).encode()).hexdigest()
     return [path for path, _ in changed], digest
+
+
+def source_diff(diff: str) -> str:
+    """The part of a workspace diff that changes the repository's own files."""
+    return "".join(part for _, part in _changed_sections(diff))
+
+
+def _changed_sections(diff: str) -> list[tuple[str, str]]:
+    """The diff's (path, section) pairs, without the new files.
+
+    The Coder's edit_file cannot create a file, so new files are the Tester's test and leftovers
+    of test runs (for example __pycache__). They would make two identical fixes look different.
+    """
+    return [(path, part) for path, part in diff_sections(diff) if not _is_new_file(part)]
 
 
 def _is_new_file(section: str) -> bool:
