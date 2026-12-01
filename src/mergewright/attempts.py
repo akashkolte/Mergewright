@@ -98,6 +98,11 @@ def source_diff(diff: str) -> str:
     return "".join(part for _, part in _changed_sections(diff))
 
 
+def new_files_diff(diff: str) -> str:
+    """The part of a workspace diff that adds files: what source_diff leaves out."""
+    return "".join(part for _, part in diff_sections(diff) if _is_new_file(part))
+
+
 def _changed_sections(diff: str) -> list[tuple[str, str]]:
     """The diff's (path, section) pairs, without the new files.
 

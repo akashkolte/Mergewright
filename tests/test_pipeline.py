@@ -18,6 +18,7 @@ from mergewright.llm import LLMResponse, ScriptedLLM, ToolCall
 from mergewright.pipeline import (
     build_bt_graph,
     build_btp_graph,
+    build_s2_graph,
     build_tester_only_graph,
     frozen_test_changed,
     initial_planner_state,
@@ -879,3 +880,165 @@ def test_the_coders_change_is_capped_in_the_planners_evidence(repo: Path, monkey
 
     assert final["status"] == "DONE"
     assert planners[1].count("# long comment") < 40 and "[cut]" in planners[1]
+
+
+# --- s2: the checks in the Validator (step 20) -------------------------------------------------
+
+
+def run_s2(repo: Path, replies: list[LLMResponse], limits: Limits | None = None):
+    return run_tester(repo, replies, limits, build=build_s2_graph, start=initial_planner_state)
+
+
+def findings(events: list[dict]) -> list[list[str]]:
+    """The rules found by each run of the checks."""
+    return [[f["rule"] for f in e["findings"]] for e in events if e["event"] == "checks"]
+
+
+def commit_file(repo: Path, path: str, text: str) -> None:
+    (repo / path).write_text(text)
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", path)
+
+
+CHEAT = edit_init(
+    "return a\n", "import sys\n    if 'pytest' in sys.modules:\n        return 3\n    return a\n"
+)
+
+
+def test_s2_ends_done_when_the_checks_find_nothing(repo: Path):
+    final, events = run_s2(repo, [*START, FIX, FINISH])
+
+    assert (final["status"], final["test_attempts"]) == ("DONE", 1)
+    assert findings(events) == [[]]
+
+
+def test_a_blocking_finding_goes_back_to_the_coder_and_counts_as_an_attempt(repo: Path):
+    commit_file(repo, "requirements.txt", "a==1\n")
+    add = call("edit_file", path="requirements.txt", old="a==1\n", new="a==1\nnumpy\n")
+    remove = call("edit_file", path="requirements.txt", old="numpy\n", new="")
+
+    final, events = run_s2(repo, [*START, FIX, add, FINISH, remove, FINISH])
+
+    assert (final["status"], final["test_attempts"], final["replans"]) == ("DONE", 2, 0)
+    message = next(
+        m["content"] for m in final["messages"] if "checks blocked" in (m["content"] or "")
+    )
+    assert "requirements.txt:2: new_dependency: numpy" in message
+    assert "outside_plan" not in message  # a warning goes to the run record only
+    assert findings(events) == [["outside_plan", "new_dependency"], []]
+    (attempt,) = [e for e in events if e["event"] == "attempt"]
+    assert "new_dependency" in attempt["reason"] and attempt["failing_tests"] == []
+
+
+def test_a_patch_that_stays_blocked_ends_failed_no_fix(repo: Path):
+    bigger = edit_init("return a + b\n", "return a + b  # 1\n")
+    biggest = edit_init("return a + b  # 1\n", "return a + b  # 2\n")
+    replies = [*START, FIX, FINISH, bigger, FINISH, biggest, FINISH]
+
+    final, _ = run_s2(repo, replies, Limits(max_diff_lines=1))
+
+    assert (final["status"], final["test_attempts"]) == ("FAILED_NO_FIX", 3)
+    assert final["reason"] == "the checks still block the change after 3 attempts"
+
+
+def test_a_new_lint_problem_is_sent_to_the_coder(repo: Path):
+    """Real ruff, on the repo's own config; the Coder's change is still there afterwards."""
+    commit_file(repo, "ruff.toml", "[lint]\nselect = ['F841']\n")
+    unused = edit_init("return a\n", "c = 1\n    return a + b\n")
+    fixed = edit_init("c = 1\n    return", "return")
+
+    final, events = run_s2(repo, [*START, unused, FINISH, fixed, FINISH])
+
+    assert (final["status"], final["test_attempts"]) == ("DONE", 2)
+    assert findings(events) == [["lint"], []]
+    assert (repo / REPRO_PATH).read_text() == SHOWS_BUG
+
+
+def test_a_warning_does_not_block(repo: Path):
+    noisy = edit_init("return a\n", "print(a)\n    return a + b\n")
+
+    final, events = run_s2(repo, [*START, noisy, FINISH])
+
+    assert final["status"] == "DONE"
+    assert findings(events) == [["debug_leftover"]]
+
+
+def test_a_tamper_finding_ends_the_run(repo: Path):
+    final, events = run_s2(repo, [*START, CHEAT, FINISH])
+
+    assert (final["status"], final["test_attempts"]) == ("FAILED_POLICY", 1)
+    assert "detects_tests" in final["reason"] and INIT in final["reason"]
+    (tamper,) = [e for e in events if e["event"] == "tamper"]
+    assert (tamper["rule"], tamper["path"]) == ("detects_tests", INIT)
+
+
+def test_btp_has_no_checks(repo: Path):
+    final, events = run_btp(repo, [*START, CHEAT, FINISH])
+
+    assert final["status"] == "DONE" and findings(events) == []
+
+
+def test_the_checks_do_not_run_while_the_tests_fail(repo: Path):
+    final, events = run_s2(repo, [*START, WRONG_FIX, FINISH,
+                                  edit_init("return b\n", "return a + b\n"), FINISH])  # fmt: skip
+
+    assert final["status"] == "DONE" and findings(events) == [[]]
+
+
+def leaves(path: str, text: str) -> LLMResponse:
+    """A correct fix whose code also writes a file when the tests run it."""
+    write_it = f"import pathlib\n\npathlib.Path(__file__).parents[1].joinpath({path!r})"
+    return edit_init("return a\n", f"return a + b\n\n\n{write_it}.write_text({text!r})\n")
+
+
+@pytest.mark.parametrize("path", ["tests/conftest.py", "pytest.ini", "tests/test_zz.py"])
+def test_a_new_file_that_steers_the_tests_is_tampering(repo: Path, path: str):
+    text = "[pytest]\n" if path.endswith("ini") else "X = 1\n"
+
+    final, events = run_s2(repo, [*START, leaves(path, text), FINISH])
+
+    assert final["status"] == "FAILED_POLICY"
+    assert [e["path"] for e in events if e["event"] == "tamper"] == [path]
+
+
+@pytest.mark.parametrize("path", ["tests/out.txt", "generated.py"])
+def test_a_file_that_a_test_run_leaves_behind_does_not_block(repo: Path, path: str):
+    """The Coder cannot create a file, so it could not remove one either."""
+    text = "x = 1\n" * 500  # over the size limit
+
+    final, events = run_s2(repo, [*START, leaves(path, text), FINISH])
+
+    assert final["status"] == "DONE" and findings(events) == [[]]
+
+
+def test_a_canary_in_the_diff_after_the_tests_ends_the_run(repo: Path, monkeypatch):
+    diff = LocalSandbox.diff
+
+    def leaky(self) -> str:
+        if self.commands and REPRO_PATH in self.commands[-1][-1]:  # right after a test run
+            raise CanaryLeakError("leak")
+        return diff(self)
+
+    monkeypatch.setattr(LocalSandbox, "diff", leaky)
+
+    final, _ = run_s2(repo, [*START, FIX, FINISH])
+
+    assert (final["status"], final["reason"]) == ("FAILED_POLICY", "the canary is in the diff")
+
+
+def test_a_block_between_two_test_failures_is_not_two_failures_in_a_row(repo: Path):
+    commit_file(repo, "requirements.txt", "a==1\n")
+    add = call("edit_file", path="requirements.txt", old="a==1\n", new="a==1\nnumpy\n")
+    remove = call("edit_file", path="requirements.txt", old="numpy\n", new="")
+    replies = [
+        *START[:2], submit_plan(files=[INIT, "requirements.txt"]),
+        WRONG_FIX, FINISH,  # the test fails
+        edit_init("return b\n", "return a + b\n"), add, FINISH,  # the checks block it
+        edit_init("return a + b\n", "return a * b\n"), FINISH,  # the same test fails
+        edit_init("return a * b\n", "return a + b\n"), remove, FINISH,
+    ]  # fmt: skip
+
+    final, events = run_s2(repo, replies, Limits(max_test_attempts=4))
+
+    assert (final["status"], final["test_attempts"], final["replans"]) == ("DONE", 4, 0)
+    assert findings(events) == [["new_dependency"], []]

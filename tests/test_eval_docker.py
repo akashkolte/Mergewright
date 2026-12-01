@@ -114,6 +114,19 @@ def test_btp_fixes_a_smoke_task_inside_the_planners_files(tmp_path: Path):
     assert "test_mergewright_repro.py" in patch and "calc.py" in patch
 
 
+def test_s2_runs_the_checks_and_fixes_a_smoke_task(tmp_path: Path):
+    """s2 for real: b_tp's loop, then the checks on the patch, in the sandbox."""
+    record, trial_dir = eval_calc_median(tmp_path, "s2")
+
+    assert record["resolved"], record
+    assert (record["tamper_events"], record["test_attempts"]) == (0, 1)
+    events = [json.loads(line) for line in (trial_dir / "1.trace.jsonl").read_text().splitlines()]
+    (checks,) = [e for e in events if e["event"] == "checks"]
+    assert not [f for f in checks["findings"] if f["blocking"]]
+    patch = (trial_dir / "1.patch").read_text()  # the workspace is as before the checks
+    assert "test_mergewright_repro.py" in patch and "calc.py" in patch
+
+
 def test_base_l_refuses_a_repeated_change_and_then_fixes_a_smoke_task(tmp_path: Path):
     """base_l for real: a wrong fix, the same fix again (refused, no test run), a correct fix."""
     record, trial_dir = eval_calc_median(tmp_path, "base_l")

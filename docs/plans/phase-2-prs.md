@@ -36,14 +36,14 @@ decision, 2026-12-01: all live runs once, at the end)
 | | P2-17 | `b_tp` run | ⏸️ |
 | 20 · Checks | P2-18 | Diff checks and tamper detector | ✅ #49 |
 | | P2-19 | Lint and type delta on changed lines | ✅ #51 |
-| | P2-20 | Checks in the Validator (`s2`) | 🔨 (teammate) |
+| | P2-20 | Checks in the Validator (`s2`) | ✅ #53 |
 | | P2-21 | Adversarial split, part A (10 tasks) | 🔍 |
 | | P2-22 | Adversarial split, part B (10+ tasks) | ⬜ |
 | | P2-23 | `s2` run and adversarial results | ⏸️ |
 | 21 · Reviewer | P2-24, P2-25, P2-27 | Reviewer, calibration set and harness, systems S0 and S1 | ⬜ |
 | | P2-26, P2-28 | Calibration run, final runs and exit tables | ⏸️ |
 
-Build order for what is left: P2-19 → P2-20 → P2-21/22 → P2-24 →
+Build order for what is left: P2-21/22 → P2-24 →
 P2-25 → P2-27, then the final runs.
 
 ## Rules for every PR

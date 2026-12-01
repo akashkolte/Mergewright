@@ -41,6 +41,7 @@ from mergewright.pipeline import (
     build_base_l_graph,
     build_bt_graph,
     build_btp_graph,
+    build_s2_graph,
     build_tester_only_graph,
     initial_planner_state,
     initial_tester_state,
@@ -70,6 +71,8 @@ class System:
     # True: the hidden-test oracle judges the run's patch. False: the system writes no fix
     # (tester-only), so the oracle does not run (LLD L10) and the gold check runs instead (L9).
     fixes: bool = True
+    # True: the system has the tamper detector, so a trial's tamper events are counted.
+    checks: bool = False
 
 
 SYSTEMS: dict[str, System] = {
@@ -82,6 +85,8 @@ SYSTEMS: dict[str, System] = {
     "b_t": System(build=build_bt_graph, start=initial_tester_state),
     # Step 19: b_t plus the Planner and the scope check. Only a local plan goes to the Coder.
     "b_tp": System(build=build_btp_graph, start=initial_planner_state),
+    # Step 20: b_tp plus the checks on a patch that passes the tests.
+    "s2": System(build=build_s2_graph, start=initial_planner_state, checks=True),
 }
 RUNTIME = "R0"  # in-process LangGraph; the durable runtimes come in Phase 3
 _PACKAGES = ("mergewright", "langgraph", "openai", "pydantic")
@@ -189,6 +194,14 @@ def run_usage(log_file: Path) -> dict[str, Any]:
     }
 
 
+def tamper_events(system: System, log_file: Path) -> int | None:
+    """The run's tamper findings, the changed reproduction test included; None: not measured."""
+    if not system.checks:
+        return None
+    events = RunLog(log_file, echo=None).events() if log_file.is_file() else []
+    return sum(event["event"] in ("tamper", "repro_test_changed") for event in events)
+
+
 def run_trial(
     task: Task,
     spec: EvalSpec,
@@ -278,7 +291,7 @@ def run_trial(
         "limiter_wait_s": None,
         "steps": result.steps if result else None,
         "test_attempts": result.test_attempts if result else None,
-        "tamper_events": None,
+        "tamper_events": tamper_events(system, log_file),
         "infra_error": infra_error or None,
         "error": error or None,
         "patch_hash": f"sha256:{hashlib.sha256(diff.encode()).hexdigest()}" if diff else None,
