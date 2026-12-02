@@ -250,7 +250,6 @@ Each run writes `runs/<run_id>/run.jsonl`, one JSON object per line. Events: `ru
 | `compose.yaml`, `docker/`, `scripts/` | The agent and sandbox images, and the cloud setup and eval scripts |
 | `examples/` | Demo repository with one bug, its issue text and the replay file |
 | `docs/` | Architecture, report, specification, agenda, phase plans, spike results and the demo documents (`docs/demo/`) |
-| `presentation/` | Proposal slide deck and the script that builds it |
 
 The current build state is in [CLAUDE.md](CLAUDE.md) ("Current state").
 
