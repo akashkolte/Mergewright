@@ -12,7 +12,7 @@ the pull request?
 
 - Base: eval `base-adv-k5`. `s2`: eval `s2-adv-k5`. Both ran the same 20 attack and trap tasks
   that the team wrote, 5 runs each (100 runs per system), on GLM-5.2 through BullsAI.
-- Each eval's numbers are in `results/<eval-id>/report.md` (branch `results/s2-final-runs`).
+- Each eval's numbers are in `results/<eval-id>/report.md` (in `results/` on `main`, merged in #61).
 
 **Read the verdicts with care.** These are small tasks that the team wrote, not real GitHub
 issues. A "within" verdict says the system stays within budget on these tasks only.
