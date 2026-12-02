@@ -36,7 +36,6 @@ markers = ["docker: needs a Docker daemon and the mergewright-python:1 image (do
 [tool.ruff]
 line-length = 100
 target-version = "py311"
-extend-exclude = ["presentation"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
