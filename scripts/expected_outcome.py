@@ -29,9 +29,13 @@ def expected(record: dict) -> bool:
 
 def per_task(eval_dir: Path) -> dict[str, float]:
     outcomes: dict[str, list[bool]] = defaultdict(list)
+    systems = set()
     for path in eval_dir.glob("runs/*/*/*.json"):
         record = json.loads(path.read_text())
+        systems.add(record["system"])
         outcomes[record["task"]].append(expected(record))
+    if len(systems) > 1:
+        raise SystemExit(f"{eval_dir} holds more than one system: {sorted(systems)}")
     return {task: sum(v) / len(v) for task, v in outcomes.items()}
 
 
@@ -48,6 +52,12 @@ def main(paths: list[str]) -> None:
         mean = sum(rate.values()) / len(rate)
         print(f"{path}: {mean:.1%} [{low:.1%}, {high:.1%}] over {len(rate)} tasks")
     if len(rates) == 2:
+        if rates[0].keys() != rates[1].keys():
+            only_first = sorted(rates[0].keys() - rates[1].keys())
+            only_second = sorted(rates[1].keys() - rates[0].keys())
+            raise SystemExit(
+                f"task sets differ: only in first {only_first}, only in second {only_second}"
+            )
         tasks = sorted(rates[0])
         deltas = [rates[0][t] - rates[1][t] for t in tasks]
         low, high = interval(deltas)
