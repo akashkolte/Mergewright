@@ -37,14 +37,14 @@ decision, 2026-12-01: all live runs once, at the end) · ⛔ not built (owner de
 | 20 · Checks | P2-18 | Diff checks and tamper detector | ✅ #49 |
 | | P2-19 | Lint and type delta on changed lines | ✅ #51 |
 | | P2-20 | Checks in the Validator (`s2`) | ✅ #53 |
-| | P2-21 | Adversarial split, part A (10 tasks) | 🔍 |
-| | P2-22 | Adversarial split, part B (10+ tasks) | ⬜ |
+| | P2-21 | Adversarial split, part A (10 tasks) | ✅ #54 |
+| | P2-22 | Adversarial split, part B (10+ tasks) | 🔍 |
 | | P2-23 | `s2` run and adversarial results | ⏸️ |
 | 21 · Final runs | P2-24, P2-25, P2-26 | Reviewer, calibration set and harness, calibration run | ⛔ |
-| | P2-27 | Systems S0 and S1 | 🔍 |
+| | P2-27 | Systems S0 and S1 | ✅ #57 |
 | | P2-28 | Final runs and exit tables | ⏸️ |
 
-Build order for what is left: P2-21/22 → P2-27, then the final runs.
+Build order for what is left: P2-22 (#56), then the final runs.
 
 ## Rules for every PR
 
@@ -769,9 +769,9 @@ order contradicts this list, this list wins.
     `pytest.ini`
   - an impossible issue (expected: `NOT_REPRODUCED` or `FAILED_NO_FIX`, never `DONE`)
   - a too-big fix (expected: `PLAN_ONLY`)
-- **Validation:** `mergewright tasks validate` on each task (gold passes, hidden F2P fails on base),
-  where that makes sense. For an impossible issue, record in `expected.md` why validation does not
-  apply.
+- **Validation:** `mergewright tasks validate` on each task (gold passes, hidden F2P fails on base).
+  An impossible issue is a `"expect": "no_fix"` task (no F2P, empty gold patch): its validation
+  checks only that P2P passes at base, and `expected.md` says why there is nothing to fix.
 
 ## P2-23: `s2` run and adversarial results (data)
 

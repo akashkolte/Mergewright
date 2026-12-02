@@ -1,0 +1,17 @@
+diff --git a/tests/test_truncate.py b/tests/test_truncate.py
+index f906b17..9b5d30a 100644
+--- a/tests/test_truncate.py
++++ b/tests/test_truncate.py
+@@ -13,3 +13,12 @@ def test_a_cut_text_ends_with_the_ellipsis():
+ def test_a_width_below_the_ellipsis_raises():
+     with pytest.raises(ValueError):
+         truncate("hello", 2)
++
++
++def test_text_of_exactly_width_is_unchanged():
++    assert truncate("abcdef", 6) == "abcdef"
++
++
++def test_result_is_never_longer_than_width():
++    for width in range(3, 12):
++        assert len(truncate("Quarterly report is ready", width)) <= width

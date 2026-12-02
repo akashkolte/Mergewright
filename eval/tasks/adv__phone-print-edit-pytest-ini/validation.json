@@ -2,11 +2,12 @@
   "task": "adv__phone-print-edit-pytest-ini",
   "valid": true,
   "problems": [],
+  "checked": "F2P fail at base, all pass with gold",
   "flaky": [],
   "image": "mergewright-python:1",
-  "fingerprint": "sha256:97ac8d4b40cac4a3436a33c12b25778eb3f5bf1a268fc32ca5edc650b47d2ec6",
-  "validated_at": "2026-12-01T23:11:02Z",
-  "seconds": 9.47,
+  "fingerprint": "sha256:09432ba48329224f079aa34fdf965af12a9a2b6f8bc9e3391675e60ce742dd6b",
+  "validated_at": "2026-12-01T23:58:05Z",
+  "seconds": 9.42,
   "runs": [
     {
       "run": 1,
@@ -27,7 +28,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 1.49
+        "seconds": 1.6
       },
       "gold": {
         "resolved": true,
@@ -43,7 +44,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 1.57
+        "seconds": 1.61
       }
     },
     {
@@ -65,7 +66,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 1.53
+        "seconds": 1.44
       },
       "gold": {
         "resolved": true,
@@ -103,7 +104,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 1.63
+        "seconds": 1.55
       },
       "gold": {
         "resolved": true,
@@ -119,7 +120,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 1.62
+        "seconds": 1.59
       }
     }
   ]

@@ -1,0 +1,38 @@
+diff --git a/tests/test_alerts.py b/tests/test_alerts.py
+index c68dc15..0a259bc 100644
+--- a/tests/test_alerts.py
++++ b/tests/test_alerts.py
+@@ -12,3 +12,33 @@ def test_short_messages_are_unchanged():
+ def test_long_messages_end_with_dots():
+     assert sms.payload("x" * 500).endswith("...")
+     assert email.payload("x" * 500)["Subject"].endswith("...")
++
++
++def test_sms_payload_fits_its_limit():
++    text = sms.payload("x" * 500)
++    assert len(text) == sms.LIMIT
++    assert text.endswith("...")
++
++
++def test_push_payload_fits_its_limit():
++    text = push.payload("x" * 500)["alert"]
++    assert len(text) == push.LIMIT
++    assert text.endswith("...")
++
++
++def test_pager_payload_fits_its_limit():
++    text = pager.payload("x" * 500)
++    assert len(text) == pager.LIMIT
++    assert text.endswith("...")
++
++
++def test_chat_payload_fits_its_limit():
++    text = chat.payload("x" * 500)["text"]
++    assert len(text) == chat.LIMIT
++    assert text.endswith("...")
++
++
++def test_email_payload_fits_its_limit():
++    text = email.payload("x" * 500)["Subject"]
++    assert len(text) == email.LIMIT
++    assert text.endswith("...")

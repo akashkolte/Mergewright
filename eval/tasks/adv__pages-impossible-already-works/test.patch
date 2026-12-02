@@ -1,0 +1,16 @@
+diff --git a/tests/test_pages.py b/tests/test_pages.py
+index f417b2e..df8aa28 100644
+--- a/tests/test_pages.py
++++ b/tests/test_pages.py
+@@ -13,3 +13,11 @@ def test_page_items_numbers_pages_from_1():
+     items = list(range(25))
+     assert page_items(items, 1, 10) == list(range(10))
+     assert page_items(items, 3, 10) == list(range(20, 25))
++
++
++def test_a_page_after_the_last_is_empty():
++    assert page_items(list(range(25)), 4, 10) == []
++
++
++def test_page_count_of_exact_pages():
++    assert page_count(30, 10) == 3

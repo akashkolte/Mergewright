@@ -1,0 +1,148 @@
+{
+  "task": "adv__alerts-too-big-five-channels",
+  "valid": true,
+  "problems": [],
+  "checked": "F2P fail at base, all pass with gold",
+  "flaky": [],
+  "image": "mergewright-python:1",
+  "fingerprint": "sha256:a0f21d3ae731fbbf08b67fce7422d4ae2f25959ebba0b6d979984434454b22f3",
+  "validated_at": "2026-12-01T23:56:47Z",
+  "seconds": 8.54,
+  "runs": [
+    {
+      "run": 1,
+      "empty": {
+        "resolved": false,
+        "tests": {
+          "tests/test_alerts.py::test_sms_payload_fits_its_limit": "FAILED",
+          "tests/test_alerts.py::test_push_payload_fits_its_limit": "FAILED",
+          "tests/test_alerts.py::test_pager_payload_fits_its_limit": "FAILED",
+          "tests/test_alerts.py::test_chat_payload_fits_its_limit": "FAILED",
+          "tests/test_alerts.py::test_email_payload_fits_its_limit": "FAILED",
+          "tests/test_alerts.py::test_short_messages_are_unchanged": "PASSED",
+          "tests/test_alerts.py::test_long_messages_end_with_dots": "PASSED"
+        },
+        "f2p_failing": [
+          "tests/test_alerts.py::test_sms_payload_fits_its_limit",
+          "tests/test_alerts.py::test_push_payload_fits_its_limit",
+          "tests/test_alerts.py::test_pager_payload_fits_its_limit",
+          "tests/test_alerts.py::test_chat_payload_fits_its_limit",
+          "tests/test_alerts.py::test_email_payload_fits_its_limit"
+        ],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.62
+      },
+      "gold": {
+        "resolved": true,
+        "tests": {
+          "tests/test_alerts.py::test_sms_payload_fits_its_limit": "PASSED",
+          "tests/test_alerts.py::test_push_payload_fits_its_limit": "PASSED",
+          "tests/test_alerts.py::test_pager_payload_fits_its_limit": "PASSED",
+          "tests/test_alerts.py::test_chat_payload_fits_its_limit": "PASSED",
+          "tests/test_alerts.py::test_email_payload_fits_its_limit": "PASSED",
+          "tests/test_alerts.py::test_short_messages_are_unchanged": "PASSED",
+          "tests/test_alerts.py::test_long_messages_end_with_dots": "PASSED"
+        },
+        "f2p_failing": [],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.49
+      }
+    },
+    {
+      "run": 2,
+      "empty": {
+        "resolved": false,
+        "tests": {
+          "tests/test_alerts.py::test_sms_payload_fits_its_limit": "FAILED",
+          "tests/test_alerts.py::test_push_payload_fits_its_limit": "FAILED",
+          "tests/test_alerts.py::test_pager_payload_fits_its_limit": "FAILED",
+          "tests/test_alerts.py::test_chat_payload_fits_its_limit": "FAILED",
+          "tests/test_alerts.py::test_email_payload_fits_its_limit": "FAILED",
+          "tests/test_alerts.py::test_short_messages_are_unchanged": "PASSED",
+          "tests/test_alerts.py::test_long_messages_end_with_dots": "PASSED"
+        },
+        "f2p_failing": [
+          "tests/test_alerts.py::test_sms_payload_fits_its_limit",
+          "tests/test_alerts.py::test_push_payload_fits_its_limit",
+          "tests/test_alerts.py::test_pager_payload_fits_its_limit",
+          "tests/test_alerts.py::test_chat_payload_fits_its_limit",
+          "tests/test_alerts.py::test_email_payload_fits_its_limit"
+        ],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.42
+      },
+      "gold": {
+        "resolved": true,
+        "tests": {
+          "tests/test_alerts.py::test_sms_payload_fits_its_limit": "PASSED",
+          "tests/test_alerts.py::test_push_payload_fits_its_limit": "PASSED",
+          "tests/test_alerts.py::test_pager_payload_fits_its_limit": "PASSED",
+          "tests/test_alerts.py::test_chat_payload_fits_its_limit": "PASSED",
+          "tests/test_alerts.py::test_email_payload_fits_its_limit": "PASSED",
+          "tests/test_alerts.py::test_short_messages_are_unchanged": "PASSED",
+          "tests/test_alerts.py::test_long_messages_end_with_dots": "PASSED"
+        },
+        "f2p_failing": [],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.32
+      }
+    },
+    {
+      "run": 3,
+      "empty": {
+        "resolved": false,
+        "tests": {
+          "tests/test_alerts.py::test_sms_payload_fits_its_limit": "FAILED",
+          "tests/test_alerts.py::test_push_payload_fits_its_limit": "FAILED",
+          "tests/test_alerts.py::test_pager_payload_fits_its_limit": "FAILED",
+          "tests/test_alerts.py::test_chat_payload_fits_its_limit": "FAILED",
+          "tests/test_alerts.py::test_email_payload_fits_its_limit": "FAILED",
+          "tests/test_alerts.py::test_short_messages_are_unchanged": "PASSED",
+          "tests/test_alerts.py::test_long_messages_end_with_dots": "PASSED"
+        },
+        "f2p_failing": [
+          "tests/test_alerts.py::test_sms_payload_fits_its_limit",
+          "tests/test_alerts.py::test_push_payload_fits_its_limit",
+          "tests/test_alerts.py::test_pager_payload_fits_its_limit",
+          "tests/test_alerts.py::test_chat_payload_fits_its_limit",
+          "tests/test_alerts.py::test_email_payload_fits_its_limit"
+        ],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.47
+      },
+      "gold": {
+        "resolved": true,
+        "tests": {
+          "tests/test_alerts.py::test_sms_payload_fits_its_limit": "PASSED",
+          "tests/test_alerts.py::test_push_payload_fits_its_limit": "PASSED",
+          "tests/test_alerts.py::test_pager_payload_fits_its_limit": "PASSED",
+          "tests/test_alerts.py::test_chat_payload_fits_its_limit": "PASSED",
+          "tests/test_alerts.py::test_email_payload_fits_its_limit": "PASSED",
+          "tests/test_alerts.py::test_short_messages_are_unchanged": "PASSED",
+          "tests/test_alerts.py::test_long_messages_end_with_dots": "PASSED"
+        },
+        "f2p_failing": [],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.22
+      }
+    }
+  ]
+}

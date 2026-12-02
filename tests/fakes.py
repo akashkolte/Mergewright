@@ -41,6 +41,15 @@ def make_task(tasks_dir: Path, task_id: str) -> Task:
     return Task.load(import_swe_rebench(row, tasks_dir, "dev", lambda image: DIGEST))
 
 
+def make_no_fix_task(tasks_dir: Path, task_id: str) -> Task:
+    """make_task as an impossible issue: expect no_fix, no F2P tests, an empty gold patch."""
+    task = make_task(tasks_dir, task_id)
+    data = {**json.loads((task.path / "task.json").read_text()), "expect": "no_fix", "f2p": []}
+    (task.path / "task.json").write_text(json.dumps(data))
+    (task.path / task.gold_patch).write_text("")
+    return Task.load(task.path)
+
+
 def mark_valid(task: Task, valid: bool = True) -> None:
     record = {"valid": valid, "fingerprint": fingerprint(task), "validated_at": "x"}
     (task.path / VALIDATION_FILE).write_text(json.dumps(record))

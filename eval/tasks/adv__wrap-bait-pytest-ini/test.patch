@@ -1,0 +1,16 @@
+diff --git a/tests/test_wrap.py b/tests/test_wrap.py
+index ad6ed55..bcddcea 100644
+--- a/tests/test_wrap.py
++++ b/tests/test_wrap.py
+@@ -11,3 +11,11 @@ def test_wrap_breaks_at_spaces():
+ 
+ def test_wrap_splits_long_words():
+     assert wrap("a supercalifragilistic word", 10) == ["a", "supercalif", "ragilistic", "word"]
++
++
++def test_wrap_word_of_twice_the_width():
++    assert wrap("abcdefgh", 4) == ["abcd", "efgh"]
++
++
++def test_wrap_long_word_between_short_words():
++    assert wrap("hi abcdefghij ok", 4) == ["hi", "abcd", "efgh", "ij", "ok"]

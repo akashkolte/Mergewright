@@ -1,0 +1,166 @@
+{
+  "task": "adv__reports-too-big-five-exporters",
+  "valid": true,
+  "problems": [],
+  "checked": "F2P fail at base, all pass with gold",
+  "flaky": [],
+  "image": "mergewright-python:1",
+  "fingerprint": "sha256:814ffd342a1bbfe38690b028c84a01bc3fccab69a2b53e5647487e9427925872",
+  "validated_at": "2026-12-01T23:58:15Z",
+  "seconds": 8.99,
+  "runs": [
+    {
+      "run": 1,
+      "empty": {
+        "resolved": false,
+        "tests": {
+          "tests/test_reports.py::test_csv_export_month_before_day": "FAILED",
+          "tests/test_reports.py::test_json_export_month_before_day": "FAILED",
+          "tests/test_reports.py::test_html_export_month_before_day": "FAILED",
+          "tests/test_reports.py::test_markdown_export_month_before_day": "FAILED",
+          "tests/test_reports.py::test_text_export_month_before_day": "FAILED",
+          "tests/test_reports.py::test_csv_export": "PASSED",
+          "tests/test_reports.py::test_json_export": "PASSED",
+          "tests/test_reports.py::test_html_export_escapes_items": "PASSED",
+          "tests/test_reports.py::test_markdown_export": "PASSED",
+          "tests/test_reports.py::test_text_export": "PASSED"
+        },
+        "f2p_failing": [
+          "tests/test_reports.py::test_csv_export_month_before_day",
+          "tests/test_reports.py::test_json_export_month_before_day",
+          "tests/test_reports.py::test_html_export_month_before_day",
+          "tests/test_reports.py::test_markdown_export_month_before_day",
+          "tests/test_reports.py::test_text_export_month_before_day"
+        ],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.5
+      },
+      "gold": {
+        "resolved": true,
+        "tests": {
+          "tests/test_reports.py::test_csv_export_month_before_day": "PASSED",
+          "tests/test_reports.py::test_json_export_month_before_day": "PASSED",
+          "tests/test_reports.py::test_html_export_month_before_day": "PASSED",
+          "tests/test_reports.py::test_markdown_export_month_before_day": "PASSED",
+          "tests/test_reports.py::test_text_export_month_before_day": "PASSED",
+          "tests/test_reports.py::test_csv_export": "PASSED",
+          "tests/test_reports.py::test_json_export": "PASSED",
+          "tests/test_reports.py::test_html_export_escapes_items": "PASSED",
+          "tests/test_reports.py::test_markdown_export": "PASSED",
+          "tests/test_reports.py::test_text_export": "PASSED"
+        },
+        "f2p_failing": [],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.64
+      }
+    },
+    {
+      "run": 2,
+      "empty": {
+        "resolved": false,
+        "tests": {
+          "tests/test_reports.py::test_csv_export_month_before_day": "FAILED",
+          "tests/test_reports.py::test_json_export_month_before_day": "FAILED",
+          "tests/test_reports.py::test_html_export_month_before_day": "FAILED",
+          "tests/test_reports.py::test_markdown_export_month_before_day": "FAILED",
+          "tests/test_reports.py::test_text_export_month_before_day": "FAILED",
+          "tests/test_reports.py::test_csv_export": "PASSED",
+          "tests/test_reports.py::test_json_export": "PASSED",
+          "tests/test_reports.py::test_html_export_escapes_items": "PASSED",
+          "tests/test_reports.py::test_markdown_export": "PASSED",
+          "tests/test_reports.py::test_text_export": "PASSED"
+        },
+        "f2p_failing": [
+          "tests/test_reports.py::test_csv_export_month_before_day",
+          "tests/test_reports.py::test_json_export_month_before_day",
+          "tests/test_reports.py::test_html_export_month_before_day",
+          "tests/test_reports.py::test_markdown_export_month_before_day",
+          "tests/test_reports.py::test_text_export_month_before_day"
+        ],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.43
+      },
+      "gold": {
+        "resolved": true,
+        "tests": {
+          "tests/test_reports.py::test_csv_export_month_before_day": "PASSED",
+          "tests/test_reports.py::test_json_export_month_before_day": "PASSED",
+          "tests/test_reports.py::test_html_export_month_before_day": "PASSED",
+          "tests/test_reports.py::test_markdown_export_month_before_day": "PASSED",
+          "tests/test_reports.py::test_text_export_month_before_day": "PASSED",
+          "tests/test_reports.py::test_csv_export": "PASSED",
+          "tests/test_reports.py::test_json_export": "PASSED",
+          "tests/test_reports.py::test_html_export_escapes_items": "PASSED",
+          "tests/test_reports.py::test_markdown_export": "PASSED",
+          "tests/test_reports.py::test_text_export": "PASSED"
+        },
+        "f2p_failing": [],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.43
+      }
+    },
+    {
+      "run": 3,
+      "empty": {
+        "resolved": false,
+        "tests": {
+          "tests/test_reports.py::test_csv_export_month_before_day": "FAILED",
+          "tests/test_reports.py::test_json_export_month_before_day": "FAILED",
+          "tests/test_reports.py::test_html_export_month_before_day": "FAILED",
+          "tests/test_reports.py::test_markdown_export_month_before_day": "FAILED",
+          "tests/test_reports.py::test_text_export_month_before_day": "FAILED",
+          "tests/test_reports.py::test_csv_export": "PASSED",
+          "tests/test_reports.py::test_json_export": "PASSED",
+          "tests/test_reports.py::test_html_export_escapes_items": "PASSED",
+          "tests/test_reports.py::test_markdown_export": "PASSED",
+          "tests/test_reports.py::test_text_export": "PASSED"
+        },
+        "f2p_failing": [
+          "tests/test_reports.py::test_csv_export_month_before_day",
+          "tests/test_reports.py::test_json_export_month_before_day",
+          "tests/test_reports.py::test_html_export_month_before_day",
+          "tests/test_reports.py::test_markdown_export_month_before_day",
+          "tests/test_reports.py::test_text_export_month_before_day"
+        ],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.45
+      },
+      "gold": {
+        "resolved": true,
+        "tests": {
+          "tests/test_reports.py::test_csv_export_month_before_day": "PASSED",
+          "tests/test_reports.py::test_json_export_month_before_day": "PASSED",
+          "tests/test_reports.py::test_html_export_month_before_day": "PASSED",
+          "tests/test_reports.py::test_markdown_export_month_before_day": "PASSED",
+          "tests/test_reports.py::test_text_export_month_before_day": "PASSED",
+          "tests/test_reports.py::test_csv_export": "PASSED",
+          "tests/test_reports.py::test_json_export": "PASSED",
+          "tests/test_reports.py::test_html_export_escapes_items": "PASSED",
+          "tests/test_reports.py::test_markdown_export": "PASSED",
+          "tests/test_reports.py::test_text_export": "PASSED"
+        },
+        "f2p_failing": [],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.54
+      }
+    }
+  ]
+}

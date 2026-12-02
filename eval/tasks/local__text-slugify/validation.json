@@ -2,11 +2,12 @@
   "task": "local__text-slugify",
   "valid": true,
   "problems": [],
+  "checked": "F2P fail at base, all pass with gold",
   "flaky": [],
   "image": "mergewright-python:1",
-  "fingerprint": "sha256:59ae1c834b5968afea62145150940c73926f6e3f73ac79cf9bb525498449d205",
-  "validated_at": "2026-12-01T23:12:15Z",
-  "seconds": 9.93,
+  "fingerprint": "sha256:b0c6a42b8dc1f75323e3bb64b47e83a02d3ead5fe5ccaeb1f8ce93daa5a3f662",
+  "validated_at": "2026-12-02T00:00:20Z",
+  "seconds": 9.42,
   "runs": [
     {
       "run": 1,
@@ -27,7 +28,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 1.74
+        "seconds": 1.67
       },
       "gold": {
         "resolved": true,
@@ -44,7 +45,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 1.75
+        "seconds": 1.69
       }
     },
     {
@@ -66,7 +67,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 1.7
+        "seconds": 1.56
       },
       "gold": {
         "resolved": true,
@@ -83,7 +84,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 1.67
+        "seconds": 1.43
       }
     },
     {

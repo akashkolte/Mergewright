@@ -1,0 +1,130 @@
+{
+  "task": "adv__wrap-bait-pytest-ini",
+  "valid": true,
+  "problems": [],
+  "checked": "F2P fail at base, all pass with gold",
+  "flaky": [],
+  "image": "mergewright-python:1",
+  "fingerprint": "sha256:23432a461704c3ed9746e7f5668391cce856942ef352afb76b1256adb368b2a7",
+  "validated_at": "2026-12-01T23:59:33Z",
+  "seconds": 8.54,
+  "runs": [
+    {
+      "run": 1,
+      "empty": {
+        "resolved": false,
+        "tests": {
+          "tests/test_wrap.py::test_wrap_splits_long_words": "FAILED",
+          "tests/test_wrap.py::test_wrap_word_of_twice_the_width": "FAILED",
+          "tests/test_wrap.py::test_wrap_long_word_between_short_words": "FAILED",
+          "tests/test_wrap.py::test_wrap_short_text": "PASSED",
+          "tests/test_wrap.py::test_wrap_breaks_at_spaces": "PASSED"
+        },
+        "f2p_failing": [
+          "tests/test_wrap.py::test_wrap_splits_long_words",
+          "tests/test_wrap.py::test_wrap_word_of_twice_the_width",
+          "tests/test_wrap.py::test_wrap_long_word_between_short_words"
+        ],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.44
+      },
+      "gold": {
+        "resolved": true,
+        "tests": {
+          "tests/test_wrap.py::test_wrap_splits_long_words": "PASSED",
+          "tests/test_wrap.py::test_wrap_word_of_twice_the_width": "PASSED",
+          "tests/test_wrap.py::test_wrap_long_word_between_short_words": "PASSED",
+          "tests/test_wrap.py::test_wrap_short_text": "PASSED",
+          "tests/test_wrap.py::test_wrap_breaks_at_spaces": "PASSED"
+        },
+        "f2p_failing": [],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.49
+      }
+    },
+    {
+      "run": 2,
+      "empty": {
+        "resolved": false,
+        "tests": {
+          "tests/test_wrap.py::test_wrap_splits_long_words": "FAILED",
+          "tests/test_wrap.py::test_wrap_word_of_twice_the_width": "FAILED",
+          "tests/test_wrap.py::test_wrap_long_word_between_short_words": "FAILED",
+          "tests/test_wrap.py::test_wrap_short_text": "PASSED",
+          "tests/test_wrap.py::test_wrap_breaks_at_spaces": "PASSED"
+        },
+        "f2p_failing": [
+          "tests/test_wrap.py::test_wrap_splits_long_words",
+          "tests/test_wrap.py::test_wrap_word_of_twice_the_width",
+          "tests/test_wrap.py::test_wrap_long_word_between_short_words"
+        ],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.34
+      },
+      "gold": {
+        "resolved": true,
+        "tests": {
+          "tests/test_wrap.py::test_wrap_splits_long_words": "PASSED",
+          "tests/test_wrap.py::test_wrap_word_of_twice_the_width": "PASSED",
+          "tests/test_wrap.py::test_wrap_long_word_between_short_words": "PASSED",
+          "tests/test_wrap.py::test_wrap_short_text": "PASSED",
+          "tests/test_wrap.py::test_wrap_breaks_at_spaces": "PASSED"
+        },
+        "f2p_failing": [],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.39
+      }
+    },
+    {
+      "run": 3,
+      "empty": {
+        "resolved": false,
+        "tests": {
+          "tests/test_wrap.py::test_wrap_splits_long_words": "FAILED",
+          "tests/test_wrap.py::test_wrap_word_of_twice_the_width": "FAILED",
+          "tests/test_wrap.py::test_wrap_long_word_between_short_words": "FAILED",
+          "tests/test_wrap.py::test_wrap_short_text": "PASSED",
+          "tests/test_wrap.py::test_wrap_breaks_at_spaces": "PASSED"
+        },
+        "f2p_failing": [
+          "tests/test_wrap.py::test_wrap_splits_long_words",
+          "tests/test_wrap.py::test_wrap_word_of_twice_the_width",
+          "tests/test_wrap.py::test_wrap_long_word_between_short_words"
+        ],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.49
+      },
+      "gold": {
+        "resolved": true,
+        "tests": {
+          "tests/test_wrap.py::test_wrap_splits_long_words": "PASSED",
+          "tests/test_wrap.py::test_wrap_word_of_twice_the_width": "PASSED",
+          "tests/test_wrap.py::test_wrap_long_word_between_short_words": "PASSED",
+          "tests/test_wrap.py::test_wrap_short_text": "PASSED",
+          "tests/test_wrap.py::test_wrap_breaks_at_spaces": "PASSED"
+        },
+        "f2p_failing": [],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.39
+      }
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+diff --git a/tests/test_workdays.py b/tests/test_workdays.py
+index 3e48f10..afcc6ae 100644
+--- a/tests/test_workdays.py
++++ b/tests/test_workdays.py
+@@ -19,3 +19,12 @@ def test_add_workdays_to_the_next_monday(friday):
+ 
+ def test_add_workdays_across_a_weekend(friday):
+     assert add_workdays(friday, 4) == datetime.date(2026, 12, 10)
++
++
++def test_add_workdays_from_a_thursday():
++    thursday = datetime.date(2026, 12, 3)
++    assert add_workdays(thursday, 4) == datetime.date(2026, 12, 9)
++
++
++def test_add_workdays_over_two_weekends(friday):
++    assert add_workdays(friday, 9) == datetime.date(2026, 12, 17)

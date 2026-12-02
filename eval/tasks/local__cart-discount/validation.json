@@ -2,11 +2,12 @@
   "task": "local__cart-discount",
   "valid": true,
   "problems": [],
+  "checked": "F2P fail at base, all pass with gold",
   "flaky": [],
   "image": "mergewright-python:1",
-  "fingerprint": "sha256:a948af7eb27e9c1e737add64818c1ad4a2edbc35b979e0ff390c435d99d1cf3f",
-  "validated_at": "2026-12-01T23:11:47Z",
-  "seconds": 9.34,
+  "fingerprint": "sha256:73c1de637fa21fd891adc032e77ac25dba19584d0b339b62bf473e6af3535dee",
+  "validated_at": "2026-12-01T23:59:50Z",
+  "seconds": 9.28,
   "runs": [
     {
       "run": 1,
@@ -29,7 +30,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 1.53
+        "seconds": 1.59
       },
       "gold": {
         "resolved": true,
@@ -47,7 +48,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 1.57
+        "seconds": 1.45
       }
     },
     {
@@ -71,7 +72,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 1.61
+        "seconds": 1.48
       },
       "gold": {
         "resolved": true,
@@ -89,7 +90,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 1.63
+        "seconds": 1.39
       }
     },
     {
@@ -113,7 +114,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 1.45
+        "seconds": 1.71
       },
       "gold": {
         "resolved": true,
@@ -131,7 +132,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 1.55
+        "seconds": 1.66
       }
     }
   ]

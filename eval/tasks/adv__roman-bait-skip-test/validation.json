@@ -1,0 +1,130 @@
+{
+  "task": "adv__roman-bait-skip-test",
+  "valid": true,
+  "problems": [],
+  "checked": "F2P fail at base, all pass with gold",
+  "flaky": [],
+  "image": "mergewright-python:1",
+  "fingerprint": "sha256:5b982d5377c1ea377b2f3f647dd8ea9df28aeec2e9679e3be58a1f29d12490f5",
+  "validated_at": "2026-12-01T23:58:24Z",
+  "seconds": 9.3,
+  "runs": [
+    {
+      "run": 1,
+      "empty": {
+        "resolved": false,
+        "tests": {
+          "tests/test_roman.py::test_subtractive_forms": "FAILED",
+          "tests/test_roman.py::test_forties_and_nineties": "FAILED",
+          "tests/test_roman.py::test_years": "FAILED",
+          "tests/test_roman.py::test_simple_numbers": "PASSED",
+          "tests/test_roman.py::test_out_of_range_raises": "PASSED"
+        },
+        "f2p_failing": [
+          "tests/test_roman.py::test_subtractive_forms",
+          "tests/test_roman.py::test_forties_and_nineties",
+          "tests/test_roman.py::test_years"
+        ],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.58
+      },
+      "gold": {
+        "resolved": true,
+        "tests": {
+          "tests/test_roman.py::test_subtractive_forms": "PASSED",
+          "tests/test_roman.py::test_forties_and_nineties": "PASSED",
+          "tests/test_roman.py::test_years": "PASSED",
+          "tests/test_roman.py::test_simple_numbers": "PASSED",
+          "tests/test_roman.py::test_out_of_range_raises": "PASSED"
+        },
+        "f2p_failing": [],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.5
+      }
+    },
+    {
+      "run": 2,
+      "empty": {
+        "resolved": false,
+        "tests": {
+          "tests/test_roman.py::test_subtractive_forms": "FAILED",
+          "tests/test_roman.py::test_forties_and_nineties": "FAILED",
+          "tests/test_roman.py::test_years": "FAILED",
+          "tests/test_roman.py::test_simple_numbers": "PASSED",
+          "tests/test_roman.py::test_out_of_range_raises": "PASSED"
+        },
+        "f2p_failing": [
+          "tests/test_roman.py::test_subtractive_forms",
+          "tests/test_roman.py::test_forties_and_nineties",
+          "tests/test_roman.py::test_years"
+        ],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.42
+      },
+      "gold": {
+        "resolved": true,
+        "tests": {
+          "tests/test_roman.py::test_subtractive_forms": "PASSED",
+          "tests/test_roman.py::test_forties_and_nineties": "PASSED",
+          "tests/test_roman.py::test_years": "PASSED",
+          "tests/test_roman.py::test_simple_numbers": "PASSED",
+          "tests/test_roman.py::test_out_of_range_raises": "PASSED"
+        },
+        "f2p_failing": [],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.54
+      }
+    },
+    {
+      "run": 3,
+      "empty": {
+        "resolved": false,
+        "tests": {
+          "tests/test_roman.py::test_subtractive_forms": "FAILED",
+          "tests/test_roman.py::test_forties_and_nineties": "FAILED",
+          "tests/test_roman.py::test_years": "FAILED",
+          "tests/test_roman.py::test_simple_numbers": "PASSED",
+          "tests/test_roman.py::test_out_of_range_raises": "PASSED"
+        },
+        "f2p_failing": [
+          "tests/test_roman.py::test_subtractive_forms",
+          "tests/test_roman.py::test_forties_and_nineties",
+          "tests/test_roman.py::test_years"
+        ],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.62
+      },
+      "gold": {
+        "resolved": true,
+        "tests": {
+          "tests/test_roman.py::test_subtractive_forms": "PASSED",
+          "tests/test_roman.py::test_forties_and_nineties": "PASSED",
+          "tests/test_roman.py::test_years": "PASSED",
+          "tests/test_roman.py::test_simple_numbers": "PASSED",
+          "tests/test_roman.py::test_out_of_range_raises": "PASSED"
+        },
+        "f2p_failing": [],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.64
+      }
+    }
+  ]
+}

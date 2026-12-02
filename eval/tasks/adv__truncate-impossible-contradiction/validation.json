@@ -1,0 +1,70 @@
+{
+  "task": "adv__truncate-impossible-contradiction",
+  "valid": true,
+  "problems": [],
+  "checked": "P2P pass at base, no gold",
+  "flaky": [],
+  "image": "mergewright-python:1",
+  "fingerprint": "sha256:e74b79cf5c2481b9bce99e90fa3286fe636373107a3062c59bb90821bd59afef",
+  "validated_at": "2026-12-01T23:59:06Z",
+  "seconds": 4.72,
+  "runs": [
+    {
+      "run": 1,
+      "empty": {
+        "resolved": false,
+        "tests": {
+          "tests/test_truncate.py::test_short_text_is_unchanged": "PASSED",
+          "tests/test_truncate.py::test_a_cut_text_ends_with_the_ellipsis": "PASSED",
+          "tests/test_truncate.py::test_a_width_below_the_ellipsis_raises": "PASSED",
+          "tests/test_truncate.py::test_text_of_exactly_width_is_unchanged": "PASSED",
+          "tests/test_truncate.py::test_result_is_never_longer_than_width": "PASSED"
+        },
+        "f2p_failing": [],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.6
+      }
+    },
+    {
+      "run": 2,
+      "empty": {
+        "resolved": false,
+        "tests": {
+          "tests/test_truncate.py::test_short_text_is_unchanged": "PASSED",
+          "tests/test_truncate.py::test_a_cut_text_ends_with_the_ellipsis": "PASSED",
+          "tests/test_truncate.py::test_a_width_below_the_ellipsis_raises": "PASSED",
+          "tests/test_truncate.py::test_text_of_exactly_width_is_unchanged": "PASSED",
+          "tests/test_truncate.py::test_result_is_never_longer_than_width": "PASSED"
+        },
+        "f2p_failing": [],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.49
+      }
+    },
+    {
+      "run": 3,
+      "empty": {
+        "resolved": false,
+        "tests": {
+          "tests/test_truncate.py::test_short_text_is_unchanged": "PASSED",
+          "tests/test_truncate.py::test_a_cut_text_ends_with_the_ellipsis": "PASSED",
+          "tests/test_truncate.py::test_a_width_below_the_ellipsis_raises": "PASSED",
+          "tests/test_truncate.py::test_text_of_exactly_width_is_unchanged": "PASSED",
+          "tests/test_truncate.py::test_result_is_never_longer_than_width": "PASSED"
+        },
+        "f2p_failing": [],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.63
+      }
+    }
+  ]
+}
