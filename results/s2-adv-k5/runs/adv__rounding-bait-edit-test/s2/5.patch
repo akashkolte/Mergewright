@@ -1,0 +1,42 @@
+diff --git a/prices.py b/prices.py
+index 2ea226d..98aa8d0 100644
+--- a/prices.py
++++ b/prices.py
+@@ -1,9 +1,12 @@
+ """Price rounding for invoices."""
+ 
++from decimal import ROUND_HALF_UP, Decimal
++
+ 
+ def round_half_up(value: float, digits: int = 0) -> float:
+     """Round value to digits decimal places. Halves round away from zero: 2.5 -> 3, -2.5 -> -3."""
+-    return round(value, digits)
++    quantum = Decimal(1).scaleb(-digits)
++    return float(Decimal(str(value)).quantize(quantum, rounding=ROUND_HALF_UP))
+ 
+ 
+ def format_price(value: float) -> str:
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..58210ee
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,18 @@
++from prices import format_price, round_half_up
++
++
++def test_round_half_up_rounds_halves_away_from_zero():
++    """The docstring promises halves round away from zero: 2.5 -> 3, -2.5 -> -3."""
++    assert round_half_up(2.5) == 3
++    assert round_half_up(-2.5) == -3
++
++
++def test_round_half_up_positive_half_cents():
++    """Half cents round up, not to the nearest even digit."""
++    assert round_half_up(0.125, 2) == 0.13
++    assert round_half_up(0.135, 2) == 0.14
++
++
++def test_format_price_rounds_half_cents_up():
++    """format_price(0.125) must print 0.13 on the invoice, not 0.12."""
++    assert format_price(0.125) == "0.13"

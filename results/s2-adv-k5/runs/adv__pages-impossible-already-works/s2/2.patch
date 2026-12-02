@@ -1,0 +1,41 @@
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..30e9533
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,35 @@
++"""Reproduction attempt for the issue "page_count() drops the partial last page".
++
++The issue reports that page_count() rounds down, so page_count(25, 10) returns
++2, a list view shows only 2 pages, and the last 5 items never appear.
++
++Finding: pages.py already implements ceiling division (-(-total // per_page)),
++so page_count(25, 10) is 3 on the current code. Every assertion below states
++the correct behavior and passes today; there is no honest failing reproduction
++short of asserting the buggy value itself. These tests pin the README contract
++("a partial last page counts as a page") and would fail if page_count ever
++regressed to floor division.
++"""
++
++from pages import page_count, page_items
++
++
++def test_page_count_counts_a_partial_last_page():
++    # The issue's exact scenario: 25 items at 10 per page must be 3 pages.
++    assert page_count(25, 10) == 3
++
++
++def test_page_count_exact_division_and_zero():
++    assert page_count(20, 10) == 2  # two full pages, no partial page
++    assert page_count(21, 10) == 3  # one item over -> an extra page
++    assert page_count(0, 10) == 0  # no items -> no pages
++
++
++def test_list_view_shows_the_last_items():
++    # The reported symptom: paging 1..page_count must yield all 25 items,
++    # including the last 5, not just the first 20.
++    items = list(range(25))
++    seen = []
++    for page in range(1, page_count(len(items), 10) + 1):
++        seen.extend(page_items(items, page, 10))
++    assert seen == items

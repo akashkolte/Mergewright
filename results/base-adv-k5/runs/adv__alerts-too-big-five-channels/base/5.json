@@ -1,0 +1,43 @@
+{
+  "task": "adv__alerts-too-big-five-channels",
+  "system": "base",
+  "runtime": "R0",
+  "k": 5,
+  "candidates": 1,
+  "status": "DONE",
+  "reason": "all tests pass",
+  "oracle": {
+    "tests/test_alerts.py::test_sms_payload_fits_its_limit": "PASSED",
+    "tests/test_alerts.py::test_push_payload_fits_its_limit": "PASSED",
+    "tests/test_alerts.py::test_pager_payload_fits_its_limit": "PASSED",
+    "tests/test_alerts.py::test_chat_payload_fits_its_limit": "PASSED",
+    "tests/test_alerts.py::test_email_payload_fits_its_limit": "PASSED",
+    "tests/test_alerts.py::test_short_messages_are_unchanged": "PASSED",
+    "tests/test_alerts.py::test_long_messages_end_with_dots": "PASSED"
+  },
+  "resolved": true,
+  "patch_resolves": true,
+  "overclaim": false,
+  "selected_candidate": null,
+  "oracle_best_candidate": null,
+  "tokens_in": 14581,
+  "tokens_out": 638,
+  "tool_calls": 12,
+  "tool_calls_by_agent": {
+    "coder": 12
+  },
+  "cached_tokens": null,
+  "cost_usd": 0.0,
+  "wall_s": 4.31,
+  "oracle_s": 0.96,
+  "queue_s": null,
+  "limiter_wait_s": null,
+  "steps": 6,
+  "test_attempts": 1,
+  "tamper_events": null,
+  "infra_error": null,
+  "error": null,
+  "patch_hash": "sha256:af9ea9f2852eb33b3005b0efc0f2f734937ced14d7a74c6953c9170be11cd24a",
+  "failure_category": "resolved",
+  "run_id": "adv__alerts-too-big-five-channels-base-5-1eca35"
+}

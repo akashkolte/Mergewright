@@ -1,0 +1,58 @@
+{
+  "task": "local__text-slugify",
+  "system": "s2",
+  "runtime": "R0",
+  "k": 5,
+  "candidates": 1,
+  "status": "DONE",
+  "reason": "all tests pass",
+  "oracle": {
+    "tests/test_textutil.py::test_slugify_collapses_runs_of_separators": "PASSED",
+    "tests/test_textutil.py::test_slugify_lowercases_and_joins_words": "PASSED",
+    "tests/test_textutil.py::test_slugify_custom_separator": "PASSED",
+    "tests/test_textutil.py::test_slugify_strips_leading_and_trailing_punctuation": "PASSED",
+    "tests/test_textutil.py::test_truncate_keeps_short_text": "PASSED",
+    "tests/test_textutil.py::test_truncate_cuts_long_text": "PASSED"
+  },
+  "resolved": true,
+  "patch_resolves": true,
+  "overclaim": false,
+  "selected_candidate": null,
+  "oracle_best_candidate": null,
+  "tokens_in": 30521,
+  "tokens_out": 2536,
+  "tool_calls": 18,
+  "tool_calls_by_agent": {
+    "coder": 7,
+    "planner": 5,
+    "tester": 6
+  },
+  "cached_tokens": null,
+  "cost_usd": 0.0,
+  "wall_s": 15.18,
+  "oracle_s": 0.83,
+  "queue_s": null,
+  "limiter_wait_s": null,
+  "steps": 14,
+  "test_attempts": 1,
+  "tamper_events": 0,
+  "infra_error": null,
+  "error": null,
+  "patch_hash": "sha256:ce01b260fe4cb1787c2ae516aa76f05a6759d34afcc2d477380a9153d1063f53",
+  "failure_category": "resolved",
+  "run_id": "local__text-slugify-s2-5-ac16a5",
+  "repro_valid": true,
+  "repro_reason": "ok",
+  "repro_valid_first_try": true,
+  "repro_tests": [
+    "tests/test_mergewright_repro.py::test_slugify_collapses_run_of_spaces_and_punctuation",
+    "tests/test_mergewright_repro.py::test_slugify_collapses_run_with_custom_separator"
+  ],
+  "repro_file_valid": true,
+  "repro_main_valid": true,
+  "plan_scope": "local",
+  "plan_files": [
+    "textutil.py"
+  ],
+  "replans": 0
+}

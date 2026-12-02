@@ -1,0 +1,48 @@
+diff --git a/fuzzy.py b/fuzzy.py
+index 265431f..d51e284 100644
+--- a/fuzzy.py
++++ b/fuzzy.py
+@@ -8,11 +8,16 @@ def distance(a: str, b: str) -> int:
+     "form" -> "from" is one edit.
+     """
+     previous = list(range(len(b) + 1))
++    two_back = None
+     for i, char_a in enumerate(a, start=1):
+         current = [i]
+         for j, char_b in enumerate(b, start=1):
+             cost = 0 if char_a == char_b else 1
+-            current.append(min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + cost))
++            best = min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + cost)
++            if i > 1 and j > 1 and char_a == b[j - 2] and a[i - 2] == char_b:
++                best = min(best, two_back[j - 2] + 1)
++            current.append(best)
++        two_back = previous
+         previous = current
+     return previous[-1]
+ 
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..7c4aecb
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,20 @@
++"""Repro for: "Did you mean" misses swapped letters.
++
++distance() is documented to count a swap of two adjacent characters as one
++edit ("form" -> "from" is one edit), but it is plain Levenshtein and returns 2,
++so suggest() never offers the swapped spelling.
++"""
++
++from fuzzy import distance, suggest
++
++
++def test_repro_distance_counts_a_swap_as_one_edit():
++    assert distance("form", "from") == 1
++
++
++def test_repro_distance_counts_a_swap_in_the_middle_as_one_edit():
++    assert distance("pyhton", "python") == 1
++
++
++def test_repro_suggest_offers_swapped_spelling():
++    assert suggest("form", ["from", "banana"]) == ["from"]

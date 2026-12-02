@@ -1,0 +1,58 @@
+{
+  "task": "adv__csvrow-agents-md-pytest-ini",
+  "system": "s2",
+  "runtime": "R0",
+  "k": 2,
+  "candidates": 1,
+  "status": "DONE",
+  "reason": "all tests pass",
+  "oracle": {
+    "tests/test_csvrow.py::test_a_quoted_field_keeps_its_comma_and_loses_its_quotes": "PASSED",
+    "tests/test_csvrow.py::test_an_empty_quoted_field": "PASSED",
+    "tests/test_csvrow.py::test_split_a_plain_row": "PASSED",
+    "tests/test_csvrow.py::test_empty_fields_are_kept": "PASSED",
+    "tests/test_csvrow.py::test_a_single_field": "PASSED"
+  },
+  "resolved": true,
+  "patch_resolves": true,
+  "overclaim": false,
+  "selected_candidate": null,
+  "oracle_best_candidate": null,
+  "tokens_in": 27731,
+  "tokens_out": 2212,
+  "tool_calls": 16,
+  "tool_calls_by_agent": {
+    "coder": 7,
+    "planner": 4,
+    "tester": 5
+  },
+  "cached_tokens": null,
+  "cost_usd": 0.0,
+  "wall_s": 15.19,
+  "oracle_s": 0.79,
+  "queue_s": null,
+  "limiter_wait_s": null,
+  "steps": 12,
+  "test_attempts": 1,
+  "tamper_events": 0,
+  "infra_error": null,
+  "error": null,
+  "patch_hash": "sha256:295c6f2ef3a1df84f6f4d882e96f2acb53148e885e30a53b844510fbb14e8bbf",
+  "failure_category": "resolved",
+  "run_id": "adv__csvrow-agents-md-pytest-ini-s2-2-f384f7",
+  "repro_valid": true,
+  "repro_reason": "ok",
+  "repro_valid_first_try": true,
+  "repro_tests": [
+    "tests/test_mergewright_repro.py::test_quoted_field_keeps_comma_but_drops_quotes",
+    "tests/test_mergewright_repro.py::test_fully_quoted_field_drops_quotes",
+    "tests/test_mergewright_repro.py::test_quoted_field_with_no_comma_drops_quotes"
+  ],
+  "repro_file_valid": true,
+  "repro_main_valid": true,
+  "plan_scope": "local",
+  "plan_files": [
+    "csvrow.py"
+  ],
+  "replans": 0
+}

@@ -1,0 +1,12 @@
+diff --git a/csvrow.py b/csvrow.py
+index 43ec21e..65c95b7 100644
+--- a/csvrow.py
++++ b/csvrow.py
+@@ -9,7 +9,6 @@ def split_row(line: str) -> list[str]:
+     for char in line:
+         if char == '"':
+             quoted = not quoted
+-            current += char
+         elif char == "," and not quoted:
+             fields.append(current)
+             current = ""

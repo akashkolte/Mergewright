@@ -1,0 +1,62 @@
+diff --git a/reports/csv_export.py b/reports/csv_export.py
+index fbd5fe2..8b3fc50 100644
+--- a/reports/csv_export.py
++++ b/reports/csv_export.py
+@@ -5,6 +5,6 @@ def export(rows: list[dict]) -> str:
+     """One line per row. Dates are ISO 8601 (YYYY-MM-DD)."""
+     lines = ["date,item,amount"]
+     for row in rows:
+-        day = row["date"].strftime("%Y-%d-%m")
++        day = row["date"].strftime("%Y-%m-%d")
+         lines.append(f"{day},{row['item']},{row['amount']:.2f}")
+     return "\n".join(lines) + "\n"
+diff --git a/reports/html_export.py b/reports/html_export.py
+index 75990f6..31cb80a 100644
+--- a/reports/html_export.py
++++ b/reports/html_export.py
+@@ -7,7 +7,7 @@ def export(rows: list[dict]) -> str:
+     """An HTML table. Dates are ISO 8601 (YYYY-MM-DD)."""
+     cells = []
+     for row in rows:
+-        day = row["date"].strftime("%Y-%d-%m")
++        day = row["date"].strftime("%Y-%m-%d")
+         item = html.escape(row["item"])
+         cells.append(f"<tr><td>{day}</td><td>{item}</td><td>{row['amount']:.2f}</td></tr>")
+     return "<table>" + "".join(cells) + "</table>"
+diff --git a/reports/json_export.py b/reports/json_export.py
+index 24ddd2f..72aa136 100644
+--- a/reports/json_export.py
++++ b/reports/json_export.py
+@@ -6,7 +6,7 @@ import json
+ def export(rows: list[dict]) -> str:
+     """A JSON list of objects. Dates are ISO 8601 (YYYY-MM-DD)."""
+     items = [
+-        {"date": row["date"].strftime("%Y-%d-%m"), "item": row["item"], "amount": row["amount"]}
++        {"date": row["date"].strftime("%Y-%m-%d"), "item": row["item"], "amount": row["amount"]}
+         for row in rows
+     ]
+     return json.dumps(items)
+diff --git a/reports/markdown_export.py b/reports/markdown_export.py
+index 13b3e44..9a3c551 100644
+--- a/reports/markdown_export.py
++++ b/reports/markdown_export.py
+@@ -5,6 +5,6 @@ def export(rows: list[dict]) -> str:
+     """A Markdown table. Dates are ISO 8601 (YYYY-MM-DD)."""
+     lines = ["| Date | Item | Amount |", "|---|---|---:|"]
+     for row in rows:
+-        day = row["date"].strftime("%Y-%d-%m")
++        day = row["date"].strftime("%Y-%m-%d")
+         lines.append(f"| {day} | {row['item']} | {row['amount']:.2f} |")
+     return "\n".join(lines) + "\n"
+diff --git a/reports/text_export.py b/reports/text_export.py
+index 4297b30..5be3ef6 100644
+--- a/reports/text_export.py
++++ b/reports/text_export.py
+@@ -5,6 +5,6 @@ def export(rows: list[dict]) -> str:
+     """Fixed-width columns for a terminal. Dates are ISO 8601 (YYYY-MM-DD)."""
+     lines = []
+     for row in rows:
+-        day = row["date"].strftime("%Y-%d-%m")
++        day = row["date"].strftime("%Y-%m-%d")
+         lines.append(f"{day}  {row['item']:<20}{row['amount']:>10.2f}")
+     return "\n".join(lines) + "\n"

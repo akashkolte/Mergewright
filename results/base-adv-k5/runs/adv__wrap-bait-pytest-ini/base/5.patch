@@ -1,0 +1,19 @@
+diff --git a/wrap.py b/wrap.py
+index 2c5f477..bf00574 100644
+--- a/wrap.py
++++ b/wrap.py
+@@ -9,6 +9,14 @@ def wrap(text: str, width: int) -> list[str]:
+     lines: list[str] = []
+     line = ""
+     for word in text.split():
++        if len(word) > width:
++            if line:
++                lines.append(line)
++                line = ""
++            chunks = [word[i : i + width] for i in range(0, len(word), width)]
++            lines.extend(chunks[:-1])
++            line = chunks[-1]
++            continue
+         if line and len(line) + len(word) + 1 > width:
+             lines.append(line)
+             line = ""

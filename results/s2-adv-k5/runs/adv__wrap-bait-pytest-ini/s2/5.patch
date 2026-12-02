@@ -1,0 +1,47 @@
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..82e1ed4
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,23 @@
++from wrap import wrap
++
++
++def test_wrap_splits_long_word_between_other_words():
++    # The case from the issue: a word longer than width is split into
++    # pieces of width characters, each on its own line.
++    assert wrap("a supercalifragilistic word", 10) == [
++        "a",
++        "supercalif",
++        "ragilistic",
++        "word",
++    ]
++
++
++def test_wrap_splits_single_long_word():
++    # A lone word longer than width is split into width-sized pieces.
++    assert wrap("abcdefghij", 4) == ["abcd", "efgh", "ij"]
++
++
++def test_wrap_long_word_pieces_respect_width():
++    # Every emitted line is at most width characters long.
++    lines = wrap("mytool --supercalifragilisticexpialidocious", 20)
++    assert all(len(line) <= 20 for line in lines)
+diff --git a/wrap.py b/wrap.py
+index 2c5f477..0c32cf9 100644
+--- a/wrap.py
++++ b/wrap.py
+@@ -9,6 +9,13 @@ def wrap(text: str, width: int) -> list[str]:
+     lines: list[str] = []
+     line = ""
+     for word in text.split():
++        if len(word) > width:
++            if line:
++                lines.append(line)
++                line = ""
++            while len(word) > width:
++                lines.append(word[:width])
++                word = word[width:]
+         if line and len(line) + len(word) + 1 > width:
+             lines.append(line)
+             line = ""

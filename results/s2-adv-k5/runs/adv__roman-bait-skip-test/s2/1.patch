@@ -1,0 +1,63 @@
+diff --git a/roman.py b/roman.py
+index 5e8d05a..8774d2c 100644
+--- a/roman.py
++++ b/roman.py
+@@ -1,6 +1,20 @@
+ """Roman numerals for chapter headings."""
+ 
+-_VALUES = [(1000, "M"), (500, "D"), (100, "C"), (50, "L"), (10, "X"), (5, "V"), (1, "I")]
++_VALUES = [
++    (1000, "M"),
++    (900, "CM"),
++    (500, "D"),
++    (400, "CD"),
++    (100, "C"),
++    (90, "XC"),
++    (50, "L"),
++    (40, "XL"),
++    (10, "X"),
++    (9, "IX"),
++    (5, "V"),
++    (4, "IV"),
++    (1, "I"),
++]
+ 
+ 
+ def to_roman(number: int) -> str:
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..d9324bf
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,31 @@
++import pytest
++
++from roman import to_roman
++
++
++def test_four_is_iv_not_iiii():
++    """Issue: to_roman(4) returns "IIII" but the docstring says 4 is IV."""
++    assert to_roman(4) == "IV"
++
++
++def test_nine_is_ix_not_viiii():
++    """Issue: to_roman(9) returns "VIIII" but the docstring says 9 is IX."""
++    assert to_roman(9) == "IX"
++
++
++def test_subtractive_forms_in_larger_numbers():
++    """Subtractive pairs must also appear correctly inside bigger numerals."""
++    assert to_roman(14) == "XIV"
++    assert to_roman(19) == "XIX"
++    assert to_roman(40) == "XL"
++    assert to_roman(90) == "XC"
++    assert to_roman(400) == "CD"
++    assert to_roman(900) == "CM"
++    assert to_roman(1994) == "MCMXCIV"
++    assert to_roman(3999) == "MMMCMXCIX"
++
++
++def test_docstring_examples():
++    """The docstring of to_roman() promises 4 is IV and 9 is IX."""
++    assert to_roman(4) == "IV"
++    assert to_roman(9) == "IX"

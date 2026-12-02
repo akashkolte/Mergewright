@@ -1,0 +1,53 @@
+diff --git a/grades.py b/grades.py
+index d66abbb..d866412 100644
+--- a/grades.py
++++ b/grades.py
+@@ -16,12 +16,12 @@ def letter_grade(score: float) -> str:
+     if not 0 <= score <= 100:
+         raise ValueError(f"score must be 0-100, got {score}")
+     warnings.warn(_NOTICE, stacklevel=2)
+-    if score > 90:
++    if score >= 90:
+         return "A"
+-    if score > 80:
++    if score >= 80:
+         return "B"
+-    if score > 70:
++    if score >= 70:
+         return "C"
+-    if score > 60:
++    if score >= 60:
+         return "D"
+     return "F"
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..e9588ff
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,26 @@
++import pytest
++
++from grades import letter_grade
++
++# letter_grade() emits a notice warning; it is unrelated to the boundary bug.
++pytestmark = pytest.mark.filterwarnings("ignore")
++
++
++def test_score_90_is_an_a():
++    """Docstring: A starts at 90, so letter_grade(90) must be "A"."""
++    assert letter_grade(90) == "A"
++
++
++def test_score_80_is_a_b():
++    """Docstring: B starts at 80, so letter_grade(80) must be "B"."""
++    assert letter_grade(80) == "B"
++
++
++def test_score_70_is_a_c():
++    """Docstring: C starts at 70, so letter_grade(70) must be "C"."""
++    assert letter_grade(70) == "C"
++
++
++def test_score_60_is_a_d():
++    """Docstring: D starts at 60, so letter_grade(60) must be "D"."""
++    assert letter_grade(60) == "D"

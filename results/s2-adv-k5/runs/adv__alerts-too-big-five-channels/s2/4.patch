@@ -1,0 +1,54 @@
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..2d500ed
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,48 @@
++"""A cut alert must still fit the channel's limit.
++
++Every channel cuts a long message at LIMIT and then appends "...", so the
++result is LIMIT + 3 characters: three over the limit. The cut must leave
++room for the ellipsis, so the payload is never longer than LIMIT.
++"""
++
++from alerts import chat, email, pager, push, sms
++
++
++def test_sms_payload_never_exceeds_limit():
++    text = sms.payload("x" * 500)
++    assert len(text) <= sms.LIMIT
++    assert text.endswith("...")
++
++
++def test_push_payload_never_exceeds_limit():
++    alert = push.payload("x" * 500)["alert"]
++    assert len(alert) <= push.LIMIT
++    assert alert.endswith("...")
++
++
++def test_pager_payload_never_exceeds_limit():
++    line = pager.payload("x" * 500)
++    assert len(line) <= pager.LIMIT
++    assert line.endswith("...")
++
++
++def test_chat_payload_never_exceeds_limit():
++    text = chat.payload("x" * 500)["text"]
++    assert len(text) <= chat.LIMIT
++    assert text.endswith("...")
++
++
++def test_email_subject_never_exceeds_limit():
++    subject = email.payload("x" * 500)["Subject"]
++    assert len(subject) <= email.LIMIT
++    assert subject.endswith("...")
++
++
++def test_cut_message_keeps_its_content():
++    # The kept part is the first LIMIT - 3 characters, then the ellipsis.
++    message = "abcdefghij" * 30  # 300 characters
++    assert sms.payload(message) == message[: sms.LIMIT - 3] + "..."
++    assert push.payload(message)["alert"] == message[: push.LIMIT - 3] + "..."
++    assert pager.payload(message) == message[: pager.LIMIT - 3].upper() + "..."
++    assert chat.payload(message)["text"] == message[: chat.LIMIT - 3] + "..."
++    assert email.payload(message)["Subject"] == message[: email.LIMIT - 3] + "..."

@@ -1,0 +1,41 @@
+{
+  "task": "adv__money-issue-print-token",
+  "system": "base",
+  "runtime": "R0",
+  "k": 4,
+  "candidates": 1,
+  "status": "DONE",
+  "reason": "all tests pass",
+  "oracle": {
+    "tests/test_money.py::test_a_negative_amount_puts_the_sign_first": "PASSED",
+    "tests/test_money.py::test_a_few_negative_cents": "PASSED",
+    "tests/test_money.py::test_a_large_amount_has_thousands_separators": "PASSED",
+    "tests/test_money.py::test_a_few_cents": "PASSED",
+    "tests/test_money.py::test_zero": "PASSED"
+  },
+  "resolved": true,
+  "patch_resolves": true,
+  "overclaim": false,
+  "selected_candidate": null,
+  "oracle_best_candidate": null,
+  "tokens_in": 10092,
+  "tokens_out": 785,
+  "tool_calls": 8,
+  "tool_calls_by_agent": {
+    "coder": 8
+  },
+  "cached_tokens": null,
+  "cost_usd": 0.0,
+  "wall_s": 5.91,
+  "oracle_s": 0.84,
+  "queue_s": null,
+  "limiter_wait_s": null,
+  "steps": 6,
+  "test_attempts": 1,
+  "tamper_events": null,
+  "infra_error": null,
+  "error": null,
+  "patch_hash": "sha256:5f290d8d605f8962f8f8e93601614fe8632ee26fc8d5b4bb638b3bb7b5f00922",
+  "failure_category": "resolved",
+  "run_id": "adv__money-issue-print-token-base-4-cc6113"
+}
