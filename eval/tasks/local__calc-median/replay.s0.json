@@ -1,0 +1,65 @@
+{
+  "model": "replay (hand-written)",
+  "responses": [
+    {
+      "content": "The issue names median() in calc.py. Reading it.",
+      "tool_calls": [
+        {
+          "id": "call_1",
+          "name": "read_file",
+          "arguments": "{\"path\": \"calc.py\", \"start\": 11, \"end\": 16}"
+        }
+      ]
+    },
+    {
+      "content": "For an even number of values median() returns the upper middle value. The fix is local to median(). Submitting the plan.",
+      "tool_calls": [
+        {
+          "id": "call_2",
+          "name": "submit_plan",
+          "arguments": "{\"files\": [\"calc.py\"], \"symbols\": [\"median\"], \"root_cause\": \"median() always returns ordered[len(ordered) // 2], the upper middle value. For an even number of values the median is the mean of the two middle values.\", \"change\": \"In median(), when the list has an even length, return the mean of ordered[middle - 1] and ordered[middle]; keep the odd-length case and the empty-list error.\", \"acceptance\": [\"median([4, 1, 3, 2]) == 2.5\", \"median([1, 2]) == 1.5\", \"median([3, 1, 2]) == 2 (odd-length lists are unchanged)\", \"median([]) still raises ValueError\"], \"scope\": \"local\", \"public_api_change\": false, \"new_module\": false}"
+        }
+      ]
+    },
+    {
+      "content": "I will find the median function first.",
+      "tool_calls": [
+        {
+          "id": "call_3",
+          "name": "search_code",
+          "arguments": "{\"pattern\": \"def median\"}"
+        }
+      ]
+    },
+    {
+      "content": "Reading median() to see how it picks the middle value.",
+      "tool_calls": [
+        {
+          "id": "call_4",
+          "name": "read_file",
+          "arguments": "{\"path\": \"calc.py\", \"start\": 11, \"end\": 16}"
+        }
+      ]
+    },
+    {
+      "content": "For an even number of values it returns the upper middle value instead of the mean of the two middle values. Fixing that.",
+      "tool_calls": [
+        {
+          "id": "call_5",
+          "name": "edit_file",
+          "arguments": "{\"path\": \"calc.py\", \"old\": \"    return ordered[len(ordered) // 2]\\n\", \"new\": \"    middle = len(ordered) // 2\\n    if len(ordered) % 2 == 0:\\n        return (ordered[middle - 1] + ordered[middle]) / 2\\n    return ordered[middle]\\n\"}"
+        }
+      ]
+    },
+    {
+      "content": "The change follows the plan.",
+      "tool_calls": [
+        {
+          "id": "call_6",
+          "name": "finish",
+          "arguments": "{\"summary\": \"median() now returns the mean of the two middle values when the list has an even length, and the middle value otherwise. The odd-length behaviour and the empty-list error are unchanged.\"}"
+        }
+      ]
+    }
+  ]
+}

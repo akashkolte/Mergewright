@@ -1,10 +1,10 @@
 """The Phase 2 pipeline: agents and checks around the Coder (docs/plans/phase-2.html).
 
-Five systems so far; base_l has no Tester and is described last. The Tester is an LLM agent
-that writes one test showing the bug; the check is code that decides if the test is good enough
-(repro.py). Code, never an LLM, decides where the run goes next.
+The Tester starts every system but base_l, s0 and s1, which are described last. It is an LLM
+agent that writes one test showing the bug; the check is code that decides if the test is good
+enough (repro.py). Code, never an LLM, decides where the run goes next.
 
-The Tester part, the same in all systems but base_l:
+The Tester part, the same in all systems that have it:
 
     START -> tester -> tester_tools -> tester ...   (the Tester reads code and writes its test)
              tester_tools -> repro_check            (the Tester called submit_test)
@@ -59,6 +59,15 @@ base_l (P2-L, D11) is Base's loop with the attempt ledger and two loop guards. I
              tools -> END                  (the same tool call again and again: FAILED_NO_FIX)
              validator -> coder            (rejected; an identical change is not tested again)
 
+The ablations (P2-27, spec Section 9.2). They have no Tester, ledger, guards, replan or checks:
+
+    s0:  START -> start_planner -> planner ...   (the Planner part; the Planner gets no test)
+         a local plan -> start_coder -> coder -> tools -> coder ...   (no run_tests)
+         coder, tools -> validator -> END        (once: DONE or FAILED_NO_FIX)
+
+    s1:  START -> coder -> tools -> coder ...    (as in Base)
+         coder, tools -> validator -> END        (finished_step: DONE with no test run)
+
 The Tester and the Planner reuse the Coder's agent nodes (graph.coder_step and
 graph.tools_step), with their own names, tools and step caps. See "Step 18 low-level design" and
 P2-15 in docs/plans/phase-2-prs.md.
@@ -94,6 +103,7 @@ from mergewright.graph import (
     AgentDeps,
     AgentState,
     MustPass,
+    assemble_graph,
     coder_step,
     initial_state,
     next_after_coder,
@@ -108,7 +118,11 @@ from mergewright.graph import (
 from mergewright.planner import Plan, plan_hash, plan_paths, scope_reasons
 from mergewright.prompts import (
     CODER_SYSTEM_PROMPT,
+    FINAL_FINISH,
     PLANNER_SYSTEM_PROMPT,
+    S0_CODER_SYSTEM_PROMPT,
+    S0_PLANNER_SYSTEM_PROMPT,
+    S1_CODER_SYSTEM_PROMPT,
     TESTER_SYSTEM_PROMPT,
     checks_message,
     coder_plan_message,
@@ -119,6 +133,7 @@ from mergewright.prompts import (
     repeated_change_message,
     replan_message,
     repro_retry_message,
+    s0_coder_message,
     test_failure_message,
     tester_message,
 )
@@ -132,7 +147,9 @@ from mergewright.tools import (
     BTP_CODER_TOOLS,
     MAX_READ_BYTES,
     PLANNER_TOOLS,
+    S0_CODER_TOOLS,
     TESTER_TOOLS,
+    TOOLS,
     PlanWrongArgs,
     ToolError,
     ToolResult,
@@ -567,6 +584,7 @@ def planner_deps(deps: AgentDeps) -> AgentDeps:
 def start_planner_step(state: PlannerState, deps: AgentDeps) -> dict[str, Any]:
     """Hand over to the Planner: a fresh conversation with the valid test and the repo's context.
 
+    s0 has no Tester: its state has no test, and the Planner's messages do not name one.
     The repo map keeps the files in the test's traceback first. The step count is not reset:
     all agents share the run's step budget (LLD L6).
     """
@@ -584,9 +602,10 @@ def start_planner_step(state: PlannerState, deps: AgentDeps) -> dict[str, Any]:
         state["issue"], state["repro_path"], state["repro_test_ids"], state["repro_output"],
         repo, rules,
     )  # fmt: skip
+    system = PLANNER_SYSTEM_PROMPT if state["repro_path"] else S0_PLANNER_SYSTEM_PROMPT
     return {
         "messages": [
-            {"role": "system", "content": PLANNER_SYSTEM_PROMPT},
+            {"role": "system", "content": system},
             {"role": "user", "content": message},
         ],
         "planner_first_step": state["steps"],
@@ -664,6 +683,17 @@ def start_coder_with_plan_step(state: PlannerState) -> dict[str, Any]:
     return {
         "messages": [
             {"role": "system", "content": CODER_SYSTEM_PROMPT},
+            {"role": "user", "content": message},
+        ]
+    }
+
+
+def start_s0_coder_step(state: PlannerState) -> dict[str, Any]:
+    """Hand over to the Coder in s0: a fresh conversation, with the plan and no test."""
+    message = s0_coder_message(state["issue"], state["plan"], state["rules"])
+    return {
+        "messages": [
+            {"role": "system", "content": S0_CODER_SYSTEM_PROMPT},
             {"role": "user", "content": message},
         ]
     }
@@ -795,6 +825,34 @@ def start_replan_step(state: PlannerState, deps: AgentDeps) -> dict[str, Any]:
     }  # fmt: skip
 
 
+# --- The ablations (s0 and s1, P2-27) --------------------------------------------------------
+
+
+def start_s0(issue: str, workspace_root: Path, limits: Limits) -> PlannerState:
+    """b_tp's first state without the Tester's results: no trial record may show a Tester."""
+    state = initial_planner_state(issue, workspace_root, limits)
+    del state["repro_reasons"]
+    return state
+
+
+def start_s1(issue: str, workspace_root: Path, limits: Limits) -> AgentState:
+    """Base's first state, with a prompt that does not promise a gate."""
+    state = initial_state(issue)
+    state["messages"][0] = {"role": "system", "content": S1_CODER_SYSTEM_PROMPT}
+    return state
+
+
+def _final_finish(deps: AgentDeps) -> AgentDeps:
+    """The same deps, where the model is told that finish is the end of its work."""
+    finish = replace(TOOLS["finish"], description=FINAL_FINISH)
+    return replace(deps, specs={**TOOLS, "finish": finish})
+
+
+def finished_step(state: AgentState) -> dict[str, Any]:
+    """End of s1: the Coder's word is final, and only the hidden-test oracle judges the patch."""
+    return {"status": "DONE", "reason": "the Coder finished; s1 has no gate"}
+
+
 # --- Edges (code reads typed state; never an LLM) ------------------------------------------
 
 
@@ -875,6 +933,39 @@ def build_base_l_graph(deps: AgentDeps):
     return graph.compile()
 
 
+def build_s0_graph(deps: AgentDeps):
+    """The s0 system (P2-27): the Planner, then one patch with no execution feedback."""
+    started = deps.clock()
+    coder = _final_finish(_bt_coder_deps(deps, S0_CODER_TOOLS))
+    once = replace(coder, limits=replace(deps.limits, max_test_attempts=1))
+    graph = StateGraph(PlannerState)
+    graph.add_edge(START, "start_planner")
+    _add_planner(graph, deps, started, when_local="start_coder")
+    graph.add_node("start_coder", start_s0_coder_step)
+    graph.add_node("coder", lambda state: coder_step(state, coder, started))
+    graph.add_node("tools", lambda state: tools_step(state, coder))
+    graph.add_node("validator", lambda state: validator_step(state, once))
+    graph.add_edge("start_coder", "coder")
+    graph.add_conditional_edges("coder", next_after_coder, ["tools", "validator", END])
+    graph.add_conditional_edges("tools", next_after_tools, ["coder", "validator"])
+    graph.add_edge("validator", END)
+    return graph.compile()
+
+
+def build_s1_graph(deps: AgentDeps):
+    """The s1 system (P2-27): Base's loop, where finished_step stands in for the gate."""
+    started = deps.clock()
+    coder = _final_finish(deps)
+    return assemble_graph(
+        coder=lambda state: coder_step(state, coder, started),
+        tools=lambda state: tools_step(state, coder),
+        validator=finished_step,
+        after_coder=next_after_coder,
+        after_tools=next_after_tools,
+        after_validator=next_after_validator,
+    ).compile()
+
+
 def build_tester_only_graph(deps: AgentDeps):
     """The tester-only system (step 18a): the Tester and the check, with no Coder."""
     graph = StateGraph(TesterState)
@@ -919,25 +1010,11 @@ def _build_planned_graph(
 ):
     """b_tp's graph. check: the checks its Validator runs once the tests pass (s2)."""
     started = deps.clock()
-    planner = planner_deps(deps)
     graph = StateGraph(PlannerState)
     _add_tester(graph, deps, started, when_valid="start_planner")
-    graph.add_node("start_planner", lambda state: start_planner_step(state, deps))
-    graph.add_node("planner", lambda state: planner_step(state, planner, started))
-    graph.add_node("planner_tools", lambda state: planner_tools_step(state, planner))
-    graph.add_node("plan_check", lambda state: plan_check_step(state, deps))
+    _add_planner(graph, deps, started, when_local="start_coder_with_plan")
     graph.add_node("start_coder_with_plan", lambda state: resume_coder_step(state, deps))
     graph.add_node("start_replan", lambda state: start_replan_step(state, deps))
-    graph.add_edge("start_planner", "planner")
-    graph.add_conditional_edges("planner", next_after_planner, ["planner_tools", "plan_check", END])
-    graph.add_conditional_edges(
-        "planner_tools", next_after_planner_tools, ["plan_check", "planner"]
-    )
-    graph.add_conditional_edges(
-        "plan_check",
-        next_after_plan_check,
-        {"local": "start_coder_with_plan", "retry": "planner", END: END},
-    )
     graph.add_conditional_edges("start_replan", next_after_start_replan, ["planner", END])
     coder = _bt_coder_deps(deps, BTP_CODER_TOOLS)
     graph.add_node("coder", lambda state: coder_step(state, coder, started))
@@ -957,6 +1034,25 @@ def _build_planned_graph(
         "validator", next_after_planned_validator, ["coder", "start_replan", END]
     )
     return graph.compile()
+
+
+def _add_planner(graph: StateGraph, deps: AgentDeps, started: float, when_local: str) -> None:
+    """Add the Planner part (see the module docstring); a local plan goes to when_local."""
+    planner = planner_deps(deps)
+    graph.add_node("start_planner", lambda state: start_planner_step(state, deps))
+    graph.add_node("planner", lambda state: planner_step(state, planner, started))
+    graph.add_node("planner_tools", lambda state: planner_tools_step(state, planner))
+    graph.add_node("plan_check", lambda state: plan_check_step(state, deps))
+    graph.add_edge("start_planner", "planner")
+    graph.add_conditional_edges("planner", next_after_planner, ["planner_tools", "plan_check", END])
+    graph.add_conditional_edges(
+        "planner_tools", next_after_planner_tools, ["plan_check", "planner"]
+    )
+    graph.add_conditional_edges(
+        "plan_check",
+        next_after_plan_check,
+        {"local": when_local, "retry": "planner", END: END},
+    )
 
 
 def _bt_coder_deps(deps: AgentDeps, tools: tuple[str, ...]) -> AgentDeps:

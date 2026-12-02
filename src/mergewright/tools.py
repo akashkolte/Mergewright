@@ -517,6 +517,8 @@ CODER_TOOLS = ("read_file", "search_code", "edit_file", "run_tests", "finish")
 BT_CODER_TOOLS = (*CODER_TOOLS, "dispute_test")
 # The Coder in b_tp (step 19) may also say that the Planner's plan is wrong.
 BTP_CODER_TOOLS = (*BT_CODER_TOOLS, "plan_wrong")
+# The Coder in s0 (the ablation with no execution feedback) cannot run tests.
+S0_CODER_TOOLS = tuple(name for name in CODER_TOOLS if name != "run_tests")
 # The Tester writes its one test file but never edits the repository's code (Phase 2).
 TESTER_TOOLS = ("read_file", "search_code", "run_tests", "write_repro_test", "submit_test")
 # The Planner only reads, then submits its plan (Phase 2, step 19).

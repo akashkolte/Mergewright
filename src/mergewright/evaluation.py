@@ -41,11 +41,15 @@ from mergewright.pipeline import (
     build_base_l_graph,
     build_bt_graph,
     build_btp_graph,
+    build_s0_graph,
+    build_s1_graph,
     build_s2_graph,
     build_tester_only_graph,
     initial_planner_state,
     initial_tester_state,
     start_base_l,
+    start_s0,
+    start_s1,
 )
 from mergewright.repro import repro_section
 from mergewright.runlog import RunLog
@@ -87,6 +91,9 @@ SYSTEMS: dict[str, System] = {
     "b_tp": System(build=build_btp_graph, start=initial_planner_state),
     # Step 20: b_tp plus the checks on a patch that passes the tests.
     "s2": System(build=build_s2_graph, start=initial_planner_state, checks=True),
+    # P2-27, ablations: the Planner and one patch with no execution feedback; Base with no gate.
+    "s0": System(build=build_s0_graph, start=start_s0),
+    "s1": System(build=build_s1_graph, start=start_s1),
 }
 RUNTIME = "R0"  # in-process LangGraph; the durable runtimes come in Phase 3
 _PACKAGES = ("mergewright", "langgraph", "openai", "pydantic")
