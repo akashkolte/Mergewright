@@ -133,7 +133,9 @@ def _parser() -> argparse.ArgumentParser:
     srv.add_argument(
         "--system",
         choices=sorted(name for name, system in SYSTEMS.items() if system.fixes),
-        default="base",
+        # s2, the full Phase 2 system: a PR only after a reproduction test fails on base and
+        # passes with the fix, and the checks pass (spec Section 7).
+        default="s2",
     )
     srv.add_argument(
         "--replay-file",

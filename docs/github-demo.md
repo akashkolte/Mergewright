@@ -63,15 +63,18 @@ Comments and the PR appear under your own GitHub account, because the demo uses 
    # or: mergewright serve --llm live # your model from .env
    ```
 
-   Add `--system b_tp` for the newest agent: the Tester must first show the bug with a failing
-   test, the Planner plans the fix, then the Coder writes it. `--system b_t` is the same without
-   the Planner. The default is `base`. Recorded replies exist for all three.
+   The default is `--system s2`, the full Phase 2 system: the Tester must first show the bug with
+   a failing test, the Planner plans the fix, the Coder writes it, and the checks (diff checks,
+   tamper detector, lint delta) must pass. So a PR opens only when a reproduction test fails on
+   base and passes with the fix. `--system b_tp` is the same without the checks, `b_t` also
+   without the Planner, and `base` is the Milestone 2 agent. Recorded replies exist for all of
+   them. The PR is always a draft: a human marks it ready and merges it.
 
    To run the agent in Docker (the port is open on this laptop only):
 
    ```bash
    docker compose run --rm -p 127.0.0.1:8080:8080 agent \
-     mergewright serve --llm replay --system b_tp --host 0.0.0.0
+     mergewright serve --llm replay --host 0.0.0.0
    ```
 
    It prints `listening on http://127.0.0.1:8080/webhooks/github` (in Docker: `0.0.0.0:8080`).

@@ -101,7 +101,7 @@ def test_label_then_approve_opens_one_pr_from_the_run_branch_only(world, tmp_pat
     ]
     assert not any("--force" in args or "-f" in args for args, _ in git.calls)
     (pr,) = fake.pulls
-    assert pr["head"] == "mergewright/r1" and pr["base"] == "main"
+    assert pr["head"] == "mergewright/r1" and pr["base"] == "main" and pr["draft"] is True
     assert "Fixes #7" in pr["body"] and marker("r1") in pr["body"]
     assert (tmp_path / "r1" / "approved.diff").read_text() == DIFF
     body = status_comment(fake)  # still exactly one comment

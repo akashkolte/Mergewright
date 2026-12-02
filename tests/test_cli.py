@@ -155,7 +155,7 @@ def test_eval_checks_its_inputs_before_any_run(tmp_path: Path, capsys):
     assert not (tmp_path / "results").exists()
 
 
-@pytest.mark.parametrize("system", ["base", "b_t", "b_tp"])
+@pytest.mark.parametrize("system", ["base", "b_t", "b_tp", "s2"])
 def test_serve_runs_the_chosen_system_with_its_own_replay(system: str, monkeypatch):
     served = {}
 

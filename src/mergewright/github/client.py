@@ -131,7 +131,8 @@ class GitHub:
         return self._user_id
 
     def open_pr(self, repo: str, run_id: str, base: str, title: str, body: str) -> tuple[int, str]:
-        """Open the run's PR from branch mergewright/<run-id>, or reuse it; return number, URL."""
+        """Open the run's draft PR from branch mergewright/<run-id>, or reuse it; return number,
+        URL. Always a draft (spec Section 7): a human reviews it and marks it ready."""
         tag = marker(run_id)
         if tag not in body:
             body = f"{body}\n\n{tag}"
@@ -141,7 +142,7 @@ class GitHub:
         for pr in self._pages(f"/repos/{repo}/pulls", params):
             if tag in (pr.get("body") or ""):
                 return pr["number"], pr["html_url"]
-        payload = {"title": title, "head": head, "base": base, "body": body}
+        payload = {"title": title, "head": head, "base": base, "body": body, "draft": True}
         pr = self._request("POST", f"/repos/{repo}/pulls", json=payload).json()
         return pr["number"], pr["html_url"]
 
