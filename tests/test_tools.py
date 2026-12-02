@@ -3,9 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from mergewright.sandbox import ExecResult
-from mergewright.testing import confirm_failures, gate, parse_pytest_results, run_tests
-from mergewright.tools import (
+from mergewright.agent.tools import (
     CODER_TOOLS,
     MAX_READ_BYTES,
     MAX_SEARCH_HITS,
@@ -22,6 +20,8 @@ from mergewright.tools import (
     search_code,
     write_repro_test,
 )
+from mergewright.sandbox import ExecResult
+from mergewright.testing import confirm_failures, gate, parse_pytest_results, run_tests
 from tests.conftest import BUGGY_LINE, FIXED_LINES
 from tests.fakes import ScriptedSandbox
 

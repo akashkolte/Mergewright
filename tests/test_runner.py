@@ -3,9 +3,9 @@ from pathlib import Path
 
 import pytest
 
+from mergewright.agent.runner import run_agent
 from mergewright.environments import LocalRepo
 from mergewright.llm import LLMResponse, ScriptedLLM, ToolCall
-from mergewright.runner import run_agent
 from mergewright.sandbox import Canary
 from tests.conftest import BUGGY_LINE, FIXED_LINES
 from tests.fakes import LocalSandbox

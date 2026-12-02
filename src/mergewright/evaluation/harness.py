@@ -32,12 +32,9 @@ from importlib import metadata
 from pathlib import Path
 from typing import Any
 
-from mergewright import prompts
-from mergewright.config import Limits, Price
-from mergewright.graph import GraphBuilder, StartState, build_graph, start_base
-from mergewright.llm import LLMClient
-from mergewright.oracle import OracleResult, evaluate, fingerprint, validation_state
-from mergewright.pipeline import (
+from mergewright.agent import prompts
+from mergewright.agent.graph import GraphBuilder, StartState, build_graph, start_base
+from mergewright.agent.pipeline import (
     build_base_l_graph,
     build_bt_graph,
     build_btp_graph,
@@ -51,9 +48,12 @@ from mergewright.pipeline import (
     start_s0,
     start_s1,
 )
-from mergewright.repro import repro_section
-from mergewright.runlog import RunLog
-from mergewright.runner import RunResult, run_agent
+from mergewright.agent.repro import repro_section
+from mergewright.agent.runlog import RunLog
+from mergewright.agent.runner import RunResult, run_agent
+from mergewright.config import Limits, Price
+from mergewright.llm import LLMClient
+from mergewright.oracle import OracleResult, evaluate, fingerprint, validation_state
 from mergewright.sandbox import SandboxError
 from mergewright.sandbox.docker import Docker
 from mergewright.sandbox.process import docker_cli
@@ -380,7 +380,7 @@ def repro_with_gold(
         shutil.rmtree(workspace, ignore_errors=True)
 
 
-_REPO = Path(__file__).resolve().parents[2]
+_REPO = Path(__file__).resolve().parents[3]
 
 
 def git_state(root: Path = _REPO) -> dict[str, Any]:

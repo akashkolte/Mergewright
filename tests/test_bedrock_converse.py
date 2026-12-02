@@ -8,8 +8,9 @@ import json
 import httpx
 import pytest
 
+from mergewright.agent.tools import CODER_TOOLS, TOOLS
 from mergewright.config import ConfigError, LiveSettings, load_live_settings
-from mergewright.llm import (
+from mergewright.llm.clients import (
     BedrockConverseClient,
     LLMError,
     LLMUnavailable,
@@ -17,7 +18,6 @@ from mergewright.llm import (
     converse_request,
     live_client,
 )
-from mergewright.tools import CODER_TOOLS, TOOLS
 
 SETTINGS = LiveSettings(
     model="us.anthropic.claude-sonnet-4-6",

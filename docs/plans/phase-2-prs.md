@@ -390,7 +390,7 @@ order contradicts this list, this list wins.
   - Otherwise: built in the same series as P2-16, which needs the rejected-plans part anyway, and
     measured with `b_tp`.
 - **Change:**
-  - New `src/mergewright/attempts.py`. `Attempt(number, plan_hash, files, diff_hash,
+  - New `src/mergewright/agent/attempts.py`. `Attempt(number, plan_hash, files, diff_hash,
     failing_tests, reason, coder_note)` is built by code from facts: the diff, the gate report,
     the check findings, the `plan_wrong` or `dispute_test` reason.
     - `coder_note` is the Coder's own one-line explanation, labeled as its claim.
@@ -507,7 +507,7 @@ order contradicts this list, this list wins.
     - Add a tuple `TESTER_TOOLS = ("read_file", "search_code", "run_tests", "write_repro_test", "finish")`.
     - The Coder's `edit_file` already refuses the `tests` dir and `test_*` files. Keep it that way,
       and add a test that the Coder cannot edit a repro test.
-  - **Check:** new `src/mergewright/repro.py`, with
+  - **Check:** new `src/mergewright/agent/repro.py`, with
     `check_reproduction(sandbox, base_sha, repro_patch, test_command, test_ids, runs=3, timeout_s)
     -> ReproResult`.
     - It resets the sandbox once to base plus the repro patch (`Sandbox.reset`), then runs only the
@@ -538,7 +538,7 @@ order contradicts this list, this list wins.
     - treats the issue and repo text as data
     - never edits code
   - **Input (L5):** the issue and `repo_map(...)` from P2-13, capped.
-  - **Node:** `tester_agent_step` in a new `src/mergewright/pipeline.py`.
+  - **Node:** `tester_agent_step` in a new `src/mergewright/agent/pipeline.py`.
     - It reuses `graph.coder_step` and `graph.tools_step` with the Tester's prompt and
       `TESTER_TOOLS`. Today the tool tuple is hard-coded (`graph.py:101`, `:134`). Pass it in
       through `AgentDeps`, with `CODER_TOOLS` as the default, so Base does not change.
@@ -617,7 +617,7 @@ order contradicts this list, this list wins.
   are the Planner's. Both are built by code with no LLM.
 - **Split:** `repo_map` is built in step 18, before P2-09, because the Tester needs it.
   `rules_files` is built in step 19, before P2-15, because only the Planner uses it.
-- **Change:** new `src/mergewright/repomap.py`.
+- **Change:** new `src/mergewright/agent/repomap.py`.
   - `repo_map(root, max_chars) -> str`: the file tree (`SKIP_DIRS` honored), plus each `.py` file's
     top-level classes and functions with line numbers, from `ast`. Files that do not parse are
     listed without symbols.
@@ -638,7 +638,7 @@ order contradicts this list, this list wins.
 ## P2-14: Plan schema and scope check
 
 - **Why:** step 19. The plan must be machine-checked, and a plan that is too big must stop the run.
-- **Change:** new `src/mergewright/planner.py`.
+- **Change:** new `src/mergewright/agent/planner.py`.
   - **`Plan` (pydantic):** `files: list[str]` (1–20), `symbols: list[str]`, `root_cause: str`,
     `change: str`, `acceptance: list[str]`, `scope: Literal["local", "architectural"]`,
     `public_api_change: bool`, `new_module: bool`.
@@ -709,7 +709,7 @@ order contradicts this list, this list wins.
 
 - **Why:** step 20. Deterministic checks on the patch. This PR is pure functions; it is wired in
   P2-20.
-- **Change:** new `src/mergewright/checks.py`, with
+- **Change:** new `src/mergewright/agent/checks.py`, with
   `check_diff(diff, plan_files, repro_files) -> list[Finding]`. A `Finding` has `rule`, `path`,
   `line`, `blocking` and `detail`. The rules:
   - **Diff size:** changed lines over a limit, and files outside `plan_files` (blocking above the

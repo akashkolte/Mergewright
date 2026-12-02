@@ -19,9 +19,9 @@ import re
 import shlex
 from dataclasses import dataclass
 
+from mergewright.agent.tools import REPRO_TEST_FILE
 from mergewright.sandbox import Sandbox
 from mergewright.testing import parse_pytest_results
-from mergewright.tools import REPRO_TEST_FILE
 
 # These always mean the test cannot even run, so they never show the bug.
 _BROKEN_TEST_ERRORS = ("ImportError", "ModuleNotFoundError", "SyntaxError")

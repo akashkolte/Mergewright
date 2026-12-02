@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from mergewright.checks import LINT_MARKER, Finding, changed_lines, lint_delta
+from mergewright.agent.checks import LINT_MARKER, Finding, changed_lines, lint_delta
 from mergewright.environments import CONDA_ACTIVATE
 from mergewright.sandbox import ExecResult, SandboxError
 from tests.fakes import LocalSandbox, ScriptedSandbox

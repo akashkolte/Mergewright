@@ -87,7 +87,7 @@ from typing import Any
 
 from langgraph.graph import END, START, StateGraph
 
-from mergewright.attempts import (
+from mergewright.agent.attempts import (
     Attempt,
     call_key,
     coder_note,
@@ -97,9 +97,8 @@ from mergewright.attempts import (
     source_changes,
     source_diff,
 )
-from mergewright.checks import Finding, changed_lines, check_workspace, lint_delta
-from mergewright.config import Limits
-from mergewright.graph import (
+from mergewright.agent.checks import Finding, changed_lines, check_workspace, lint_delta
+from mergewright.agent.graph import (
     AgentDeps,
     AgentState,
     MustPass,
@@ -115,8 +114,8 @@ from mergewright.graph import (
     tools_step,
     validator_step,
 )
-from mergewright.planner import Plan, plan_hash, plan_paths, scope_reasons
-from mergewright.prompts import (
+from mergewright.agent.planner import Plan, plan_hash, plan_paths, scope_reasons
+from mergewright.agent.prompts import (
     CODER_SYSTEM_PROMPT,
     FINAL_FINISH,
     PLANNER_SYSTEM_PROMPT,
@@ -137,12 +136,9 @@ from mergewright.prompts import (
     test_failure_message,
     tester_message,
 )
-from mergewright.repomap import repo_map, rules_files, traceback_files
-from mergewright.repro import ReproResult, check_reproduction, repro_section
-from mergewright.sandbox import CanaryLeakError
-from mergewright.sandbox.docker import GIT
-from mergewright.testing import run_tests
-from mergewright.tools import (
+from mergewright.agent.repomap import repo_map, rules_files, traceback_files
+from mergewright.agent.repro import ReproResult, check_reproduction, repro_section
+from mergewright.agent.tools import (
     BT_CODER_TOOLS,
     BTP_CODER_TOOLS,
     MAX_READ_BYTES,
@@ -155,6 +151,10 @@ from mergewright.tools import (
     ToolResult,
     Workspace,
 )
+from mergewright.config import Limits
+from mergewright.sandbox import CanaryLeakError
+from mergewright.sandbox.docker import GIT
+from mergewright.testing import run_tests
 
 
 class TesterState(AgentState):

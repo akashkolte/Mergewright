@@ -96,7 +96,7 @@ Part 2 (local, 2026-11-22):
   so the oracle resets and diffs it as it does a task image. `replay.json` holds hand-written
   responses; `tests/test_smoke_docker.py` (since merged into `tests/test_eval_docker.py`) runs
   agent + oracle on each. All 5 valid, 7 s each.
-- Dev selection as code: `src/mergewright/selection.py` and `mergewright tasks select`. It
+- Dev selection as code: `src/mergewright/evaluation/selection.py` and `mergewright tasks select`. It
   reproduces the cloud session's order exactly (2,471 rows, 691 pass; candidates 1–5 are the
   four picked there and `fastscape-32`). `spectree-64` is swapped out: it fails the rule on
   date and issue-text score. Candidates 5–21 imported (digests only, no pulls): 20 dev tasks,
@@ -140,7 +140,7 @@ re-run to see the test output.
 
 ## Step 12: `mergewright eval` (done)
 
-`src/mergewright/evaluation.py`, CLI `mergewright eval --split --system base --k --llm
+`src/mergewright/evaluation/harness.py`, CLI `mergewright eval --split --system base --k --llm
 replay|live [--tasks] [--out results]`. Before any run it refuses every task whose record is not
 valid and current, or whose image is not local (it never pulls). Per trial: `<k>.json` (spec 4.5
 fields; later-phase fields null), `<k>.patch`, `<k>.trace.jsonl`, written when the trial ends;
@@ -188,7 +188,7 @@ need only `ruff` and `pytest` (about 1 min; `pytest -m "not docker"` about 20 s)
 
 ## Step 13: `mergewright report` (done)
 
-`src/mergewright/stats.py` (standard library only) and `src/mergewright/report.py`; CLI
+`src/mergewright/evaluation/stats.py` (standard library only) and `src/mergewright/evaluation/report.py`; CLI
 `mergewright report <eval-dir> [...] [--out] [--seed] [--resamples]`. The task is the unit
 (spec 9.4): resolve rate = mean of per-task resolved fractions; 95 % percentile bootstrap over
 tasks (10,000 resamples, seeded; one RNG per interval, so adding an eval leaves the others'

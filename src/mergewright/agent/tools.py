@@ -21,7 +21,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from mergewright.planner import Plan
+from mergewright.agent.planner import Plan
 from mergewright.sandbox import Sandbox
 from mergewright.testing import SKIP_DIRS, confirm_failures, gate, run_tests
 

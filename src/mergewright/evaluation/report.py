@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from mergewright.stats import (
+from mergewright.evaluation.stats import (
     RESAMPLES,
     Interval,
     bootstrap_ci,

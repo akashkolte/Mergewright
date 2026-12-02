@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from mergewright.repomap import repo_map, rules_files, traceback_files
+from mergewright.agent.repomap import repo_map, rules_files, traceback_files
 
 CORE = """\
 import os

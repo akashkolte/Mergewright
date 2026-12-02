@@ -7,15 +7,15 @@ from pathlib import Path
 
 import pytest
 
-from mergewright.attempts import Attempt, call_key, ledger_message, source_changes
+from mergewright.agent.attempts import Attempt, call_key, ledger_message, source_changes
+from mergewright.agent.graph import AgentDeps, recursion_limit
+from mergewright.agent.pipeline import build_base_l_graph, start_base_l
+from mergewright.agent.runlog import RunLog
+from mergewright.agent.tools import Workspace
 from mergewright.config import Limits
-from mergewright.evaluation import SYSTEMS
-from mergewright.graph import AgentDeps, recursion_limit
+from mergewright.evaluation.harness import SYSTEMS
 from mergewright.llm import LLMResponse, ScriptedLLM, ToolCall
-from mergewright.pipeline import build_base_l_graph, start_base_l
-from mergewright.runlog import RunLog
 from mergewright.sandbox import CanaryLeakError
-from mergewright.tools import Workspace
 from tests.conftest import BUGGY_LINE, FIXED_LINES
 from tests.fakes import LocalSandbox
 

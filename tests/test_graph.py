@@ -3,12 +3,12 @@ from pathlib import Path
 
 import pytest
 
+from mergewright.agent.graph import AgentDeps, build_graph, initial_state, recursion_limit
+from mergewright.agent.runlog import RunLog
+from mergewright.agent.tools import Workspace
 from mergewright.config import Limits
-from mergewright.graph import AgentDeps, build_graph, initial_state, recursion_limit
 from mergewright.llm import LLMError, LLMResponse, LLMUnavailable, ScriptedLLM, ToolCall
-from mergewright.runlog import RunLog
 from mergewright.sandbox import Canary, ExecResult
-from mergewright.tools import Workspace
 from tests.conftest import BUGGY_LINE, FIXED_LINES
 from tests.fakes import LocalSandbox, ScriptedSandbox
 

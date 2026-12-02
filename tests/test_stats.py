@@ -4,7 +4,7 @@ import random
 
 import pytest
 
-from mergewright.stats import (
+from mergewright.evaluation.stats import (
     bootstrap_ci,
     mcnemar_exact,
     mean,

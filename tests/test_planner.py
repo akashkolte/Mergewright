@@ -7,9 +7,16 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
+from mergewright.agent.planner import Plan, scope_check
+from mergewright.agent.tools import (
+    CODER_TOOLS,
+    PLANNER_TOOLS,
+    TESTER_TOOLS,
+    TOOLS,
+    Workspace,
+    execute,
+)
 from mergewright.config import Limits
-from mergewright.planner import Plan, scope_check
-from mergewright.tools import CODER_TOOLS, PLANNER_TOOLS, TESTER_TOOLS, TOOLS, Workspace, execute
 
 
 def plan_args(**changes: Any) -> dict[str, Any]:
