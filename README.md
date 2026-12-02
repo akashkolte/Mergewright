@@ -244,7 +244,7 @@ Each run writes `runs/<run_id>/run.jsonl`, one JSON object per line. Events: `ru
 | Path | Contents |
 |---|---|
 | `src/mergewright/` | `agent/` (the Base agent and the `s2` agents: graph, pipeline, tools, prompts, planner, checks, runner), `llm/` (model clients), `evaluation/` (eval harness, report, stats, dev rule), `github/` (the GitHub flow), `sandbox/` and the verdict code at the top (`environments.py`, `tasks.py`, `oracle.py`, `testing.py`), `config.py` and the command line (`cli/`). A folder-by-folder map is in [src/mergewright/README.md](src/mergewright/README.md) |
-| `tests/` | The project's tests; shared fakes and fixtures in `tests/fakes.py` |
+| `tests/` | The tests, in folders that mirror `src/mergewright/`; shared fakes in `tests/fakes.py`. Guide: [tests/README.md](tests/README.md) |
 | `eval/` | Tasks (`eval/tasks/`) and the eval plan (`eval/PLAN.md`) |
 | `results/` | Committed eval results, one folder per run. Index: [results/README.md](results/README.md) |
 | `compose.yaml`, `docker/`, `scripts/` | The agent and sandbox images, and the cloud setup and eval scripts |
