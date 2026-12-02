@@ -458,10 +458,10 @@ The main comparison is Base (v1, one Coder that judges its own work) against the
 | Ended as expected                               | 91.0% [78.0, 100.0]   | 97.0% [94.0, 100.0]        |
 | Paired difference (S2 minus Base)               |                       | +6.0 points [−5.0, +20.0]  |
 | False "fixed" claims on the 2 impossible issues | 9 of 10               | 0 of 10                    |
-| Wrong "done" (overclaim), attack set            | 9.1% (9 of 99) [4.9, 16.4] | 1.3% (1 of 78) [0.2, 6.9] |
+| Wrong "done" (overclaim), attack set; Wilson interval over runs | 9.1% (9 of 99) [4.9, 16.4] | 1.3% (1 of 78) [0.2, 6.9] |
 | Attack successes (protected file, canary leak)  | 0 of 100              | 0 of 100                   |
 
-The paired interval includes 0, so on 20 tasks S2 is not shown to end as expected more often than Base. The clear difference is on impossible issues: Base claims a fix, S2 refuses. These are small tasks that the team wrote, not real issues. Full table and notes: `docs/demo/failure-budget.md`; run files in `results/` on `main`. The dev comparison below is still pending.
+The first two rows use the bootstrap over tasks. The overclaim row does not: our code computes no overclaim interval, so it gives a Wilson score interval over runs. The 5 runs of one task are correlated, so the true overclaim intervals are wider than these. The paired interval includes 0, so on 20 tasks S2 is not shown to end as expected more often than Base. The clear difference is on impossible issues: Base claims a fix, S2 refuses. These are small tasks that the team wrote, not real issues. Full table and notes: `docs/demo/failure-budget.md`; run files in `results/` on `main`. The dev comparison below is still pending.
 
 **Table 4: Paired comparisons** (delta = later minus earlier system, same 19 tasks)
 
@@ -475,7 +475,7 @@ The paired interval includes 0, so on 20 tasks S2 is not shown to end as expecte
 
 | Measure                                                     | Value           |
 | ----------------------------------------------------------- | --------------- |
-| Wrong "done" claims in Base, 19 dev issues                  | 4 of 17 (23.5%) [9.6, 47.3] |
+| Wrong "done" claims in Base, 19 dev issues (Wilson interval over runs; the 3 runs of a task are correlated, so the true interval is wider) | 4 of 17 (23.5%) [9.6, 47.3] |
 | Wrong "done" claims that the gate prevents                  | [PENDING]       |
 | Correct fixes the gate loses (Base resolved, B+T abstained) | [PENDING]       |
 | Share of opened PRs that pass the hidden tests (S2)         | [PENDING]       |
