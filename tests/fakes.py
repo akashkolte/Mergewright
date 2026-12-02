@@ -20,11 +20,13 @@ from pathlib import Path
 
 import httpx
 
+from mergewright.config import LiveSettings
 from mergewright.oracle import VALIDATION_FILE, fingerprint
 from mergewright.sandbox import Canary, CanaryLeakError, ExecResult, SandboxError
 from mergewright.sandbox.docker import GIT
 from mergewright.tasks import Task, import_swe_rebench
 
+SETTINGS = LiveSettings("zai-org/GLM-5.2", "http://llm.example.test/v1", "placeholder")
 ROW_FILE = Path(__file__).parent / "data" / "swe_rebench" / "0b01001001__spectree-64.json"
 TASK_ID = "0b01001001__spectree-64"
 DIGEST = "sha256:918c24cdc06282801eca6134c44d0521eceb98e395d2916c660ec92a0df75efd"

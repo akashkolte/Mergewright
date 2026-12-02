@@ -9,13 +9,13 @@ Local tasks (`source: local`) in `mergewright-python:1`, with hand-written recor
 responses (`replay.json`), for CI without a model or a task image: `local__calc-median`,
 `local__cart-discount`, `local__config-parse-bool`, `local__dates-leap-year`,
 `local__text-slugify`. Each has visible P2P tests in `repo/` and hidden F2P tests in
-`test.patch`. `tests/test_eval_docker.py` runs `mergewright eval` on each replay and checks that
+`test.patch`. `tests/evaluation/test_harness_docker.py` runs `mergewright eval` on each replay and checks that
 the oracle resolves it.
 
 ## Dev (20 tasks, rule frozen 2026-11-22)
 
 Source: `nebius/SWE-rebench`, split `test`, dataset revision
-`89cdfbab4ab1bd8f5a658bb212d1b63624f4f881`. Rule (`src/mergewright/selection.py`), fixed
+`89cdfbab4ab1bd8f5a658bb212d1b63624f4f881`. Rule (`src/mergewright/evaluation/selection.py`), fixed
 before any row was read:
 
 - `created_at` from 2021-01-01 to 2023-12-31, a published image, log parser `parse_log_pytest`;
@@ -135,7 +135,7 @@ Nothing below has been run, and no held-out task content has been read (only dat
 - **Cutoff:** `created_at` on or after the first day after the headline model's public release
   date (UTC). After fine-tuning, the later of that and the newest training task's `created_at`
   (spec 9.1).
-- **Rule** (`held_out_rule_failures` in `src/mergewright/selection.py`): the dev rule's checks
+- **Rule** (`held_out_rule_failures` in `src/mergewright/evaluation/selection.py`): the dev rule's checks
   that the leaderboard's columns support: a published image, `parse_log_pytest`, 1–5 F2P,
   ≤ 150 P2P, ≤ 3 modified files. The leaderboard has no LLM scores and no F2F/P2F lists, so
   those two dev checks are not applied (a known difference from dev).

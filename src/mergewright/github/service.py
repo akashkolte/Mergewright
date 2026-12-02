@@ -35,6 +35,7 @@ from datetime import UTC, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+from mergewright.agent.runner import RunResult, run_agent
 from mergewright.environments import DEFAULT_IMAGE, LocalRepo
 from mergewright.github.client import (
     AWAITING_APPROVAL,
@@ -48,7 +49,6 @@ from mergewright.github.client import (
 )
 from mergewright.github.webhook import Decision, Trigger, parse_event, verify_signature
 from mergewright.llm import LLMClient
-from mergewright.runner import RunResult, run_agent
 from mergewright.sandbox.docker import GIT
 
 RUNNING, APPROVED, REJECTED, PR_OPENED = "RUNNING", "APPROVED", "REJECTED", "PR_OPENED"

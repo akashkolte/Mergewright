@@ -2,8 +2,8 @@
 
 Working rules for any coding agent in this repository, local or cloud. They carry the owner's
 personal engineering defaults, so a session on another machine follows them too. Project facts,
-commands and architecture are in CLAUDE.md and `docs/mergewright-spec.md`; the build order is
-`docs/agenda.md`. Explicit task instructions take precedence over these defaults.
+commands and architecture are in CLAUDE.md and `docs/design/spec.md`; the build order is
+`docs/plans/agenda.md`. Explicit task instructions take precedence over these defaults.
 
 ## Communication
 
@@ -33,7 +33,7 @@ commands and architecture are in CLAUDE.md and `docs/mergewright-spec.md`; the b
 
 ## Step size (agreed 2026-11-22)
 
-Each `docs/agenda.md` step must stay small enough to review and explain line by line.
+Each `docs/plans/agenda.md` step must stay small enough to review and explain line by line.
 
 - About 300–500 changed `src/` lines per step; tests about the same. Split a bigger step into
   separately reviewable commits.

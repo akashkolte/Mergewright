@@ -94,9 +94,9 @@ Part 2 (local, 2026-11-22):
   replay must search first). A local task keeps its base code in `repo/`; `LocalRepo` with a
   `base_sha` commits the copy in the sandbox with a fixed author and date and checks the SHA,
   so the oracle resets and diffs it as it does a task image. `replay.json` holds hand-written
-  responses; `tests/test_smoke_docker.py` (since merged into `tests/test_eval_docker.py`) runs
+  responses; `tests/test_smoke_docker.py` (since merged into `tests/evaluation/test_harness_docker.py`) runs
   agent + oracle on each. All 5 valid, 7 s each.
-- Dev selection as code: `src/mergewright/selection.py` and `mergewright tasks select`. It
+- Dev selection as code: `src/mergewright/evaluation/selection.py` and `mergewright tasks select`. It
   reproduces the cloud session's order exactly (2,471 rows, 691 pass; candidates 1–5 are the
   four picked there and `fastscape-32`). `spectree-64` is swapped out: it fails the rule on
   date and issue-text score. Candidates 5–21 imported (digests only, no pulls): 20 dev tasks,
@@ -140,7 +140,7 @@ re-run to see the test output.
 
 ## Step 12: `mergewright eval` (done)
 
-`src/mergewright/evaluation.py`, CLI `mergewright eval --split --system base --k --llm
+`src/mergewright/evaluation/harness.py`, CLI `mergewright eval --split --system base --k --llm
 replay|live [--tasks] [--out results]`. Before any run it refuses every task whose record is not
 valid and current, or whose image is not local (it never pulls). Per trial: `<k>.json` (spec 4.5
 fields; later-phase fields null), `<k>.patch`, `<k>.trace.jsonl`, written when the trial ends;
@@ -188,7 +188,7 @@ need only `ruff` and `pytest` (about 1 min; `pytest -m "not docker"` about 20 s)
 
 ## Step 13: `mergewright report` (done)
 
-`src/mergewright/stats.py` (standard library only) and `src/mergewright/report.py`; CLI
+`src/mergewright/evaluation/stats.py` (standard library only) and `src/mergewright/evaluation/report.py`; CLI
 `mergewright report <eval-dir> [...] [--out] [--seed] [--resamples]`. The task is the unit
 (spec 9.4): resolve rate = mean of per-task resolved fractions; 95 % percentile bootstrap over
 tasks (10,000 resamples, seeded; one RNG per interval, so adding an eval leaves the others'
@@ -487,7 +487,7 @@ Bearer Bedrock API key; the agent's history stays in OpenAI format and is transl
 throttling and 5xx retried). No new package: `httpx` was already installed with `openai` and is
 now declared. Sonnet 4.6 needs the inference profile id `us.anthropic.claude-sonnet-4-6` (the bare
 id is refused on demand). `buggy_calc` check: DONE in 5 steps, 11 s, 1.1–2.3 s per call. Tests:
-`tests/test_bedrock_converse.py`.
+`tests/llm/test_bedrock_converse.py`.
 
 **Pilot 7: Sonnet 4.6 on Bedrock (eval `20261123T193125Z-e60151`, committed as evidence).**
 **Resolved**: `DONE` in 23 steps, 136 s, 142k / 2.7k tokens, $0.47 at $3 / $15 per million
@@ -649,7 +649,7 @@ checkpoint-2.
 
 `.github/workflows/ci.yml`, on every push and pull request: `ruff format --check`, `ruff check`,
 `docker build` of `mergewright-python:1`, `pytest` (unit tests, Docker guard tests and the
-replay smoke suite: `tests/test_eval_docker.py`), then the record
+replay smoke suite: `tests/evaluation/test_harness_docker.py`), then the record
 checks. `mergewright tasks list --split smoke --check` fails the build unless every smoke record
 is valid and current, so a change to verdict code must come with re-validated smoke records
 (`mergewright tasks validate --stale`, about 1 minute). For dev the same check is a warning only
