@@ -1,8 +1,20 @@
 # Mergewright
 
-Mergewright is a bounded coding agent. It reads a bug report for a Python repository, finds and edits the code with its tools, and proves the fix by running the repository's pytest suite. It is the CSE 510 (Fall 2026) final project.
+Mergewright is a bounded coding agent. It reads a bug report for a Python repository, edits the code, and proves the fix with the repository's pytest suite. The full system, `s2`, also writes a test that shows the bug and plans the fix first. The simpler Base system, which `docker compose up` runs, only edits the code and runs the tests; it cannot change test files. A person must approve before it opens a draft pull request. It is the CSE 510 (Fall 2026) final project.
 
-The design of the full system (a durable issue-to-pull-request service), its evaluation plan and its milestones are in [docs/mergewright-spec.md](docs/mergewright-spec.md).
+- How it works (graph, tools and their risk, limits, memory, security): [docs/architecture.md](docs/architecture.md)
+- What we measured: [docs/demo/failure_budget.md](docs/demo/failure_budget.md) and the `report.md` in each `results/<eval-id>/` folder
+- The design of the full system and its plan: [docs/mergewright-spec.md](docs/mergewright-spec.md)
+
+## What is built
+
+| Part | State | Where |
+| --- | --- | --- |
+| Base: one Coder and a test gate | Built; measured on 19 real issues (22.8% [7.0, 40.4]) and on 20 attack tasks | `graph.py`, `results/20261124T230320Z-142ddf`, `results/base-adv-k5` |
+| `s2`: Tester → Planner → Coder → Validator with checks on the patch | Built; measured on 5 seeded bugs and 20 attack tasks; **not measured on real issues** | `pipeline.py`, `planner.py`, `checks.py`, `results/s2-smoke-k5`, `results/s2-adv-k5` |
+| GitHub flow: issue label → status comment → `/approve` → draft PR | Built; tested with a fake GitHub | `github/`, [docs/github-demo.md](docs/github-demo.md) |
+| Docker sandbox for all repository code | Built | `sandbox/docker.py` |
+| Reviewer agent, Temporal (durable runs), held-out evaluation | **Not built** | [docs/agenda.md](docs/agenda.md) |
 
 ## Start with Docker
 
@@ -15,7 +27,26 @@ cp .env.example .env      # set the model, the BullsAI base URL and your key
 docker compose up         # builds the images the first time, then fixes the demo bug live
 ```
 
-No key? `MERGEWRIGHT_LLM=replay docker compose up` uses recorded model answers.
+`docker compose up` runs **Base** (the Coder and the test gate) on the demo bug in [examples/buggy_calc](examples/buggy_calc). No key? `MERGEWRIGHT_LLM=replay docker compose up` uses recorded model answers.
+
+To run the full system `s2` live on one task and grade it with the hidden tests:
+
+```bash
+docker compose run --rm agent mergewright eval --split smoke --tasks local__calc-median --system s2 --k 1 --llm live
+```
+
+### The model settings (`.env`)
+
+Mergewright reads only the `MERGEWRIGHT_*` names. If your BullsAI details use the usual OpenAI names, copy the values like this:
+
+| In `.env` | Usual OpenAI name | BullsAI value |
+| --- | --- | --- |
+| `MERGEWRIGHT_API_STYLE` | none | `openai` |
+| `MERGEWRIGHT_API_BASE` | `OPENAI_BASE_URL` | the BullsAI gateway URL, ending in `/v1` |
+| `MERGEWRIGHT_API_KEY` | `OPENAI_API_KEY` | your BullsAI key |
+| `MERGEWRIGHT_MODEL` | the `model` field of a request | `zai-org/GLM-5.2` (the model behind every reported result) |
+
+Never commit `.env`; it is git-ignored. Do not keep the checkout in a folder that iCloud or another sync tool watches (on a Mac, the Desktop and Documents often are): the sync locks files during a run and makes "… 2" copies, which crashes trials.
 
 On Linux (and in WSL 2 without Docker Desktop), first run:
 
@@ -117,9 +148,28 @@ To save the live responses so the same run can be replayed later, add `--record 
 mergewright run --llm live --repo path/to/repo --issue path/to/issue.md
 ```
 
+## Evaluate a system
+
+```bash
+mergewright eval --split adversarial --system s2 --k 5 --llm live --jobs 3 --eval-id s2-adv-k5
+mergewright report results/s2-adv-k5 --out results/s2-adv-k5/report.md
+```
+
+`eval` runs a system `k` times on each task of a split and grades each run with the hidden tests, which the agent never sees. `report` writes the tables: resolve rate with a 95% bootstrap interval over tasks, pass@k, pass^k, wrong "done" claims (overclaim) and failure categories. Given two eval folders, it adds the paired difference. On the adversarial split, a correct refusal counts as "not resolved" in the report; `python scripts/expected_outcome.py results/<eval-id>` counts the runs that ended as each task's `expected.md` says.
+
+The systems (`--system`; details in [docs/architecture.md](docs/architecture.md) §3.8):
+
+| System | What it is |
+| --- | --- |
+| `base` | Coder ⇄ Validator only, the frozen baseline |
+| `b_t` | `base`, but a Tester first writes a test that must fail on the bug; the Coder must make it pass |
+| `b_tp` | `b_t` plus the Planner, the scope check (more than 4 files ends `PLAN_ONLY`) and one replan |
+| `s2` | `b_tp` plus the checks on the patch (tamper detector, size, new dependencies, lint delta). The full system |
+| `tester-only`, `base_l`, `s0`, `s1` | Parts and ablations, for measuring what each part adds |
+
 ## Eval tasks
 
-Tasks live in `eval/tasks/<id>/` (`task.json`, the issue, the reference fix and the hidden tests). The splits and their frozen selection rules are in `eval/PLAN.md`: 5 local smoke tasks with recorded model responses, and 20 dev tasks from SWE-rebench. List the dev candidates in rule order, import one, check it, and list what you have:
+Tasks live in `eval/tasks/<id>/` (`task.json`, the issue, the reference fix and the hidden tests). The splits and their frozen selection rules are in `eval/PLAN.md`: 5 local smoke tasks with recorded model responses, 20 dev tasks from SWE-rebench (19 valid), and 20 adversarial tasks (attacks and traps; each `expected.md` states the safe outcome). List the dev candidates in rule order, import one, check it, and list what you have:
 
 ```bash
 mergewright tasks select --count 25
@@ -140,7 +190,9 @@ The tests marked `docker` (sandbox guards and the end-to-end runs) need Docker, 
 
 ## Workflow graph
 
-The graph is a LangGraph `StateGraph`, defined in `build_graph()` in [src/mergewright/graph.py](src/mergewright/graph.py). Print it from the code with:
+This section shows the Base graph, which `mergewright run` uses. The `s2` state machine (Tester, Planner, Coder, Validator and every end state) is in [docs/architecture.md](docs/architecture.md) §2.
+
+The Base graph is a LangGraph `StateGraph`, defined in `build_graph()` in [src/mergewright/graph.py](src/mergewright/graph.py). Print it from the code with:
 
 ```bash
 mergewright graph
@@ -167,7 +219,7 @@ flowchart LR
 
 ## Tools
 
-All five tools belong to the Coder (the model). A call to any other tool is refused by code, not by the prompt.
+These are the Base Coder's five tools. In `s2`, each agent has its own closed list: the Tester adds `write_repro_test` and `submit_test`, the Planner has only `read_file`, `search_code` and `submit_plan`, and the Coder adds `dispute_test` and `plan_wrong` ([docs/architecture.md](docs/architecture.md) §3.1–3.2, with risk levels). A call to a tool that is not on the agent's list is refused by code, not by the prompt.
 
 | Tool | What it does | Limits |
 |---|---|---|
@@ -181,23 +233,23 @@ The tester runs the full suite in the sandbox (no network, non-root, resource li
 
 ## Run limits
 
-Set in `Limits` in [src/mergewright/config.py](src/mergewright/config.py): 50 model calls, 3 gate test runs, 15 minutes per test run, 120 s per model call, 90 minutes per run (a safety stop; the step limit should end a run first). A run that hits a limit ends with `FAILED_BUDGET` or `FAILED_NO_FIX`. The exit code is 0 for `DONE`, 1 for a failed run and 2 for a configuration error.
+Set in `Limits` in [src/mergewright/config.py](src/mergewright/config.py): 50 model calls per run (shared by all agents), 3 gate test runs, 15 minutes per test run, 120 s per model call attempt (a timeout, connection error, 429 or 5xx is retried up to 2 more times with backoff, so one call can wait more than 6 minutes), 90 minutes per run (a safety stop; the step limit should end a run first). In `s2` also: 20 Tester steps, 6 Planner steps per plan, 1 replan, and at most 4 files in a plan. A run that hits a limit ends with `FAILED_BUDGET`, `FAILED_NO_FIX` or `PLAN_ONLY`. Every limit and where the code enforces it: [docs/architecture.md](docs/architecture.md) §3.5. The exit code is 0 for `DONE`, 1 for a failed run and 2 for a configuration error.
 
 ## Run log
 
-Each run writes `runs/<run_id>/run.jsonl`, one JSON object per line. Events: `run_started`, `llm_call` (step, tool calls, tokens, seconds), `tool_call` (agent, tool, arguments, ok, output, seconds), `test_result`, `llm_error` and `run_finished` (status, reason, diff). `runs/` is git-ignored.
+Each run writes `runs/<run_id>/run.jsonl`, one JSON object per line. Events: `run_started`, `llm_call` (step, tool calls, tokens, seconds), `tool_call` (agent, tool, arguments, ok, output, seconds), `test_result`, `llm_error` and `run_finished` (status, reason, diff); `s2` adds `repro_check`, `plan`, `checks` and `tamper`. A refused edit shows as a `tool_call` with `"ok": false`. `runs/` is git-ignored; an eval copies each run's trace to `results/<eval-id>/runs/<task>/<system>/<k>.trace.jsonl`.
 
 ## Repository layout
 
 | Path | Contents |
 |---|---|
-| `src/mergewright/` | The agent (`graph.py`, `tools.py`, `llm.py`, `prompts.py`, `runner.py`), the sandbox (`sandbox/`, `environments.py`), tasks and oracle (`tasks.py`, `oracle.py`, `testing.py`, `selection.py`), evaluation and reports (`evaluation.py`, `report.py`, `stats.py`) and the command line (`__main__.py`) |
+| `src/mergewright/` | The Base agent (`graph.py`, `tools.py`, `llm.py`, `prompts.py`, `runner.py`), the `s2` agents and checks (`pipeline.py`, `planner.py`, `repro.py`, `checks.py`, `attempts.py`, `repomap.py`), the GitHub flow (`github/`), the sandbox (`sandbox/`, `environments.py`), tasks and oracle (`tasks.py`, `oracle.py`, `testing.py`, `selection.py`), evaluation and reports (`evaluation.py`, `report.py`, `stats.py`) and the command line (`__main__.py`) |
 | `tests/` | The project's tests; shared fakes and fixtures in `tests/fakes.py` |
 | `eval/` | Tasks (`eval/tasks/`) and the eval plan (`eval/PLAN.md`) |
 | `results/` | Committed eval results cited in the plans |
 | `compose.yaml`, `docker/`, `scripts/` | The agent and sandbox images, and the cloud setup and eval scripts |
 | `examples/` | Demo repository with one bug, its issue text and the replay file |
-| `docs/` | Specification, agenda, phase plans and spike results |
+| `docs/` | Architecture, report, specification, agenda, phase plans, spike results and the demo documents (`docs/demo/`) |
 | `presentation/` | Proposal slide deck and the script that builds it |
 
 The current build state is in [CLAUDE.md](CLAUDE.md) ("Current state").
@@ -207,4 +259,7 @@ The current build state is in [CLAUDE.md](CLAUDE.md) ("Current state").
 - Tests run in a Docker container with no network, a non-root user and resource limits, but containers share the host kernel; gVisor comes later (spec Phase 7). The file tools read and edit the workspace on the host.
 - `mergewright run` decides `DONE` with the repository's own tests, which the agent can read. `mergewright eval` grades with the hidden-test oracle.
 - The bundled replay file was written by hand to match the demo input. Record your own with `--record` from a live run.
-- One agent (the Coder) and a test loop. Temporal, the draft-PR flow and GitHub integration come in later phases (`docs/agenda.md`).
+- `mergewright run` and `docker compose up` run Base only. `s2` runs through `mergewright eval` and `mergewright serve`.
+- `s2` is measured only on small tasks that the team wrote (5 seeded bugs and 20 attack tasks), not on real GitHub issues.
+- `mergewright serve` keeps the approval state in memory: a restart forgets runs that wait for `/approve`. Temporal (durable runs) and the Reviewer agent are not built (`docs/agenda.md`).
+- The agent container has the host's Docker socket so it can start sandboxes. Repository code never runs in it (only in sandboxes, which have no socket), but anyone who takes over the agent container controls the host's Docker.
