@@ -47,7 +47,7 @@ Step-by-step build order for [spec.md](../design/spec.md) (v6). One line per ste
 ## Phase 3: durable core (spec Section 4, Section 9.5)
 
 22. Postgres schema: messages (by hash), runs, budget ledger, results. `MessageStore` + tests.
-23. Node functions read and write messages by hash; no Temporal imports in them. Make `ScriptedLLM` answer by turn (count assistant messages), as the removed `TurnReplayLLM` did (`git show f828614:src/mergewright/llm/clients.py`), so a retried activity gets the same reply.
+23. Node functions read and write messages by hash; no Temporal imports in them. Make `ScriptedLLM` answer by turn (count assistant messages), as the removed `TurnReplayLLM` did (`git show f828614:src/mergewright/llm.py`), so a retried activity gets the same reply.
 24. `mergewright/runtime/temporal_graph.py`: plugin setup, node metadata (`execute_in`, queues, timeouts, retries). Pin `temporalio` and `temporalio-langgraph`. The spike code it replaces is in git history at `f828614` (`spikes/runtime/`).
 25. Candidate workflow: runs the graph; continue-as-new after each test attempt.
 26. Parent workflow: starts candidates, runs the Reviewer (comments only) on the chosen patch, `open_pr` (draft PR from the fork), `post_comment` (status and PR link, or why no PR). No diff gate (removed 2026-11-29).

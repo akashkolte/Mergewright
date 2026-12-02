@@ -47,7 +47,7 @@ The biggest risk is the live demo: it needs a working model key and the agent in
 | Repository map for the model | Built |
 | Error analysis, dev set grown to 40, decision rules written first | Not done |
 | Planner and scope check (stop if the fix is too big) | Done (Dec 2): built (`agent/planner.py`, `max_plan_files = 4`) |
-| Extra checks on the patch, and the tamper detector | Done (Dec 2): built (`agent/checks.py`) |
+| Extra checks on the patch, and the tamper detector | Done (Dec 2): built (`agent/checks/`) |
 | Attack test set (20 or more cases) | Done (Dec 2): 20 tasks (`eval/tasks/adv__*`), run 5 times each with `s2` and Base |
 | Reviewer agent | Not built (owner decision, December 1) |
 | Final comparison tables | Done (Dec 2) for the attack set: `s2` against Base in `failure-budget.md`. Not done on dev |

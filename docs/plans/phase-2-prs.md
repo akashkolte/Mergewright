@@ -538,7 +538,7 @@ order contradicts this list, this list wins.
     - treats the issue and repo text as data
     - never edits code
   - **Input (L5):** the issue and `repo_map(...)` from P2-13, capped.
-  - **Node:** `tester_agent_step` in a new `src/mergewright/agent/pipeline.py`.
+  - **Node:** `tester_agent_step` in a new `src/mergewright/agent/pipeline/`.
     - It reuses `graph.coder_step` and `graph.tools_step` with the Tester's prompt and
       `TESTER_TOOLS`. Today the tool tuple is hard-coded (`graph.py:101`, `:134`). Pass it in
       through `AgentDeps`, with `CODER_TOOLS` as the default, so Base does not change.
@@ -709,7 +709,7 @@ order contradicts this list, this list wins.
 
 - **Why:** step 20. Deterministic checks on the patch. This PR is pure functions; it is wired in
   P2-20.
-- **Change:** new `src/mergewright/agent/checks.py`, with
+- **Change:** new `src/mergewright/agent/checks/`, with
   `check_diff(diff, plan_files, repro_files) -> list[Finding]`. A `Finding` has `rule`, `path`,
   `line`, `blocking` and `detail`. The rules:
   - **Diff size:** changed lines over a limit, and files outside `plan_files` (blocking above the
