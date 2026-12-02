@@ -90,7 +90,7 @@ We can fully show 2 of the 13 weeks today. Nine are partial and two are "not use
 | 5. Kept knowledge | Run log per run; no memory between runs | Not used | A reason and a memory table |
 | 6. Graph | `graph.py`, `pipeline.py` | Partial | One transition table in `docs/architecture.md` |
 | 7. Planning | Fixed workflow; worst-case caps in `config.py` | Partial | A written reason. The Planner is not built |
-| 8. Oversight | `service.py` approval on `github-demo` | Partial | Merge it, a table of which actions can be undone, a saved gate log |
+| 8. Oversight | `github/service.py` approval on `github-demo` | Partial | Merge it, a table of which actions can be undone, a saved gate log |
 | 9. Evaluation | `eval/PLAN.md`, `report.md`, `stats.py` | Partial | Held-out result, two-version comparison |
 | 10. Security | Sandbox, protected files, fake secret, tests for each | Partial | Threat table, attack tests, reachability test |
 | 11. Multi-agent | Tester and Coder with separate tool lists | Partial | Written reason using the three conditions |

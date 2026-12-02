@@ -130,3 +130,30 @@ def load_price(environ: Mapping[str, str] = os.environ) -> Price | None:
         return Price(*(float(value) for value in values))
     except ValueError as exc:
         raise ConfigError(f"set both {names[0]} and {names[1]} as numbers (US$)") from exc
+
+
+@dataclass(frozen=True)
+class GitHubSettings:
+    """Settings for `mergewright serve`: the token, the webhook secret and who may approve."""
+
+    token: str
+    webhook_secret: str
+    approvers: frozenset[str]  # GitHub logins, lower case
+
+
+def load_github_settings(environ: Mapping[str, str] = os.environ) -> GitHubSettings:
+    names = ("GITHUB_TOKEN", "GITHUB_WEBHOOK_SECRET", "MERGEWRIGHT_APPROVERS")
+    values = {name: environ.get(name, "").strip() for name in names}
+    missing = [name for name, value in values.items() if not value]
+    if missing:
+        raise ConfigError(
+            f"serve needs {', '.join(missing)}. Copy .env.example to .env and set them."
+        )
+    approvers = frozenset(
+        login.strip().lower()
+        for login in values["MERGEWRIGHT_APPROVERS"].split(",")
+        if login.strip()
+    )
+    if not approvers:
+        raise ConfigError("MERGEWRIGHT_APPROVERS must name at least one GitHub login")
+    return GitHubSettings(values["GITHUB_TOKEN"], values["GITHUB_WEBHOOK_SECRET"], approvers)

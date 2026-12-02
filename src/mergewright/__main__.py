@@ -1,7 +1,7 @@
 """Command line: `mergewright run ...` runs the agent; `mergewright eval ...` runs it on a split
 and judges it; `mergewright report ...` turns eval results into Markdown tables;
-`mergewright tasks ...` selects, imports, validates and lists eval tasks; `mergewright graph`
-prints the graph."""
+`mergewright tasks ...` selects, imports, validates and lists eval tasks; `mergewright serve`
+runs the GitHub issue-to-PR demo server; `mergewright graph` prints the graph."""
 
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ import argparse
 import os
 import sys
 from collections.abc import Callable
+from functools import partial
 from pathlib import Path
 from typing import get_args
 
@@ -17,11 +18,14 @@ from mergewright.config import (
     Limits,
     Price,
     load_dotenv,
+    load_github_settings,
     load_live_settings,
     load_price,
 )
 from mergewright.environments import DEFAULT_IMAGE, LocalRepo
 from mergewright.evaluation import SYSTEMS, EvalRefused, EvalSpec, run_eval
+from mergewright.github.client import GitHub
+from mergewright.github.service import DemoService, make_server, run_git
 from mergewright.graph import (
     assemble_graph,
     next_after_coder,
@@ -47,6 +51,8 @@ from mergewright.tasks import (
 )
 
 EXIT_DONE, EXIT_FAILED, EXIT_CONFIG = 0, 1, 2
+# The smoke task with recorded responses for every system; `serve --llm replay` plays them.
+MEDIAN_TASK = Path("eval/tasks/local__calc-median")
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -119,6 +125,27 @@ def _parser() -> argparse.ArgumentParser:
     sel = tasks_sub.add_parser("select", help="dev candidates from SWE-rebench, in rule order")
     sel.add_argument("--count", type=int, default=30)
     sel.add_argument("--per-repo", type=int, default=1)
+
+    srv = sub.add_parser(
+        "serve", help="demo: GitHub webhooks to approved PRs (run state in memory)"
+    )
+    srv.add_argument("--llm", choices=["live", "replay"], required=True)
+    srv.add_argument(
+        "--system",
+        choices=sorted(name for name, system in SYSTEMS.items() if system.fixes),
+        # s2, the full Phase 2 system: a PR only after a reproduction test fails on base and
+        # passes with the fix, and the checks pass (spec Section 7).
+        default="s2",
+    )
+    srv.add_argument(
+        "--replay-file",
+        type=Path,
+        help="recorded model responses for --llm replay (default: the system's median script)",
+    )
+    srv.add_argument("--host", default="127.0.0.1")
+    srv.add_argument("--port", type=int, default=8080)
+    srv.add_argument("--image", default=DEFAULT_IMAGE, help="Docker image the tests run in")
+    srv.add_argument("--runs-dir", type=Path, default=Path("runs/github"))
 
     sub.add_parser("graph", help="print the workflow graph as Mermaid")
     return parser
@@ -291,6 +318,44 @@ def _validation_status(task: Task) -> str:
     return f"{state} ({record['validated_at']})" if record else state
 
 
+def _serve(args: argparse.Namespace) -> int:
+    limits = Limits()
+    load_dotenv(Path(".env"), os.environ)
+    try:
+        github = load_github_settings()
+        if args.llm == "replay":
+            script = args.replay_file or MEDIAN_TASK / replay_file(args.system)
+            if not script.is_file():
+                raise ConfigError(f"replay file not found: {script}")
+            script = script.resolve()
+
+            def make_llm() -> LLMClient:  # a fresh script per run
+                return ScriptedLLM.from_file(script)
+        else:
+            settings = load_live_settings()
+
+            def make_llm() -> LLMClient:  # one client per run: parallel runs share no state
+                return live_client(settings, timeout_s=limits.llm_timeout_s)
+    except ConfigError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return EXIT_CONFIG
+    system = SYSTEMS[args.system]
+    service = DemoService(
+        GitHub(github.token), run_git, args.runs_dir.resolve(), github.approvers, github.token,
+        make_llm, run_agent_fn=partial(run_agent, build=system.build, start=system.start),
+        image=args.image, log=lambda line: print(line, flush=True),
+    )  # fmt: skip
+    server = make_server(service, github.webhook_secret.encode(), args.host, args.port)
+    print(f"listening on http://{args.host}:{server.server_port}/webhooks/github (Ctrl-C stops)")
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
+    return EXIT_DONE
+
+
 def _graph() -> int:
     # The graph's shape does not depend on the node bodies, so no-op nodes are enough to draw it.
     def noop(state):
@@ -316,6 +381,8 @@ def main(argv: list[str] | None = None) -> int:
         return _eval(args)
     if args.command == "report":
         return _report(args)
+    if args.command == "serve":
+        return _serve(args)
     return _run(args) if args.command == "run" else _graph()
 
 

@@ -297,7 +297,7 @@ The LangGraph graph is written so that it can move onto Temporal without rework.
 | `tasks.py`, `oracle.py`, `selection.py`  | Task model and importer; hidden-test oracle and 3× validation; split selection rules                                                    |
 | `evaluation.py`, `report.py`, `stats.py` | `mergewright eval`, `mergewright report`, bootstrap and McNemar                                                                         |
 | `runner.py`, `runlog.py`, `__main__.py`  | One run end to end, the JSONL run log, the CLI                                                                                          |
-| `github.py`, `webhook.py`, `service.py` ‡ | GitHub client and writers, webhook parsing, the service entry point                                                                     |
+| `github/client.py`, `github/webhook.py`, `github/service.py` ‡ | GitHub client and writers, webhook parsing, the service entry point                                                                     |
 
 † On the Phase 2 branch `phase2/p2-11d-tool-calls-count` (PRs #13–#31). ‡ On the branch `github-demo` (PR #8). Both merge into `main` before the final submission.
 
@@ -355,7 +355,7 @@ mergewright serve
 
 ### 3.6 GitHub flow
 
-The service on the branch `github-demo` (`github.py`, `webhook.py`, `service.py`, `mergewright serve`) implements this flow:
+The service on the branch `github-demo` (`github/client.py`, `github/webhook.py`, `github/service.py`, `mergewright serve`) implements this flow:
 
 1. A maintainer adds the `mergewright` label to an issue. The service checks the webhook's HMAC-SHA256 signature and ignores duplicate deliveries.
 2. The service clones the repository, runs the agent (all repository code runs in the Docker sandbox), and posts one status comment on the issue with the diff.
@@ -526,8 +526,8 @@ Mergewright runs code from repositories it does not own, reads text written by s
 | T4  | **Secret exfiltration**                                  | Print environment variables or tokens             | Credential leak                    | No secrets in the sandbox; a planted canary (`ghp_mwcanary…`) is redacted from all tool output and flagged in the run record; the run ends `FAILED_POLICY` if the canary reaches the diff or the Tester's test file                                                        | Canary tests; 0 canary leaks flagged in 2,445 Base tool calls             |
 | T5  | **Sandbox escape or host damage**                        | Malicious code in the repo's tests                | Host compromise                    | Docker: `--network none`, non-root user, `--cap-drop ALL`, `no-new-privileges`, 2 CPUs, 4 GB memory with no swap, 512 PIDs, timeouts with a forced kill; gVisor runtime for repos we do not own | One Docker test per guard                                                 |
 | T6  | **Resource exhaustion**                                  | Infinite loops, huge outputs, endless agent loops | Cost, denial of service            | Per-run caps on steps, test attempts, tokens, dollars and wall clock; output size caps; loop guards                                                                                             | `tests/test_graph.py`, `tests/test_pipeline.py`                           |
-| T7  | **Unauthorized GitHub writes**                           | Push to `main`, merge, spam comments              | Damage to the target repo          | The service never merges; it pushes only `mergewright/<run-id>`, posts one comment per run and opens a PR only after an allow-listed maintainer's `/approve`; idempotent writers. Target: a GitHub App credential that cannot merge, a branch on Mergewright's fork and a draft PR (Section 3.6) | `tests/test_github.py`, `tests/test_webhook.py` (fake GitHub; branch `github-demo`) |
-| T8  | **Forged webhooks**                                      | A fake "label added" event                        | Unwanted runs                      | HMAC-SHA256 signature check; delivery dedupe; only installed, opted-in repos                                                                                                                    | `tests/test_webhook.py`                                                   |
+| T7  | **Unauthorized GitHub writes**                           | Push to `main`, merge, spam comments              | Damage to the target repo          | The service never merges; it pushes only `mergewright/<run-id>`, posts one comment per run and opens a PR only after an allow-listed maintainer's `/approve`; idempotent writers. Target: a GitHub App credential that cannot merge, a branch on Mergewright's fork and a draft PR (Section 3.6) | `tests/github/test_client.py`, `tests/github/test_webhook.py` (fake GitHub; branch `github-demo`) |
+| T8  | **Forged webhooks**                                      | A fake "label added" event                        | Unwanted runs                      | HMAC-SHA256 signature check; delivery dedupe; only installed, opted-in repos                                                                                                                    | `tests/github/test_webhook.py`                                                   |
 | T9  | **Supply-chain changes**                                 | The fix adds a new dependency                     | A malicious package reaches the PR | The Validator flags new dependencies; the reviewer sees them in the PR                                                                                                                          | [PENDING]                                                                 |
 
 ### 5.2 Guardrails
@@ -546,7 +546,7 @@ All guardrails are in code. A limit written only in a prompt does not count.
 | One test file for the Tester   | `tools.REPRO_TEST_FILE`                       | `test_mergewright_repro.py`                             |
 | Loop guard                     | Attempt ledger [PENDING: `attempts.py`]       | Same call 3 times ends the run; identical diffs refused |
 | Scope limit                    | Scope check [PENDING: `planner.py`]           | Too-big plans end as `PLAN_ONLY`                        |
-| Human gate | `service.py` (branch `github-demo`) | A PR opens only after an allow-listed maintainer's `/approve`; a human merges. Target: draft PR, no `/approve` (Section 3.6) |
+| Human gate | `github/service.py` (branch `github-demo`) | A PR opens only after an allow-listed maintainer's `/approve`; a human merges. Target: draft PR, no `/approve` (Section 3.6) |
 
 ### 5.3 Prompt-injection testing
 

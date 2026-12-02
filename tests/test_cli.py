@@ -6,6 +6,7 @@ import pytest
 import mergewright.__main__ as cli
 from mergewright.__main__ import EXIT_CONFIG, EXIT_DONE, EXIT_FAILED, main
 from mergewright.environments import DEFAULT_IMAGE
+from mergewright.evaluation import SYSTEMS
 from tests.conftest import BUGGY_LINE, EXAMPLES_DIR, REPO_ROOT
 from tests.fakes import DIGEST, ROW_FILE, TASK_ID, has_image, make_task, mark_valid
 
@@ -152,3 +153,50 @@ def test_eval_checks_its_inputs_before_any_run(tmp_path: Path, capsys):
     assert "--k and --jobs must be at least 1" in err
     assert "not in split dev: org__r-9" in err
     assert not (tmp_path / "results").exists()
+
+
+@pytest.mark.parametrize("system", ["base", "b_t", "b_tp", "s2"])
+def test_serve_runs_the_chosen_system_with_its_own_replay(system: str, monkeypatch):
+    served = {}
+
+    class FakeServer:
+        server_port = 0
+
+        def serve_forever(self):
+            raise KeyboardInterrupt  # Ctrl-C at once
+
+        def server_close(self):
+            pass
+
+    def fake_service(*args, **kwargs):
+        served.update(kwargs, make_llm=args[5])
+
+    for key in ("GITHUB_TOKEN", "GITHUB_WEBHOOK_SECRET", "MERGEWRIGHT_APPROVERS"):
+        monkeypatch.setenv(key, "placeholder")
+    monkeypatch.setattr(cli, "load_dotenv", lambda *args: None)
+    monkeypatch.setattr(cli, "DemoService", fake_service)
+    monkeypatch.setattr(cli, "make_server", lambda *args: FakeServer())
+
+    assert main(["serve", "--llm", "replay", "--system", system]) == EXIT_DONE
+
+    run = served["run_agent_fn"].keywords
+    assert run["build"] is SYSTEMS[system].build and run["start"] is SYSTEMS[system].start
+    assert served["make_llm"]() is not served["make_llm"]()  # a fresh script per run
+
+
+def test_serve_refuses_a_system_that_writes_no_fix(capsys):
+    with pytest.raises(SystemExit):
+        main(["serve", "--llm", "replay", "--system", "tester-only"])
+    assert "invalid choice" in capsys.readouterr().err
+
+
+def test_serve_without_github_settings_fails_fast(tmp_path: Path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)  # no .env here
+    for key in ("GITHUB_TOKEN", "GITHUB_WEBHOOK_SECRET", "MERGEWRIGHT_APPROVERS"):
+        monkeypatch.delenv(key, raising=False)
+    monkeypatch.setenv("GITHUB_TOKEN", "placeholder")
+
+    code = main(["serve", "--llm", "replay"])
+
+    assert code == EXIT_CONFIG
+    assert "GITHUB_WEBHOOK_SECRET, MERGEWRIGHT_APPROVERS" in capsys.readouterr().err
