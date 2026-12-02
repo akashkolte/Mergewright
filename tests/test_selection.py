@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from mergewright.selection import (
+from mergewright.evaluation.selection import (
     HELD_OUT_PER_REPO,
     dev_candidates,
     dev_rule_failures,

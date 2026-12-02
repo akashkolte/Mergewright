@@ -9,9 +9,9 @@ from pathlib import Path
 
 import pytest
 
-from mergewright.repro import check_reproduction, crash_lines, judge_run, repro_section
+from mergewright.agent.repro import check_reproduction, crash_lines, judge_run, repro_section
+from mergewright.agent.tools import REPRO_TEST_FILE
 from mergewright.sandbox import ExecResult
-from mergewright.tools import REPRO_TEST_FILE
 from tests.fakes import LocalSandbox, ScriptedSandbox
 
 REPRO_PATH = f"tests/{REPRO_TEST_FILE}"

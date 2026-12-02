@@ -8,9 +8,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from mergewright.config import Limits
-from mergewright.environments import Environment
-from mergewright.graph import (
+from mergewright.agent.graph import (
     AgentDeps,
     AgentState,
     GraphBuilder,
@@ -19,11 +17,13 @@ from mergewright.graph import (
     recursion_limit,
     start_base,
 )
+from mergewright.agent.runlog import RunLog
+from mergewright.agent.tools import Workspace
+from mergewright.config import Limits
+from mergewright.environments import Environment
 from mergewright.llm import LLMClient
-from mergewright.runlog import RunLog
 from mergewright.sandbox import CanaryLeakError
 from mergewright.testing import run_tests
-from mergewright.tools import Workspace
 
 
 @dataclass

@@ -16,7 +16,7 @@ import pytest
 from mergewright import __main__ as cli
 from mergewright.__main__ import EXIT_DONE, main
 from mergewright.environments import DEFAULT_IMAGE
-from mergewright.evaluation import run_eval
+from mergewright.evaluation.harness import run_eval
 from mergewright.oracle import validate_task
 from mergewright.tasks import Task, load_tasks
 from tests.fakes import has_image

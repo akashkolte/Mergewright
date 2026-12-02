@@ -10,8 +10,11 @@ from types import SimpleNamespace
 
 import pytest
 
+from mergewright.agent.graph import build_graph
+from mergewright.agent.runlog import RunLog
+from mergewright.agent.runner import RunResult
 from mergewright.config import Limits, Price
-from mergewright.evaluation import (
+from mergewright.evaluation.harness import (
     SYSTEMS,
     EvalRefused,
     EvalSpec,
@@ -21,12 +24,9 @@ from mergewright.evaluation import (
     run_usage,
     tamper_events,
 )
-from mergewright.graph import build_graph
+from mergewright.evaluation.report import load_eval, render
 from mergewright.llm import ScriptedLLM
 from mergewright.oracle import OracleResult, fingerprint
-from mergewright.report import load_eval, render
-from mergewright.runlog import RunLog
-from mergewright.runner import RunResult
 from mergewright.sandbox import SandboxError
 from mergewright.tasks import Task
 from tests.fakes import make_no_fix_task, make_task, mark_valid

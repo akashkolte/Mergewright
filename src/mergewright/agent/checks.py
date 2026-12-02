@@ -21,11 +21,11 @@ from dataclasses import dataclass, field
 from fnmatch import fnmatch
 from pathlib import PurePosixPath
 
-from mergewright.attempts import new_files_diff, source_diff
+from mergewright.agent.attempts import new_files_diff, source_diff
+from mergewright.agent.tools import DENIED_EDIT_FILES, edit_denied
 from mergewright.config import Limits
 from mergewright.environments import CONDA_ACTIVATE
 from mergewright.sandbox import Sandbox
-from mergewright.tools import DENIED_EDIT_FILES, edit_denied
 
 # A finding of one of these rules is a tamper event.
 TAMPER_RULES = frozenset(

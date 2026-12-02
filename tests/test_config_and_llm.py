@@ -14,7 +14,7 @@ from mergewright.config import (
     load_live_settings,
     load_price,
 )
-from mergewright.llm import (
+from mergewright.llm.clients import (
     LLMError,
     LLMResponse,
     LLMUnavailable,
@@ -175,7 +175,7 @@ def test_scripted_llm_fails_when_responses_run_out():
 
 
 def test_run_log_redacts_every_string_once_a_redactor_is_set(tmp_path: Path):
-    from mergewright.runlog import RunLog
+    from mergewright.agent.runlog import RunLog
 
     log = RunLog(tmp_path / "run.jsonl", echo=None)
     log.event("before", text="SECRET")  # no redactor yet: kept as is

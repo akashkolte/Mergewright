@@ -192,7 +192,7 @@ The tests marked `docker` (sandbox guards and the end-to-end runs) need Docker, 
 
 This section shows the Base graph, which `mergewright run` uses. The `s2` state machine (Tester, Planner, Coder, Validator and every end state) is in [docs/design/architecture.md](docs/design/architecture.md) §2.
 
-The Base graph is a LangGraph `StateGraph`, defined in `build_graph()` in [src/mergewright/graph.py](src/mergewright/graph.py). Print it from the code with:
+The Base graph is a LangGraph `StateGraph`, defined in `build_graph()` in [src/mergewright/agent/graph.py](src/mergewright/agent/graph.py). Print it from the code with:
 
 ```bash
 mergewright graph
@@ -243,7 +243,7 @@ Each run writes `runs/<run_id>/run.jsonl`, one JSON object per line. Events: `ru
 
 | Path | Contents |
 |---|---|
-| `src/mergewright/` | The Base agent (`graph.py`, `tools.py`, `llm.py`, `prompts.py`, `runner.py`), the `s2` agents and checks (`pipeline.py`, `planner.py`, `repro.py`, `checks.py`, `attempts.py`, `repomap.py`), the GitHub flow (`github/`), the sandbox (`sandbox/`, `environments.py`), tasks and oracle (`tasks.py`, `oracle.py`, `testing.py`, `selection.py`), evaluation and reports (`evaluation.py`, `report.py`, `stats.py`) and the command line (`__main__.py`) |
+| `src/mergewright/` | `agent/` (the Base agent and the `s2` agents: graph, pipeline, tools, prompts, planner, checks, runner), `llm/` (model clients), `evaluation/` (eval harness, report, stats, dev rule), `github/` (the GitHub flow), `sandbox/` and the verdict code at the top (`environments.py`, `tasks.py`, `oracle.py`, `testing.py`), `config.py` and the command line (`__main__.py`). A folder-by-folder map is in [src/mergewright/README.md](src/mergewright/README.md) |
 | `tests/` | The project's tests; shared fakes and fixtures in `tests/fakes.py` |
 | `eval/` | Tasks (`eval/tasks/`) and the eval plan (`eval/PLAN.md`) |
 | `results/` | Committed eval results, one folder per run. Index: [results/README.md](results/README.md) |

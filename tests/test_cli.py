@@ -6,7 +6,7 @@ import pytest
 import mergewright.__main__ as cli
 from mergewright.__main__ import EXIT_CONFIG, EXIT_DONE, EXIT_FAILED, main
 from mergewright.environments import DEFAULT_IMAGE
-from mergewright.evaluation import SYSTEMS
+from mergewright.evaluation.harness import SYSTEMS
 from tests.conftest import BUGGY_LINE, EXAMPLES_DIR, REPO_ROOT
 from tests.fakes import DIGEST, ROW_FILE, TASK_ID, has_image, make_task, mark_valid
 

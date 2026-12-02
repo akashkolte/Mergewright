@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from mergewright.checks import check_diff
+from mergewright.agent.checks import check_diff
 from mergewright.config import Limits
 
 REPRO = "tests/test_mergewright_repro.py"

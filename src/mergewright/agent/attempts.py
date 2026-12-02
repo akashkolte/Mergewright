@@ -12,8 +12,8 @@ import json
 from dataclasses import asdict, dataclass
 from typing import Any
 
-from mergewright.repro import diff_sections
-from mergewright.runlog import RunLog
+from mergewright.agent.repro import diff_sections
+from mergewright.agent.runlog import RunLog
 
 _MAX_LISTED = 10  # failing tests and files shown per attempt
 _MAX_NOTE_CHARS = 200

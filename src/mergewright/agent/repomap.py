@@ -23,7 +23,7 @@ import re
 from collections.abc import Sequence
 from pathlib import Path
 
-from mergewright.repro import crash_lines
+from mergewright.agent.repro import crash_lines
 from mergewright.testing import SKIP_DIRS
 
 _NO_SYMBOLS = "(classes and functions left out: the map is too long; use search_code to find them)"

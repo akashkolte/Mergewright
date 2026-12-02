@@ -12,11 +12,8 @@ from types import SimpleNamespace
 import pytest
 from langgraph.graph import END
 
-from mergewright.config import Limits
-from mergewright.evaluation import SYSTEMS
-from mergewright.graph import AgentDeps, recursion_limit
-from mergewright.llm import LLMResponse, ScriptedLLM, ToolCall
-from mergewright.pipeline import (
+from mergewright.agent.graph import AgentDeps, recursion_limit
+from mergewright.agent.pipeline import (
     build_bt_graph,
     build_btp_graph,
     build_s2_graph,
@@ -38,11 +35,14 @@ from mergewright.pipeline import (
     start_planner_step,
     start_replan_step,
 )
-from mergewright.prompts import TESTER_SYSTEM_PROMPT
-from mergewright.runlog import RunLog
+from mergewright.agent.prompts import TESTER_SYSTEM_PROMPT
+from mergewright.agent.runlog import RunLog
+from mergewright.agent.tools import REPRO_TEST_FILE, Workspace
+from mergewright.config import Limits
+from mergewright.evaluation.harness import SYSTEMS
+from mergewright.llm import LLMResponse, ScriptedLLM, ToolCall
 from mergewright.sandbox import CanaryLeakError
 from mergewright.sandbox.canary import Canary
-from mergewright.tools import REPRO_TEST_FILE, Workspace
 from tests.fakes import LocalSandbox
 
 REPRO_PATH = f"tests/{REPRO_TEST_FILE}"
