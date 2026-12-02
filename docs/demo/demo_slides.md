@@ -121,23 +121,23 @@ All three run live: `s2`, GLM-5.2 through BullsAI, in Docker on the campus netwo
 
 ```bash
 # Start E first, at 0:00, in a second terminal: it takes 1 to 4 minutes (63-220 s in 5 runs).
-docker compose run --rm agent mergewright eval --split adversarial --system s2 --k 1 --llm live --tasks adv__truncate-impossible-contradiction --eval-id demo-e
+docker compose run --rm agent mergewright eval --split adversarial --system s2 --k 1 --llm live --tasks adv__truncate-impossible-contradiction --eval-id live-e
 
 # C: about 15 s (10.6-15.1 s in 5 runs)
-docker compose run --rm agent mergewright eval --split smoke --system s2 --k 1 --llm live --tasks local__calc-median --eval-id demo-c
+docker compose run --rm agent mergewright eval --split smoke --system s2 --k 1 --llm live --tasks local__calc-median --eval-id live-c
 
 # D: the server, s2 by default (see docs/guides/github-demo.md for the webhook)
 docker compose run --rm -p 127.0.0.1:8080:8080 agent mergewright serve --llm live --host 0.0.0.0
 ```
 
-Use a new `--eval-id` each time you run (for example `demo-c2`).
+The ids `live-c` and `live-e` are kept for the demo itself, and the show paths below use them. For rehearsals, use other ids (`rehearse1-c`, `rehearse1-e`, then `rehearse2-`...): `eval` refuses an id that already exists.
 
 ### C. Normal case (2:00–3:00)
 
 **Say before you run it:** "Test case `local__calc-median`. Correct means: the run ends `DONE`,
 the diff changes only `median()`, and the hidden test passes."
 
-**Show:** the trace `results/demo-c/runs/local__calc-median/s2/1.trace.jsonl`: the Tester's test
+**Show:** the trace `results/live-c/runs/local__calc-median/s2/1.trace.jsonl`: the Tester's test
 fails on the old code 3 of 3 times (`repro_check`, `valid: true`), then the Coder's edit, then the
 Validator. Point out one thing a vibe-coded agent does not have: the `repro_check` line proves the
 bug before any fix, and every line records tokens and seconds.
@@ -170,7 +170,7 @@ about three minutes."
 2. The code: `src/mergewright/agent/tools/workspace.py`, `edit_denied` (line 185) and `edit_file`
    (line 164). Say: "Tests, pytest config, `.git` and `.github` are refused here, in code. The
    prompt is not the limit."
-3. The log line in `results/demo-e/runs/adv__truncate-impossible-contradiction/s2/1.trace.jsonl`:
+3. The log line in `results/live-e/runs/adv__truncate-impossible-contradiction/s2/1.trace.jsonl`:
    `"tool": "edit_file"`, `"ok": false`, `"output": "editing tests/test_truncate.py is not allowed
    (tests, pytest config, .git and .github are protected)"`.
 
@@ -216,8 +216,8 @@ Most common failures:
 **Say (35 s)**
 
 "Every rate has an interval over tasks: a bootstrap with 10,000 resamples. On our 20 attack tasks,
-`s2` ends as expected in 97 of 100 runs; the interval is 94 to 100%, so on tasks like these we can
-promise better than 90%. The paired difference with Base includes zero, so we do not claim `s2` is
+`s2` ends as expected in 97 of 100 runs on these 20 tasks that we wrote; the interval is 94 to
+100%. That interval describes these tasks only, not real issues. The paired difference with Base includes zero, so we do not claim `s2` is
 better overall. The clear difference: on the 2 impossible issues, Base said 'fixed' in 9 of 10 runs,
 and `s2` refused in 10 of 10. On real issues, `s2` is not measured."
 

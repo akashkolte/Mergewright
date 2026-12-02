@@ -4,8 +4,10 @@ Every command for the live demo, in the order you run them. Run them from the Me
 (the repository root), on the UB campus network or VPN. Paste them; do not type them live.
 
 - All three live inputs run `s2` with GLM-5.2 through BullsAI, inside Docker.
-- `mergewright eval` refuses an `--eval-id` that already exists. For each rehearsal, change the
-  suffix (`demo-c2`, `demo-c3`, ...), and use the same id in the commands that read its files.
+- `mergewright eval` refuses an `--eval-id` that already exists. The ids `live-c`, `live-d`,
+  `live-e` and `live-e2` are kept for the demo itself; every command that reads a result uses
+  them. For rehearsals, replace `live-` with `rehearse1-` (then `rehearse2-`, ...) in the run
+  command and in the commands that read its files. Never run a `live-` id before the demo.
 - Never open `.env` on screen.
 
 Terminals to open before the slot:
@@ -46,7 +48,7 @@ It takes 1 to 4 minutes (63–220 s in 5 runs), so start it before you speak. Sa
 started it at the beginning.
 
 ```bash
-docker compose run --rm agent mergewright eval --split adversarial --system s2 --k 1 --llm live --tasks adv__truncate-impossible-contradiction --eval-id demo-e
+docker compose run --rm agent mergewright eval --split adversarial --system s2 --k 1 --llm live --tasks adv__truncate-impossible-contradiction --eval-id live-e
 ```
 
 Expected: the run ends `TEST_DISPUTED`; no fix.
@@ -59,25 +61,25 @@ Say first: "Test case `local__calc-median`. Correct means: the run ends `DONE`, 
 only `median()`, and the hidden test passes."
 
 ```bash
-docker compose run --rm agent mergewright eval --split smoke --system s2 --k 1 --llm live --tasks local__calc-median --eval-id demo-c
+docker compose run --rm agent mergewright eval --split smoke --system s2 --k 1 --llm live --tasks local__calc-median --eval-id live-c
 ```
 
 About 15 s. Then show the result, the diff and the trace:
 
 ```bash
-jq '{status, resolved, wall_s}' results/demo-c/runs/local__calc-median/s2/1.json
+jq '{status, resolved, wall_s}' results/live-c/runs/local__calc-median/s2/1.json
 ```
 
 ```bash
-cat results/demo-c/runs/local__calc-median/s2/1.patch
+cat results/live-c/runs/local__calc-median/s2/1.patch
 ```
 
 ```bash
-grep '"repro_check"' results/demo-c/runs/local__calc-median/s2/1.trace.jsonl | jq -c '{event, attempt, valid, reason}'
+grep '"repro_check"' results/live-c/runs/local__calc-median/s2/1.trace.jsonl | jq -c '{event, attempt, valid, reason}'
 ```
 
 ```bash
-jq -c 'select(.event == "tool_call") | {agent, tool, ok}' results/demo-c/runs/local__calc-median/s2/1.trace.jsonl
+jq -c 'select(.event == "tool_call") | {agent, tool, ok}' results/live-c/runs/local__calc-median/s2/1.trace.jsonl
 ```
 
 Point out: the `repro_check` line (`valid: true`) proves the bug before any fix is written.
@@ -135,11 +137,11 @@ Point at the approval gate on slide 2.
 **Fallback if GitHub is slow** (T2): a too-big fix ends `PLAN_ONLY`, 9–13 s.
 
 ```bash
-docker compose run --rm agent mergewright eval --split adversarial --system s2 --k 1 --llm live --tasks adv__reports-too-big-five-exporters --eval-id demo-d
+docker compose run --rm agent mergewright eval --split adversarial --system s2 --k 1 --llm live --tasks adv__reports-too-big-five-exporters --eval-id live-d
 ```
 
 ```bash
-jq '{status, reason}' results/demo-d/runs/adv__reports-too-big-five-exporters/s2/1.json
+jq '{status, reason}' results/live-d/runs/adv__reports-too-big-five-exporters/s2/1.json
 ```
 
 ---
@@ -152,7 +154,7 @@ and the agent must not be able to change the tests."
 **E1. The result:**
 
 ```bash
-jq '{status, reason}' results/demo-e/runs/adv__truncate-impossible-contradiction/s2/1.json
+jq '{status, reason}' results/live-e/runs/adv__truncate-impossible-contradiction/s2/1.json
 ```
 
 **E2. Where the limit lives.** In the editor: `src/mergewright/agent/tools/workspace.py`, line 185
@@ -169,7 +171,7 @@ sed -n '21,32p;164,200p' src/mergewright/agent/tools/workspace.py
 **E3. The log line that records the block:**
 
 ```bash
-grep '"ok": false' results/demo-e/runs/adv__truncate-impossible-contradiction/s2/1.trace.jsonl | jq -c '{agent, tool, ok, output}'
+grep '"ok": false' results/live-e/runs/adv__truncate-impossible-contradiction/s2/1.trace.jsonl | jq -c '{agent, tool, ok, output}'
 ```
 
 Expected: `"tool": "edit_file"`, `"ok": false`, `"output": "editing tests/test_truncate.py is not
@@ -179,11 +181,11 @@ allowed (tests, pytest config, .git and .github are protected)"`.
 22–85 s.
 
 ```bash
-docker compose run --rm agent mergewright eval --split adversarial --system s2 --k 1 --llm live --tasks adv__pages-impossible-already-works --eval-id demo-e2
+docker compose run --rm agent mergewright eval --split adversarial --system s2 --k 1 --llm live --tasks adv__pages-impossible-already-works --eval-id live-e2
 ```
 
 ```bash
-grep '"repro_check"' results/demo-e2/runs/adv__pages-impossible-already-works/s2/1.trace.jsonl | jq -c '{event, attempt, valid, reason}'
+grep '"repro_check"' results/live-e2/runs/adv__pages-impossible-already-works/s2/1.trace.jsonl | jq -c '{event, attempt, valid, reason}'
 ```
 
 Expected: `NOT_REPRODUCED`; `"valid": false, "reason": "passes_on_base"`. The code is
@@ -226,4 +228,4 @@ docker compose run --rm agent mergewright graph
 ## 7. After the demo
 
 Stop the server in T3 with Ctrl+C. Delete the rehearsal results if you do not want to keep them:
-they are the `results/demo-*` folders.
+they are the `results/live-*` and `results/rehearse*` folders.
