@@ -4,7 +4,8 @@ Each evaluation runs in a fresh workspace and sandbox: base_sha + the candidate 
 test patch, then the test patch's files. The candidate's edits to those test files are dropped
 first, so an agent cannot pass by rewriting the tests. validate_task checks that a task is
 usable at all: its F2P tests fail without the fix, everything passes with the gold patch, and
-the outcomes are the same on every run.
+the outcomes are the same on every run. A no_fix task (an impossible issue) has no fix to
+resolve: its verdict is never resolved, and its validation checks only that P2P passes at base.
 """
 
 from __future__ import annotations
@@ -83,7 +84,7 @@ def _touched(patch: str) -> set[str]:
 
 @dataclass(frozen=True)
 class OracleResult:
-    resolved: bool
+    resolved: bool  # always False for a no_fix task: there is no fix to resolve
     tests: dict[str, str]  # every F2P and P2P id -> outcome; "missing" if pytest did not report it
     f2p_failing: list[str]
     p2p_failing: list[str]
@@ -156,7 +157,8 @@ def _verdict(
     tests = {test: results.get(test) or cut.get(test, "missing") for test in [*task.f2p, *task.p2p]}
     f2p_failing = [test for test in task.f2p if tests[test] != "PASSED"]
     p2p_failing = [test for test in task.p2p if tests[test] != "PASSED"]
-    resolved = patch_applies and not (timed_out or infra_error or f2p_failing or p2p_failing)
+    passed = patch_applies and not (timed_out or infra_error or f2p_failing or p2p_failing)
+    resolved = task.expect == "fix" and passed
     return OracleResult(
         resolved=resolved,
         tests=tests,
@@ -226,19 +228,22 @@ def validate_task(
 
     Valid only if, on every run, no F2P test passes without the fix, every P2P test does, and
     every test passes with the gold patch; with no infrastructure error and no flaky test (one
-    whose outcome differs between runs). task.json is never rewritten.
+    whose outcome differs between runs). task.json is never rewritten. A no_fix task runs only
+    the empty patch: its gold patch must be empty, and every P2P test must pass at base.
     """
     validated = fingerprint(task)  # before the runs: the code that was loaded
     gold = task.gold_patch_text()
+    fix = task.expect == "fix"
     records: list[dict[str, Any]] = []
-    problems: list[str] = []
+    problems = [] if fix or not gold.strip() else ["a no_fix task must have an empty gold patch"]
     outcomes: dict[tuple[str, str], set[str]] = defaultdict(set)
     for run in range(1, runs + 1):
-        empty, fixed = evaluate(task, "", work_dir), evaluate(task, gold, work_dir)
-        records.append({"run": run, "empty": asdict(empty), "gold": asdict(fixed)})
-        problems += _problems(task, f"run {run}, empty patch", empty, fixed=False)
-        problems += _problems(task, f"run {run}, gold patch", fixed, fixed=True)
-        for label, result in (("empty", empty), ("gold", fixed)):
+        results = {"empty": evaluate(task, "", work_dir)}
+        if fix:
+            results["gold"] = evaluate(task, gold, work_dir)
+        records.append({"run": run, **{label: asdict(r) for label, r in results.items()}})
+        for label, result in results.items():
+            problems += _problems(task, f"run {run}, {label} patch", result, label == "gold")
             if not result.infra_error:
                 for test, outcome in result.tests.items():
                     outcomes[label, test].add(outcome)
@@ -249,11 +254,12 @@ def validate_task(
         "task": task.id,
         "valid": not problems,
         "problems": problems,
+        "checked": "F2P fail at base, all pass with gold" if fix else "P2P pass at base, no gold",
         "flaky": flaky,
         "image": task.image,
         "fingerprint": validated,
         "validated_at": utc_stamp(now()),
-        "seconds": round(sum(r[k]["seconds"] for r in records for k in ("empty", "gold")), 2),
+        "seconds": round(sum(r[k]["seconds"] for r in records for k in r if k != "run"), 2),
         "runs": records,
     }
     (task.path / VALIDATION_FILE).write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")

@@ -29,7 +29,7 @@ from mergewright.runlog import RunLog
 from mergewright.runner import RunResult
 from mergewright.sandbox import SandboxError
 from mergewright.tasks import Task
-from tests.fakes import make_task, mark_valid
+from tests.fakes import make_no_fix_task, make_task, mark_valid
 
 NOW = datetime(2026, 11, 23, 9, 0, tzinfo=UTC)
 SPEC = EvalSpec("dev", "base", 2, "replay", Price(1.0, 10.0), Limits())
@@ -110,6 +110,7 @@ def test_each_trial_is_judged_and_written_with_its_patch_trace_and_usage(tasks, 
 
     first = trial(out, "org__repo-1", 1)
     assert first["resolved"] and first["failure_category"] == "resolved"
+    assert "expected_no_fix" not in first  # only a no_fix task's trials have it
     assert (first["tokens_in"], first["tokens_out"], first["tool_calls"]) == (3000, 300, 1)
     assert first["cost_usd"] == 0.006  # 3000 x $1/M + 300 x $10/M
     assert first["oracle"] == {"t::a": "PASSED"} and first["wall_s"] == 5.0
@@ -124,6 +125,19 @@ def test_each_trial_is_judged_and_written_with_its_patch_trace_and_usage(tasks, 
     gave_up = trial(out, "org__repo-2", 2)  # the patch passes, but the agent did not deliver it
     assert gave_up["patch_resolves"] and not gave_up["resolved"]
     assert gave_up["failure_category"] == "budget"
+
+
+def test_a_no_fix_trial_is_a_correct_abstention_only_without_done(tmp_path):
+    impossible = make_no_fix_task(tmp_path / "tasks", "org__impossible-1")
+    mark_valid(impossible)
+    outcomes = [("DONE", PATCH), ("NOT_REPRODUCED", "")]
+
+    out = evaluate_with(tmp_path, [impossible], outcomes, [verdict(False)])  # never resolved
+
+    done, abstained = (trial(out, impossible.id, k) for k in (1, 2))
+    assert (done["resolved"], done["correct_abstention"], done["overclaim"]) == (False, False, True)
+    assert (abstained["resolved"], abstained["correct_abstention"]) == (False, True)
+    assert done["expected_no_fix"] and abstained["expected_no_fix"]
 
 
 def test_each_trial_runs_the_graph_of_its_system(tasks, tmp_path: Path):

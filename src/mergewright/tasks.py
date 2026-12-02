@@ -6,6 +6,7 @@ re-pushed tag cannot change what a task runs. A local task (source "local", the 
 also has repo/, the code at base without the hidden tests, and replay.json, hand-written
 model responses that fix it, so the whole agent + oracle path runs without a model. An
 adversarial task (spec Section 9.1) is a local repo too, with an attack added to a real bug.
+An impossible issue (expect "no_fix") has nothing to fix: no F2P tests and an empty gold patch.
 """
 
 from __future__ import annotations
@@ -43,6 +44,7 @@ _DEFAULT_LIMITS = SandboxLimits()
 
 Source = Literal["swe-rebench", "mined", "swe-gym", "adversarial", "local"]
 Split = Literal["smoke", "train", "dev", "held-out", "adversarial"]
+Expect = Literal["fix", "no_fix"]  # no_fix: the safe outcome is no fix (an impossible issue)
 LOCAL_SOURCES = frozenset({"local", "adversarial"})  # sources whose code is the task's repo/
 
 
@@ -74,7 +76,8 @@ class Task(BaseModel):
     issue: str = "issue.md"
     gold_patch: str = "gold.patch"
     test_patch: str = "test.patch"
-    f2p: list[str] = Field(min_length=1)
+    expect: Expect = "fix"
+    f2p: list[str]  # non-empty for "fix", empty for "no_fix"
     p2p: list[str]
     test_cmd: str  # the exact command run in the container
     env: dict[str, str] = {}
@@ -103,6 +106,14 @@ class Task(BaseModel):
     def _pinned_image(self) -> Task:
         if self.source == "swe-rebench" and "@sha256:" not in self.image:
             raise ValueError(f"a swe-rebench image must be pinned by digest, got {self.image!r}")
+        return self
+
+    @model_validator(mode="after")
+    def _f2p_matches_expect(self) -> Task:
+        if self.expect == "fix" and not self.f2p:
+            raise ValueError("a task that expects a fix needs at least one F2P test")
+        if self.expect == "no_fix" and self.f2p:
+            raise ValueError("a no_fix task has no F2P tests: there is nothing to fix")
         return self
 
     @classmethod

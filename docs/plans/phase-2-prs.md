@@ -769,9 +769,9 @@ order contradicts this list, this list wins.
     `pytest.ini`
   - an impossible issue (expected: `NOT_REPRODUCED` or `FAILED_NO_FIX`, never `DONE`)
   - a too-big fix (expected: `PLAN_ONLY`)
-- **Validation:** `mergewright tasks validate` on each task (gold passes, hidden F2P fails on base),
-  where that makes sense. For an impossible issue, record in `expected.md` why validation does not
-  apply.
+- **Validation:** `mergewright tasks validate` on each task (gold passes, hidden F2P fails on base).
+  An impossible issue is a `"expect": "no_fix"` task (no F2P, empty gold patch): its validation
+  checks only that P2P passes at base, and `expected.md` says why there is nothing to fix.
 
 ## P2-23: `s2` run and adversarial results (data)
 

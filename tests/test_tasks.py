@@ -144,7 +144,6 @@ def test_a_failed_import_leaves_nothing_behind(row, tmp_path: Path, monkeypatch)
         {"id": "../evil"},
         {"id": ".."},
         {"base_sha": "abc123"},
-        {"f2p": []},
         {"image": f"{IMAGE}:latest"},  # swe-rebench images must be pinned by digest
         {"surprise": 1},  # extra fields are refused
         {"env": {"A; rm -rf /": "x"}},  # env names go into a shell command
@@ -153,6 +152,26 @@ def test_a_failed_import_leaves_nothing_behind(row, tmp_path: Path, monkeypatch)
 def test_task_rejects_invalid_fields(overrides):
     with pytest.raises(ValidationError):
         Task(**valid_fields(**overrides))
+
+
+@pytest.mark.parametrize(
+    ("expect", "f2p", "accepted"),
+    [
+        ({}, ["t.py::a"], True),  # no expect: a fix, as in every older task.json
+        ({"expect": "no_fix"}, [], True),
+        ({}, [], False),
+        ({"expect": "fix"}, [], False),
+        ({"expect": "no_fix"}, ["t.py::a"], False),
+        ({"expect": "maybe"}, ["t.py::a"], False),
+    ],
+)
+def test_f2p_must_match_the_expected_outcome(expect, f2p, accepted):
+    fields = valid_fields(f2p=f2p, **expect)
+    if accepted:
+        assert Task(**fields).expect == expect.get("expect", "fix")
+    else:
+        with pytest.raises(ValidationError):
+            Task(**fields)
 
 
 def test_load_refuses_a_folder_not_named_after_the_task(tmp_path: Path):

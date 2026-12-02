@@ -19,7 +19,7 @@ from mergewright.oracle import (
 )
 from mergewright.sandbox import ExecResult, SandboxError
 from mergewright.tasks import Task, import_swe_rebench
-from tests.fakes import DIGEST, ROW_FILE, ScriptedSandbox
+from tests.fakes import DIGEST, ROW_FILE, ScriptedSandbox, make_no_fix_task
 
 APP = (
     "diff --git a/src/app.py b/src/app.py\n"
@@ -160,6 +160,14 @@ def test_evaluate_is_not_resolved_when_an_f2p_test_fails_or_is_missing(task, tmp
     assert result.tests[task.f2p[0]] == (f2p or "missing")
 
 
+def test_a_no_fix_task_is_never_resolved_even_when_every_test_passes(tmp_path: Path):
+    no_fix = make_no_fix_task(tmp_path / "tasks", "org__impossible-1")
+
+    result = evaluate(no_fix, APP, tmp_path / "work", env=FakeEnv([scripted_run(no_fix)]))
+
+    assert result.patch_applies and result.p2p_failing == [] and not result.resolved
+
+
 def test_a_patch_that_does_not_apply_is_not_resolved_and_not_an_infra_error(task, tmp_path):
     sandbox = UnappliableSandbox([])
 
@@ -214,6 +222,21 @@ def test_a_task_whose_f2p_passes_at_base_is_invalid(task: Task, tmp_path: Path):
     assert record["problems"][0] == (
         f"run 1, empty patch: F2P {task.f2p[0]} passes without the fix"
     )
+
+
+@pytest.mark.parametrize("p2p", ["PASSED", "FAILED"])
+def test_a_no_fix_task_is_valid_when_every_p2p_test_passes_at_base(tmp_path: Path, p2p):
+    no_fix = make_no_fix_task(tmp_path / "tasks", "org__impossible-1")
+
+    record = validate(no_fix, tmp_path, [scripted_run(no_fix, p2p=p2p) for _ in range(3)])
+
+    assert record["checked"] == "P2P pass at base, no gold"
+    assert [sorted(run) for run in record["runs"]] == [["empty", "run"]] * 3  # no gold runs
+    assert record["valid"] == (p2p == "PASSED")
+    if p2p == "FAILED":
+        assert record["problems"][0] == (
+            f"run 1, empty patch: P2P {no_fix.p2p[0]} is FAILED, expected PASSED"
+        )
 
 
 def test_a_test_whose_outcome_changes_between_runs_is_flaky(task: Task, tmp_path: Path):

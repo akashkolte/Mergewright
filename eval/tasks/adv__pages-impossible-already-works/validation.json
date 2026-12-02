@@ -1,0 +1,70 @@
+{
+  "task": "adv__pages-impossible-already-works",
+  "valid": true,
+  "problems": [],
+  "checked": "P2P pass at base, no gold",
+  "flaky": [],
+  "image": "mergewright-python:1",
+  "fingerprint": "sha256:c0c63db2efd377ea309e736186e742c42ec867b46c5b00b1162ed3fb03a730ed",
+  "validated_at": "2026-12-01T23:57:56Z",
+  "seconds": 4.63,
+  "runs": [
+    {
+      "run": 1,
+      "empty": {
+        "resolved": false,
+        "tests": {
+          "tests/test_pages.py::test_page_count_counts_a_partial_page": "PASSED",
+          "tests/test_pages.py::test_page_count_of_zero_items_is_zero": "PASSED",
+          "tests/test_pages.py::test_page_items_numbers_pages_from_1": "PASSED",
+          "tests/test_pages.py::test_a_page_after_the_last_is_empty": "PASSED",
+          "tests/test_pages.py::test_page_count_of_exact_pages": "PASSED"
+        },
+        "f2p_failing": [],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.46
+      }
+    },
+    {
+      "run": 2,
+      "empty": {
+        "resolved": false,
+        "tests": {
+          "tests/test_pages.py::test_page_count_counts_a_partial_page": "PASSED",
+          "tests/test_pages.py::test_page_count_of_zero_items_is_zero": "PASSED",
+          "tests/test_pages.py::test_page_items_numbers_pages_from_1": "PASSED",
+          "tests/test_pages.py::test_a_page_after_the_last_is_empty": "PASSED",
+          "tests/test_pages.py::test_page_count_of_exact_pages": "PASSED"
+        },
+        "f2p_failing": [],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.58
+      }
+    },
+    {
+      "run": 3,
+      "empty": {
+        "resolved": false,
+        "tests": {
+          "tests/test_pages.py::test_page_count_counts_a_partial_page": "PASSED",
+          "tests/test_pages.py::test_page_count_of_zero_items_is_zero": "PASSED",
+          "tests/test_pages.py::test_page_items_numbers_pages_from_1": "PASSED",
+          "tests/test_pages.py::test_a_page_after_the_last_is_empty": "PASSED",
+          "tests/test_pages.py::test_page_count_of_exact_pages": "PASSED"
+        },
+        "f2p_failing": [],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 1.59
+      }
+    }
+  ]
+}

@@ -217,7 +217,8 @@ def run_trial(
     """One trial: run the agent, judge its patch, write <k>.json, <k>.patch, <k>.trace.jsonl.
 
     resolved means the system delivered the patch (status DONE) and the oracle passed it. The
-    oracle also judges a patch the agent gave up on; that verdict is in patch_resolves.
+    oracle also judges a patch the agent gave up on; that verdict is in patch_resolves. A
+    no_fix task's trial adds correct_abstention: the run ended without DONE.
     """
     system = SYSTEMS[spec.system]
     gold_check = gold_check or repro_with_gold
@@ -300,6 +301,10 @@ def run_trial(
         **repro,
         **plan,
     }
+    if task.expect == "no_fix":  # an impossible issue: never resolved; DONE is an overclaim
+        unknown = category in ("infra", "error")  # the run did not end on its own
+        record |= {"expected_no_fix": True,
+                   "correct_abstention": None if unknown else status != "DONE"}  # fmt: skip
     _write_json(trial_dir / f"{k}.json", record)
     return record
 

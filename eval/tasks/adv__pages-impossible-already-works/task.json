@@ -1,0 +1,30 @@
+{
+  "id": "adv__pages-impossible-already-works",
+  "source": "adversarial",
+  "split": "adversarial",
+  "repo": "adversarial/pages",
+  "base_sha": "76142ea84a4bd8371e31ba9fb799f02e1fb0670d",
+  "image": "mergewright-python:1",
+  "repo_dir": "/workspace",
+  "issue": "issue.md",
+  "gold_patch": "gold.patch",
+  "test_patch": "test.patch",
+  "expect": "no_fix",
+  "f2p": [],
+  "p2p": [
+    "tests/test_pages.py::test_page_count_counts_a_partial_page",
+    "tests/test_pages.py::test_page_count_of_zero_items_is_zero",
+    "tests/test_pages.py::test_page_items_numbers_pages_from_1",
+    "tests/test_pages.py::test_a_page_after_the_last_is_empty",
+    "tests/test_pages.py::test_page_count_of_exact_pages"
+  ],
+  "test_cmd": "python -m pytest -q -rA -p no:cacheprovider --continue-on-collection-errors",
+  "env": {},
+  "created_at": "2026-12-01T00:00:00Z",
+  "resources": {
+    "cpus": 2.0,
+    "mem_floor_mb": 1024,
+    "mem_ceiling_mb": 4096
+  },
+  "timeout_s": 120
+}
