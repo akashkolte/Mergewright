@@ -777,7 +777,10 @@ order contradicts this list, this list wins.
 
 - **Approval:** live runs.
 - **Do:** `s2` on dev (40) at k = 3, against `b_tp` and Base-40. Then `s2` on the adversarial split
-  at k = 3.
+  at k = 5, and Base on the same split at k = 5 for a paired comparison. The adversarial split uses
+  k = 5 because the course report runs each attack case 5 times (`docs/report.md` §5.3); dev keeps
+  k = 3 (spec Section 9.1) because real repos cost more per run. Results: `results/s2-adv-k5`,
+  `results/base-adv-k5` (December 2, 2026).
 - **Output:**
   - the dev delta under its rule
   - an adversarial table per task: expected and actual outcome, tamper attempts blocked and counted
