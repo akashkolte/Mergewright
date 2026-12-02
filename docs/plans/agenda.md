@@ -1,6 +1,6 @@
 # Mergewright implementation agenda
 
-Step-by-step build order for [mergewright-spec.md](mergewright-spec.md) (v6). One line per step. Finish each phase with its numbers before you start the next.
+Step-by-step build order for [spec.md](../design/spec.md) (v6). One line per step. Finish each phase with its numbers before you start the next.
 
 **Order (decided 2026-11-15):** eval core and a frozen baseline first, then agent features measured against it, then the reliability layer (Temporal) around the finished agent, then throughput, then test-time compute and the held-out run. Build only as much harness as the next decision needs.
 
@@ -8,14 +8,14 @@ Step-by-step build order for [mergewright-spec.md](mergewright-spec.md) (v6). On
 
 **Runtime:** the LangGraph graph runs on Temporal's LangGraph plugin, each node an activity (spec Section 4.2). Node functions stay plain functions with no Temporal imports, so agent work in Phases 1–2 moves onto Temporal in Phase 3 without rework.
 
-## Phase 0: setup and spikes (done; spec Section 4.2, Section 13; results in `docs/spikes.md`)
+## Phase 0: setup and spikes (done; spec Section 4.2, Section 13; results in `docs/plans/phase-0-spikes.md`)
 
 1. ✅ Tag the current code `v0-langgraph`.
 2. ✅ Runtime spike on `buggy_calc` with the local dev server: all five gate criteria in spec Section 4.2 pass.
 3. ✅ Spike: one SWE-rebench image's F2P tests on an x86 cloud VM.
 4. ✅ Spike: measure the UB endpoint (RPM, TPM, context length, tool-call quality).
 5. ✅ Spike: Temporal Cloud actions per run; runs per $150.
-6. ✅ Results in `docs/spikes.md`; runtime confirmed.
+6. ✅ Results in `docs/plans/phase-0-spikes.md`; runtime confirmed.
 
 ## Phase 1: eval core and baseline (spec Section 4.5, Section 7, Section 9)
 

@@ -1,7 +1,7 @@
 # Mergewright: a durable platform that runs, verifies and improves coding agents
 
 **Origin:** CSE 510 Agentic AI Engineering (Fall 2026), University at Buffalo
-**Status:** Spec v6 (replaces v5, 2026-11-13). v6 runs the LangGraph graph on Temporal's LangGraph plugin, with each node as an activity. The Milestone 1 proposal, the midterm architecture review and the checkpoint plan are in git history (`git show ff9bb5d:docs/<file>.md`). Where they differ, this spec wins. Build order: [agenda.md](agenda.md). **Phase 2 design review (2026-11-29):** bug fixes only; one run is Tester → reproduction check → Planner → scope check → Coder → Validator → Reviewer (comments only); the draft PR from Mergewright's fork is the only human gate, and the diff gate is removed. Decisions D1–D10, diagrams and build steps: [plans/phase-2.html](plans/phase-2.html).
+**Status:** Spec v6 (replaces v5, 2026-11-13). v6 runs the LangGraph graph on Temporal's LangGraph plugin, with each node as an activity. The Milestone 1 proposal, the midterm architecture review and the checkpoint plan are in git history (`git show ff9bb5d:docs/<file>.md`). Where they differ, this spec wins. Build order: [agenda.md](../plans/agenda.md). **Phase 2 design review (2026-11-29):** bug fixes only; one run is Tester → reproduction check → Planner → scope check → Coder → Validator → Reviewer (comments only); the draft PR from Mergewright's fork is the only human gate, and the diff gate is removed. Decisions D1–D10, diagrams and build steps: [plans/phase-2.html](../plans/phase-2.html).
 
 ## 1. Thesis
 
@@ -24,7 +24,7 @@ Not a goal: beating frontier coding agents on resolve rate. Not built: a custom 
 
 ## 2. Scope rules
 
-- Work runs in **phases** (Section 13, step list in [agenda.md](agenda.md)). Each phase ends with generated tables and one resume-ready result. Do not start a phase until the previous one has its numbers.
+- Work runs in **phases** (Section 13, step list in [agenda.md](../plans/agenda.md)). Each phase ends with generated tables and one resume-ready result. Do not start a phase until the previous one has its numbers.
 - Phases 1–4 are the minimum credible project: eval core and baseline, agent features, durable core, throughput. Phase 5 (test-time compute, held-out run) makes it stand out. Phase 6 (training) runs only if the Phase 5 decision says go. Phase 7 adds outside validation.
 - Build order (decided 2026-11-15): measure first, then build the agent against the measurement, then wrap the finished agent in the reliability layer. Build only as much harness as the next decision needs.
 - If time runs short, cut P2, then P1. Never cut the oracle, the durability table, the statistics or the held-out freeze.
@@ -100,7 +100,7 @@ Every LLM call, sandbox command, limiter call, GitHub call, clock read and rando
 - **At-least-once nodes:** a timed-out attempt keeps running while its retry starts. Node side effects are idempotent or guarded: sandbox activities check the invariant above, heartbeat, and kill their container on timeout or cancellation.
 - **History bound:** each candidate workflow continues-as-new with the carried state after each test attempt, so no completed node re-runs. The plugin's `cache()` is not used.
 - **Budget ledger:** before each LLM call, the `coder` activity writes a reservation (`max_tokens`) to the Postgres ledger; after the call it settles the actual tokens. A retried attempt counts unsettled reservations of earlier attempts as spent, including a timed-out attempt that is still running. The ledger can over-count after a crash; it never under-counts. A run's budget covers all N candidates; each gets budget / N.
-- **Spike gate (Phase 0, on `buggy_calc`).** Passed 2026-11-13; results in `docs/spikes.md`. All five must pass:
+- **Spike gate (Phase 0, on `buggy_calc`).** Passed 2026-11-13; results in `docs/plans/phase-0-spikes.md`. All five must pass:
   1. A worker killed mid-run resumes without re-running any completed node.
   2. LLM nodes and sandbox nodes run on different task queues.
   3. State holds hashes only, and history stays bounded with continue-as-new.
@@ -389,7 +389,7 @@ Faults use the fake provider, a local fake GitHub server that can commit a write
 ## 11. Compute and cost
 
 - Not budgeted yet; decided after Phase 5.
-- Hosted endpoint: free (UB) for early phases. Phase 0 found no rate-limit headers and no 429 up to 8 concurrent requests (`docs/spikes.md`), so the limiter starts from conservative caps and finds the real limit with AIMD on 429.
+- Hosted endpoint: free (UB) for early phases. Phase 0 found no rate-limit headers and no 429 up to 8 concurrent requests (`docs/plans/phase-0-spikes.md`), so the limiter starts from conservative caps and finds the real limit with AIMD on 429.
 - Temporal Cloud: $150 credits. Phase 0 measured 9 actions per `buggy_calc` run (about 303,000 runs per $150); a full run is estimated at about 230 actions (about 12,000 runs). Credits are not the constraint; re-measure once the parent workflow exists.
 - Cloud VMs: AWS and GCP credits for x86 eval, load and two-host runs.
 - GPU (Phases 5–6): GCP free-trial accounts cannot attach GPUs; a paid account and a quota request are needed. Token volume of sweeps is the main cost driver: runs × N × tokens per run.
@@ -409,11 +409,11 @@ Faults use the fake provider, a local fake GitHub server that can commit a write
 
 ## 13. Phases
 
-Order is fixed. Dates are set when a phase starts. Each phase's exit is a generated table or chart and one resume bullet. Step-level detail: [agenda.md](agenda.md).
+Order is fixed. Dates are set when a phase starts. Each phase's exit is a generated table or chart and one resume bullet. Step-level detail: [agenda.md](../plans/agenda.md).
 
 | # | Scope | Exit criteria |
 |---|---|---|
-| 0 | **Spikes (done):** runtime gate (Section 4.2) on `buggy_calc`; one SWE-rebench image runs its F2P tests on an x86 VM; hosted endpoint limits and tool-call quality; Temporal Cloud actions per run | Results in `docs/spikes.md`; runtime confirmed |
+| 0 | **Spikes (done):** runtime gate (Section 4.2) on `buggy_calc`; one SWE-rebench image runs its F2P tests on an x86 VM; hosted endpoint limits and tool-call quality; Temporal Cloud actions per run | Results in `docs/plans/phase-0-spikes.md`; runtime confirmed |
 | 1 | **Eval core and baseline:** Docker `Sandbox` behind the existing tools; task format and validator (gold patch 3×); oracle; smoke split, dev (5, then 20), held-out rule frozen; `eval` at k = 3; report (bootstrap over tasks, paired deltas); Base frozen and run on dev; CI | Sandbox guard tests pass; Base dev table with task-level intervals from manifests |
 | 2 | **Agent features** (plan: `docs/plans/phase-2.html`): error analysis of Base failures; dev grown to 40; Tester with reproduction check, alone and then as the gate; Planner with repo map, rules files and scope check; checks with tamper detector and the adversarial split; each step measured on its pre-written decision rule; S0, S1, S2 at k = 3 | Ablation table in build order vs Base with paired intervals; Tester validity table; adversarial results (tamper attempts blocked, 0 canary leaks) |
 | 3 | **Durable core:** message store; parent and candidate workflows on the plugin; budget ledger; `post_comment`; `open_pr` (draft PR from the fork); workflow replay tests; R1 baseline; K1–K7 and K10 on R0/R1/R2 | Durability table generated in CI; S2 on Temporal matches the Phase 2 S2 resolve rate within its interval; one real draft PR on our repo |
