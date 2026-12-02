@@ -33,7 +33,7 @@ the limit, so the data cannot tell. The p95 rows have no interval; both systems 
 the limit.
 
 Intervals are Wilson score intervals over runs. Runs of the same task are not independent (5 per
-task), so the true intervals are wider than these.
+task), so these intervals may be too narrow.
 
 Notes:
 
