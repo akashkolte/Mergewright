@@ -95,6 +95,9 @@ Comments and the PR appear under your own GitHub account, because the demo uses 
 
 - `/reject not like this` → the comment shows `REJECTED`; no branch, no PR.
 - `/approve` from an account not in `MERGEWRIGHT_APPROVERS` → ignored (only the server log says so).
+- Every `/approve` and `/reject` adds one line to the gate log, `runs/github/gate.jsonl`: time, user,
+  decision, outcome (`approved`, `rejected`, `refused` or `ignored`) and why. Show it with
+  `tail -n 3 runs/github/gate.jsonl`. The server log prints the same line, starting with `gate:`.
 - Remove and add the label again after a run ends → a new run with a new run id.
 - smee's web page lets you redeliver an event: a repeated delivery id is ignored.
 

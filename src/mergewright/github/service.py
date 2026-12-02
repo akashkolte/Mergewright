@@ -12,7 +12,8 @@ login on the allow-list that also has write access on the repo commits the store
 against its sha256) on branch mergewright/<run-id>, pushes only that branch (never forced),
 opens the PR and edits the comment with its link. `/reject <reason>` ends the run. A decision
 that is refused (wrong user, no write access, no run waiting) is only logged: the comment is
-not changed, so an outsider cannot change it either.
+not changed, so an outsider cannot change it either. Every decision, counted or not, adds one
+line to the gate log (<runs dir>/gate.jsonl): when, who, what they asked and what happened.
 
 The token reaches git only through the environment (GIT_CONFIG_* with an http.extraHeader),
 never in argv or a URL, and never enters the sandbox: the agent works on a copy of the clone
@@ -30,6 +31,7 @@ import threading
 import uuid
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -120,13 +122,16 @@ class DemoService:
         submit: Submit = _start_thread,
         new_run_id: Callable[[], str] = lambda: uuid.uuid4().hex[:8],
         log: Callable[[str], None] = print,
+        clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
         self._github, self._git, self._workdir = github, git, workdir
         self._approvers = frozenset(a.lower() for a in approvers)
         self._token, self._auth = token, git_auth_env(token)
         self._make_llm, self._run_agent, self._image = make_llm, run_agent_fn, image
         self._submit, self._new_run_id, self._log = submit, new_run_id, log
+        self._clock, self.gate_log = clock, workdir / "gate.jsonl"
         self._lock = threading.Lock()
+        self._gate_lock = threading.Lock()  # own lock: _gate is also called under _lock
         self._deliveries: set[str] = set()
         self.runs: dict[str, Run] = {}  # key owner/repo#issue -> latest run
 
@@ -197,25 +202,41 @@ class DemoService:
         key = f"{decision.repo}#{decision.issue}"
         run = self.runs.get(key)
         if run is None or run.state != AWAITING_APPROVAL:
-            self._log(f"{key}: no run awaits approval; decision from {decision.user} ignored")
-            return
-        user = decision.user.lower()
-        if user not in self._approvers:
-            self._log(f"{key}: {decision.user} is not an approver; decision refused")
-            return
+            return self._gate(decision, run, "ignored", "no run awaits approval")
+        if decision.user.lower() not in self._approvers:
+            return self._gate(decision, run, "refused", "not in MERGEWRIGHT_APPROVERS")
         permission = self._github.permission(decision.repo, decision.user)
         if permission not in WRITE_PERMISSIONS:
-            self._log(f"{key}: {decision.user} has {permission} access; decision refused")
-            return
+            return self._gate(decision, run, "refused", f"has {permission} access, not write")
         with self._lock:  # two decisions at once: only the first one acts
             if run.state != AWAITING_APPROVAL:
-                return
+                return self._gate(decision, run, "ignored", "another decision came first")
             run.state = APPROVED if decision.approve else REJECTED
+        self._gate(decision, run, run.state.lower(), decision.reason or "")
         if decision.approve:
             self._guarded(run, self._open_pr)
         else:
             why = f": {decision.reason}" if decision.reason else "."
             self._post(run, REJECTED, f"Rejected by {decision.user}{why}", run.diff)
+
+    def _gate(self, decision: Decision, run: Run | None, outcome: str, why: str) -> None:
+        """Append one decision to the gate log and print it: who, when, what and the result."""
+        entry = {
+            "time": self._clock().isoformat(timespec="seconds"),
+            "repo": decision.repo,
+            "issue": decision.issue,
+            "run_id": run.run_id if run else None,
+            "user": decision.user,
+            "decision": "approve" if decision.approve else "reject",
+            "outcome": outcome,  # approved, rejected, refused or ignored
+            "why": why,
+        }
+        line = json.dumps(entry)
+        with self._gate_lock:
+            self.gate_log.parent.mkdir(parents=True, exist_ok=True)
+            with self.gate_log.open("a", encoding="utf-8") as f:
+                f.write(line + "\n")
+        self._log(f"gate: {line}")
 
     def _open_pr(self, run: Run) -> None:
         if hashlib.sha256(run.diff.encode()).hexdigest() != run.diff_sha256:

@@ -3,6 +3,7 @@ import hashlib
 import hmac
 import json
 import threading
+from datetime import UTC, datetime
 from http.client import HTTPConnection
 from pathlib import Path
 
@@ -67,6 +68,7 @@ def world(tmp_path: Path):
         GitHub(TOKEN, http=fake.client(), api=FakeGitHub.API), git, tmp_path, frozenset({"Alice"}),
         TOKEN, make_llm=lambda: None, run_agent_fn=agent, submit=lambda work: work(),
         new_run_id=lambda: "r1", log=lambda line: None,
+        clock=lambda: datetime(2026, 12, 2, 17, 30, tzinfo=UTC),
     )  # fmt: skip
     return service, fake, git, agent
 
@@ -105,6 +107,31 @@ def test_label_then_approve_opens_one_pr_from_the_run_branch_only(world, tmp_pat
     body = status_comment(fake)  # still exactly one comment
     assert "PR_OPENED" in body and pr["html_url"] in body
     assert service.runs["octo/demo#7"].state == "PR_OPENED"
+
+
+def test_the_gate_log_records_every_decision_with_who_when_and_the_outcome(world):
+    service, fake, _, _ = world
+    service.handle("issue_comment", "d0", said("alice", "/approve"))  # no run yet
+    service.handle("issues", "d1", LABELED)
+
+    service.handle("issue_comment", "d2", said("bob", "/approve"))  # write access, not listed
+    service.handle("issue_comment", "d3", said("alice", "/approve"))
+    service.handle("issue_comment", "d4", said("alice", "/reject too late"))
+
+    lines = service.gate_log.read_text().splitlines()
+    entries = [json.loads(line) for line in lines]
+    assert [(e["user"], e["decision"], e["outcome"]) for e in entries] == [
+        ("alice", "approve", "ignored"),
+        ("bob", "approve", "refused"),
+        ("alice", "approve", "approved"),
+        ("alice", "reject", "ignored"),
+    ]
+    assert entries[1]["why"] == "not in MERGEWRIGHT_APPROVERS"
+    assert entries[2] == {
+        "time": "2026-12-02T17:30:00+00:00", "repo": "octo/demo", "issue": 7, "run_id": "r1",
+        "user": "alice", "decision": "approve", "outcome": "approved", "why": "",
+    }  # fmt: skip
+    assert len(fake.pulls) == 1
 
 
 def test_duplicate_delivery_and_trigger_while_active_are_ignored(world):
