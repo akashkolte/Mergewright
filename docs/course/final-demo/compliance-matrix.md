@@ -31,7 +31,7 @@ Results named below: `results/s2-smoke-k5`, `results/s2-adv-k5`, `results/base-a
 | --- | --- |
 | Performance | A fix that passes the hidden tests (`oracle.py`); few wrong "done" claims; the right refusal or plan when a fix is not possible or too big |
 | Environment | One Python repository with pytest, in a Docker sandbox with no network |
-| Actuators | The tools in `tools.py`. GitHub is written only by code: one status comment, one branch, one PR after `/approve` |
+| Actuators | The tools in `src/mergewright/agent/tools/`. GitHub is written only by code: one status comment, one branch, one PR after `/approve` |
 | Sensors | The issue text, file contents, search results, test results |
 
 **It will not** merge a pull request, edit the tests or their settings, or open a PR without a

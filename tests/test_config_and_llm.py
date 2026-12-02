@@ -14,15 +14,15 @@ from mergewright.config import (
     load_live_settings,
     load_price,
 )
-from mergewright.llm.clients import (
+from mergewright.llm import (
     LLMError,
     LLMResponse,
     LLMUnavailable,
-    OpenAIClient,
     RecordingLLM,
     ScriptedLLM,
     ToolCall,
 )
+from mergewright.llm.openai_client import OpenAIClient
 
 
 def test_load_dotenv_reads_values_and_keeps_existing_ones(tmp_path: Path):

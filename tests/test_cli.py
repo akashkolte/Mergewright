@@ -3,8 +3,10 @@ from pathlib import Path
 
 import pytest
 
-import mergewright.__main__ as cli
-from mergewright.__main__ import EXIT_CONFIG, EXIT_DONE, EXIT_FAILED, main
+import mergewright.cli.serve as cli_serve
+import mergewright.cli.tasks as cli_tasks
+from mergewright.cli import EXIT_CONFIG, EXIT_DONE, EXIT_FAILED, main
+from mergewright.cli.common import replay_file
 from mergewright.environments import DEFAULT_IMAGE
 from mergewright.evaluation.harness import SYSTEMS
 from tests.conftest import BUGGY_LINE, EXAMPLES_DIR, REPO_ROOT
@@ -77,8 +79,8 @@ def test_graph_command_prints_mermaid(capsys):
 def test_tasks_import_then_list(tmp_path: Path, monkeypatch, capsys):
     row = json.loads(ROW_FILE.read_text())
     fetched = []
-    monkeypatch.setattr(cli, "fetch_swe_rebench_row", lambda i: fetched.append(i) or row)
-    monkeypatch.setattr(cli, "resolve_image_digest", lambda image: DIGEST)
+    monkeypatch.setattr(cli_tasks, "fetch_swe_rebench_row", lambda i: fetched.append(i) or row)
+    monkeypatch.setattr(cli_tasks, "resolve_image_digest", lambda image: DIGEST)
     tasks_dir = tmp_path / "tasks"
 
     imported = main(["tasks", "import", TASK_ID, "--split", "dev", "--tasks-dir", str(tasks_dir)])
@@ -100,7 +102,7 @@ def test_tasks_validate_stale_runs_only_missing_and_stale_records(tmp_path, monk
         validated.append(task.id)
         return {"valid": True, "seconds": 1.0, "problems": []}
 
-    monkeypatch.setattr(cli, "validate_task", fake_validate)
+    monkeypatch.setattr(cli_tasks, "validate_task", fake_validate)
 
     listed = main(["tasks", "list", "--tasks-dir", str(tmp_path)])
     states = [line.split("  ")[2] for line in capsys.readouterr().out.splitlines()]
@@ -134,8 +136,8 @@ def test_eval_accepts_only_registered_systems(capsys):
 
 
 def test_each_system_has_its_own_replay_file():
-    assert cli.replay_file("base") == "replay.json"  # Base's file keeps its old name
-    assert cli.replay_file("b_t") == "replay.b_t.json"
+    assert replay_file("base") == "replay.json"  # Base's file keeps its old name
+    assert replay_file("b_t") == "replay.b_t.json"
 
 
 def test_eval_checks_its_inputs_before_any_run(tmp_path: Path, capsys):
@@ -173,9 +175,9 @@ def test_serve_runs_the_chosen_system_with_its_own_replay(system: str, monkeypat
 
     for key in ("GITHUB_TOKEN", "GITHUB_WEBHOOK_SECRET", "MERGEWRIGHT_APPROVERS"):
         monkeypatch.setenv(key, "placeholder")
-    monkeypatch.setattr(cli, "load_dotenv", lambda *args: None)
-    monkeypatch.setattr(cli, "DemoService", fake_service)
-    monkeypatch.setattr(cli, "make_server", lambda *args: FakeServer())
+    monkeypatch.setattr(cli_serve, "load_dotenv", lambda *args: None)
+    monkeypatch.setattr(cli_serve, "DemoService", fake_service)
+    monkeypatch.setattr(cli_serve, "make_server", lambda *args: FakeServer())
 
     assert main(["serve", "--llm", "replay", "--system", system]) == EXIT_DONE
 

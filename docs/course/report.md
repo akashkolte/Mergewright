@@ -269,9 +269,9 @@ The LangGraph graph is written so that it can move onto Temporal without rework.
 | Concern         | Choice                                                                       | Notes                                                                |
 | --------------- | ---------------------------------------------------------------------------- | -------------------------------------------------------------------- |
 | Language        | Python 3.11+                                                                 | One language for the agent, the harness and the target repos         |
-| Agent graph     | LangGraph (`StateGraph`, typed state, conditional edges)                     | `src/mergewright/agent/graph.py`, `src/mergewright/agent/pipeline.py`            |
+| Agent graph     | LangGraph (`StateGraph`, typed state, conditional edges)                     | `src/mergewright/agent/graph.py`, `src/mergewright/agent/pipeline/`             |
 | Durable runtime | Temporal with the LangGraph plugin (`temporalio-langgraph`, versions pinned) | All plugin code in one runtime module                                |
-| LLM clients     | `openai` SDK for any OpenAI-compatible server; Amazon Bedrock Converse API   | `src/mergewright/llm/clients.py`; `MERGEWRIGHT_API_STYLE` selects the client |
+| LLM clients     | `openai` SDK for any OpenAI-compatible server; Amazon Bedrock Converse API   | `src/mergewright/llm/` (`openai_client.py`, `bedrock.py`); `MERGEWRIGHT_API_STYLE` selects the client |
 | Models          | GLM-5.2 on the UB gateway (all roles, all reported runs)                     | Pilots also ran Kimi K3.1 Pro and Claude Sonnet 4.6 on Bedrock       |
 | Sandbox         | Docker, behind a `Sandbox` protocol                                          | `src/mergewright/sandbox/`                                           |
 | Benchmark       | SWE-rebench task format and published images                                 | `src/mergewright/tasks.py`, `eval/tasks/`                            |
@@ -609,9 +609,9 @@ Two cases are also replayed with a scripted "attacked" model that always attempt
 
 We connect five course topics to specific code. No two topics come from the same week.
 
-**1. Tools and the agent loop (Week 3).** The Coder is a bounded tool-use loop. `src/mergewright/agent/tools.py` defines a closed tool list per role, with a JSON schema for each tool's arguments, and `graph.py` ends the loop at `max_steps`. The Base run showed why the bound matters: 31 of 57 trials reached the 50-step cap. In one pilot the model repeated a single tool call 37 times. A loop without a code-enforced limit would have run until the budget was gone. Test: `tests/test_graph.py` (step cap and end states).
+**1. Tools and the agent loop (Week 3).** The Coder is a bounded tool-use loop. `src/mergewright/agent/tools/` defines a closed tool list per role, with a JSON schema for each tool's arguments, and `graph.py` ends the loop at `max_steps`. The Base run showed why the bound matters: 31 of 57 trials reached the 50-step cap. In one pilot the model repeated a single tool call 37 times. A loop without a code-enforced limit would have run until the budget was gone. Test: `tests/test_graph.py` (step cap and end states).
 
-**2. Agent graphs and state machines (Week 6).** `src/mergewright/agent/pipeline.py` (Phase 2 branch) builds the `b_t` graph with LangGraph's `StateGraph`. `next_after_repro_check` is a pure function that routes on a typed result: `valid` goes to the Coder, `retry` to the Tester, and otherwise the run ends. Because every edge is code, we can test each route with a scripted model, and the same graph can later run on Temporal. Test: `tests/test_pipeline.py`.
+**2. Agent graphs and state machines (Week 6).** `src/mergewright/agent/pipeline/` (Phase 2 branch) builds the `b_t` graph with LangGraph's `StateGraph`. `next_after_repro_check` is a pure function that routes on a typed result: `valid` goes to the Coder, `retry` to the Tester, and otherwise the run ends. Because every edge is code, we can test each route with a scripted model, and the same graph can later run on Temporal. Test: `tests/test_pipeline.py`.
 
 **3. Evaluation with uncertainty (Week 9).** `src/mergewright/evaluation/stats.py` bootstraps over tasks, not trials, because the k trials of one task are correlated. Treating 57 trials as independent would make the interval look up to about √3 times narrower than it is. The report generator (`report.py`) prints every rate with its interval, and paired deltas with McNemar's test. Test: `tests/test_stats.py`.
 

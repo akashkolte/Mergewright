@@ -10,14 +10,9 @@ import pytest
 
 from mergewright.agent.tools import CODER_TOOLS, TOOLS
 from mergewright.config import ConfigError, LiveSettings, load_live_settings
-from mergewright.llm.clients import (
-    BedrockConverseClient,
-    LLMError,
-    LLMUnavailable,
-    OpenAIClient,
-    converse_request,
-    live_client,
-)
+from mergewright.llm import LLMError, LLMUnavailable, live_client
+from mergewright.llm.bedrock import BedrockConverseClient, converse_request
+from mergewright.llm.openai_client import OpenAIClient
 
 SETTINGS = LiveSettings(
     model="us.anthropic.claude-sonnet-4-6",

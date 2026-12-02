@@ -48,13 +48,13 @@ flowchart LR
         GLOG[("gate.jsonl<br/>gate log")]
     end
 
-    subgraph AGENT["Agent pipeline, system s2 (pipeline.py, graph.py)"]
+    subgraph AGENT["Agent pipeline, system s2 (agent/pipeline/, graph.py)"]
         T["Tester agent<br/>writes a test that shows the bug"]
         RC["Reproduction check<br/>(code: repro.py)"]
         P["Planner agent<br/>reads code, submits a plan"]
         SC["Scope check<br/>(code: planner.py)"]
         C["Coder agent<br/>edits the code"]
-        V["Validator<br/>(code: tests + checks.py)"]
+        V["Validator<br/>(code: tests + agent/checks/)"]
         T --> RC --> P --> SC --> C --> V
         V -. "rejected, attempts left" .-> C
     end
@@ -64,7 +64,7 @@ flowchart LR
         PYTEST["pytest, ruff, mypy"]
     end
 
-    LLM["LLM gateway<br/>(llm.py: OpenAI-style or Bedrock)"]
+    LLM["LLM gateway<br/>(llm/: OpenAI-style or Bedrock)"]
     RUNLOG[("runs/RUN_ID/run.jsonl<br/>one line per event")]
 
     ISSUE -- "webhook" --> HOOK --> CLONE --> T
@@ -110,7 +110,7 @@ flowchart LR
 ## 2. The state machine (system `s2`)
 
 `s2` is the full system and the default of `mergewright serve`. The diagram below shows every
-node and every edge of `_build_planned_graph` in `pipeline.py`. Each edge label is the condition
+node and every edge of `_build_planned_graph` in `agent/pipeline/graphs.py`. Each edge label is the condition
 that our code checks. No edge is chosen by the model: the model only chooses which tools to call
 inside a node.
 
@@ -269,7 +269,7 @@ the gate log.
 
 All three agents reuse the same two node functions, `coder_step` (one LLM call) and `tools_step`
 (run the tool calls) in `graph.py`. What makes each one different is its **tool list**, its step
-cap and its prompt. `execute` in `tools.py` refuses any tool that is not on the agent's list, so
+cap and its prompt. `execute` in `agent/tools/registry.py` refuses any tool that is not on the agent's list, so
 an agent cannot call a tool of another agent, even if the model asks for it.
 
 | Agent | Job | Tools it may call | Step cap |
@@ -311,7 +311,7 @@ Each agent's work is checked by plain code before the run moves on.
    failures to tell flaky tests from real ones (`confirm_failures`), and also requires the
    Tester's test to pass. Tests that already failed before the change are ignored
    (`known_failing`).
-4. **Checks on the patch** (`checks.py`, only when all tests pass):
+4. **Checks on the patch** (`agent/checks/`, only when all tests pass):
    - **Tamper detector:** a change to a protected path, a new `conftest.py`, a new `skip`, code
      that detects that it runs under tests, a deleted `assert`, or binary Python. Any of these
      ends the run as `FAILED_POLICY`.
@@ -348,9 +348,9 @@ to a person. No limit in Mergewright lives only in a prompt.
 | Tester tries, Planner tries, replans | 2, 2, 1 | `repro_tries`, `PLAN_TRIES`, `max_replans` | Hard |
 | One test run / one LLM call | 900 s / 120 s | `tool_timeout_s`, `llm_timeout_s` | Hard |
 | Files in a plan | 4 | `max_plan_files`, `scope_reasons` | Hard (ends `PLAN_ONLY`) |
-| Changed lines in a patch | 156 | `max_diff_lines`, `checks.py` | Hard (attempt rejected) |
-| Tools per agent | fixed lists | `TESTER_TOOLS`, `PLANNER_TOOLS`, `BTP_CODER_TOOLS` in `tools.py`, enforced by `execute` | Hard |
-| Protected files | tests, config, `.git`, `.github` | `edit_denied` in `tools.py`, tamper rules in `checks.py` | Hard |
+| Changed lines in a patch | 156 | `max_diff_lines`, `agent/checks/diff_checks.py` | Hard (attempt rejected) |
+| Tools per agent | fixed lists | `TESTER_TOOLS`, `PLANNER_TOOLS`, `BTP_CODER_TOOLS` in `agent/tools/registry.py`, enforced by `execute` | Hard |
+| Protected files | tests, config, `.git`, `.github` | `edit_denied` in `agent/tools/workspace.py`, tamper rules in `agent/checks/diff_checks.py` | Hard |
 | Sandbox | no network, non-root, 2 CPUs, 4 GB, 512 PIDs | `DockerSandbox` in `sandbox/docker.py` | Hard |
 | Opening a PR | human `/approve` | `GitHubService` in `github/service.py` | Soft (a person decides) |
 | LangGraph's own step cap | above ours | `recursion_limit` in `graph.py` | Backstop |
@@ -406,7 +406,7 @@ lets us measure what each part adds.
 ### 3.9 The model
 
 Live mode works with any OpenAI-compatible server (`MERGEWRIGHT_API_STYLE=openai`) or Amazon
-Bedrock (`bedrock-converse`), set in `.env` (`config.py`, `llm.py`). Retries on connection
+Bedrock (`bedrock-converse`), set in `.env` (`config.py`, `llm/`). Retries on connection
 errors, timeouts, 429 and 5xx happen in the client. Replay mode (`--llm replay`) plays recorded
 model answers, so tests and CI need no key and no network.
 
@@ -440,15 +440,22 @@ These are in the spec (`docs/design/spec.md`) but not in the code today:
 | File | What is in it |
 | --- | --- |
 | `graph.py` | Status names, shared node functions (`coder_step`, `tools_step`, `validator_step`), the `base` graph |
-| `pipeline.py` | The Tester, Planner and replan nodes, all routing functions, the graphs of every other system |
-| `tools.py` | Every tool, its schema, the tool lists per agent, the edit guard |
+| `agent/pipeline/tester.py` | The Tester nodes, the reproduction check, the Coder of `b_t` |
+| `agent/pipeline/ledger.py` | The attempt ledger, the loop guards (`base_l`) |
+| `agent/pipeline/planning.py` | The Planner nodes, the checks step, the replan, the `s0` and `s1` ablations |
+| `agent/pipeline/edges.py` | All routing functions (`next_after_*`) |
+| `agent/pipeline/graphs.py` | The graphs of every system except `base` |
+| `agent/tools/workspace.py` | `Workspace`, the file tools, the edit guard |
+| `agent/tools/registry.py` | Every tool's schema, the tool lists per agent, `execute` |
+| `agent/tools/run_tests.py` | The Coder's `run_tests` |
 | `repro.py` | The reproduction check |
 | `planner.py` | The plan schema and the scope check |
-| `checks.py` | The tamper detector, size, dependency and lint checks |
+| `agent/checks/diff_checks.py` | The tamper detector, size and dependency checks |
+| `agent/checks/lint_delta.py` | The lint and type delta |
 | `attempts.py` | The attempt ledger |
 | `config.py` | Every limit (`Limits`) and the live-mode settings |
 | `prompts.py` | The system prompts and hand-over messages |
-| `llm.py` | The model clients (live and replay) |
+| `llm/` | The model clients (`openai_client.py`, `bedrock.py`) and the replay fakes (`replay.py`) |
 | `sandbox/` | The `Sandbox` interface, the Docker backend, the canary |
 | `runlog.py` | The run log |
 | `github/` | The demo service: webhook, GitHub client, approval gate |
