@@ -1,8 +1,8 @@
 """The attempt ledger and the loop guards' facts (D11, P2-L in docs/plans/phase-2-prs.md).
 
 A run must not spend its budget repeating what already failed. Code, never an LLM, records each
-rejected attempt and recognizes a repeat. The nodes that use this are in pipeline.py (base_l).
-The state keeps only hashes and counts; the ledger itself is in the run log.
+rejected attempt and recognizes a repeat. The nodes that use this are in pipeline/ledger.py
+(base_l). The state keeps only hashes and counts; the ledger itself is in the run log.
 """
 
 from __future__ import annotations

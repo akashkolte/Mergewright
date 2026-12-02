@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from mergewright.__main__ import EXIT_CONFIG, EXIT_DONE, main
+from mergewright.cli import EXIT_CONFIG, EXIT_DONE, main
 from mergewright.evaluation.report import ReportError, load_eval, render
 
 # failure category -> (status, resolved, infra_error), as evaluation.run_trial writes them

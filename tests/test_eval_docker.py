@@ -13,8 +13,8 @@ from pathlib import Path
 
 import pytest
 
-from mergewright import __main__ as cli
-from mergewright.__main__ import EXIT_DONE, main
+import mergewright.cli.eval as cli_eval
+from mergewright.cli import EXIT_DONE, main
 from mergewright.environments import DEFAULT_IMAGE
 from mergewright.evaluation.harness import run_eval
 from mergewright.oracle import validate_task
@@ -38,7 +38,7 @@ def test_eval_on_the_smoke_split_resolves_every_task(tmp_path: Path, monkeypatch
         assert validate_task(Task.load(tasks_dir / task.id), tmp_path / "oracle", runs=1)["valid"]
     # --resume refuses a dirty git tree, and the tree may be dirty while working on the code.
     monkeypatch.setattr(
-        cli, "run_eval", partial(run_eval, git=lambda: {"sha": "x", "dirty": False})
+        cli_eval, "run_eval", partial(run_eval, git=lambda: {"sha": "x", "dirty": False})
     )
     ids = [task.id for task in SMOKE]
     common = ["eval", "--split", "smoke", "--k", "2", "--jobs", "2", "--llm", "replay",

@@ -11,7 +11,7 @@ Mergewright is a bounded coding agent. It reads a bug report for a Python reposi
 | Part | State | Where |
 | --- | --- | --- |
 | Base: one Coder and a test gate | Built; measured on 19 real issues (22.8% [7.0, 40.4]) and on 20 attack tasks | `graph.py`, `results/20261124T230320Z-142ddf`, `results/base-adv-k5` |
-| `s2`: Tester → Planner → Coder → Validator with checks on the patch | Built; measured on 5 seeded bugs and 20 attack tasks; **not measured on real issues** | `pipeline.py`, `planner.py`, `checks.py`, `results/s2-smoke-k5`, `results/s2-adv-k5` |
+| `s2`: Tester → Planner → Coder → Validator with checks on the patch | Built; measured on 5 seeded bugs and 20 attack tasks; **not measured on real issues** | `agent/pipeline/`, `agent/planner.py`, `agent/checks/`, `results/s2-smoke-k5`, `results/s2-adv-k5` |
 | GitHub flow: issue label → status comment → `/approve` → draft PR | Built; tested with a fake GitHub | `github/`, [docs/guides/github-demo.md](docs/guides/github-demo.md) |
 | Docker sandbox for all repository code | Built | `sandbox/docker.py` |
 | Reviewer agent, Temporal (durable runs), held-out evaluation | **Not built** | [docs/plans/agenda.md](docs/plans/agenda.md) |
@@ -243,7 +243,7 @@ Each run writes `runs/<run_id>/run.jsonl`, one JSON object per line. Events: `ru
 
 | Path | Contents |
 |---|---|
-| `src/mergewright/` | `agent/` (the Base agent and the `s2` agents: graph, pipeline, tools, prompts, planner, checks, runner), `llm/` (model clients), `evaluation/` (eval harness, report, stats, dev rule), `github/` (the GitHub flow), `sandbox/` and the verdict code at the top (`environments.py`, `tasks.py`, `oracle.py`, `testing.py`), `config.py` and the command line (`__main__.py`). A folder-by-folder map is in [src/mergewright/README.md](src/mergewright/README.md) |
+| `src/mergewright/` | `agent/` (the Base agent and the `s2` agents: graph, pipeline, tools, prompts, planner, checks, runner), `llm/` (model clients), `evaluation/` (eval harness, report, stats, dev rule), `github/` (the GitHub flow), `sandbox/` and the verdict code at the top (`environments.py`, `tasks.py`, `oracle.py`, `testing.py`), `config.py` and the command line (`cli/`). A folder-by-folder map is in [src/mergewright/README.md](src/mergewright/README.md) |
 | `tests/` | The project's tests; shared fakes and fixtures in `tests/fakes.py` |
 | `eval/` | Tasks (`eval/tasks/`) and the eval plan (`eval/PLAN.md`) |
 | `results/` | Committed eval results, one folder per run. Index: [results/README.md](results/README.md) |

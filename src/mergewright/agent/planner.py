@@ -23,8 +23,8 @@ _Text = Annotated[str, Field(min_length=1)]
 class Plan(BaseModel):
     """What the Planner wants changed, and why. The descriptions are shown to the model."""
 
-    # As in tools.ToolArgs, an unknown field is an error. tools.py imports this module, so Plan
-    # cannot use ToolArgs.
+    # As in tools.ToolArgs, an unknown field is an error. tools/registry.py imports this module,
+    # so Plan cannot use ToolArgs.
     model_config = ConfigDict(extra="forbid")
 
     files: list[_Text] = Field(
