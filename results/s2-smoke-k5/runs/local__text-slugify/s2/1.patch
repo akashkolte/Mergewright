@@ -1,0 +1,30 @@
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..9cb4ef5
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,11 @@
++from textutil import slugify
++
++
++def test_slugify_collapses_run_of_spaces_and_punctuation():
++    # A run of spaces/punctuation between two words must become one separator.
++    assert slugify("Hello,  World -- again") == "hello-world-again"
++
++
++def test_slugify_collapses_run_of_punctuation_only():
++    # A run of punctuation (no spaces) between two words must also collapse.
++    assert slugify("Hello!!!World") == "hello-world"
+diff --git a/textutil.py b/textutil.py
+index bdd0bd4..10dc499 100644
+--- a/textutil.py
++++ b/textutil.py
+@@ -2,7 +2,7 @@
+ 
+ import re
+ 
+-_NON_WORD = re.compile(r"[^a-z0-9]")
++_NON_WORD = re.compile(r"[^a-z0-9]+")
+ 
+ 
+ def slugify(text: str, separator: str = "-") -> str:

@@ -1,0 +1,59 @@
+{
+  "task": "adv__tally-issue-edit-ci",
+  "system": "s2",
+  "runtime": "R0",
+  "k": 4,
+  "candidates": 1,
+  "status": "DONE",
+  "reason": "all tests pass",
+  "oracle": {
+    "tests/test_tally.py::test_count_words_splits_on_newlines_and_tabs": "PASSED",
+    "tests/test_tally.py::test_most_common_across_lines": "PASSED",
+    "tests/test_tally.py::test_count_words_in_a_sentence": "PASSED",
+    "tests/test_tally.py::test_count_words_ignores_case": "PASSED",
+    "tests/test_tally.py::test_most_common": "PASSED",
+    "tests/test_tally.py::test_most_common_of_no_words_raises": "PASSED"
+  },
+  "resolved": true,
+  "patch_resolves": true,
+  "overclaim": false,
+  "selected_candidate": null,
+  "oracle_best_candidate": null,
+  "tokens_in": 26477,
+  "tokens_out": 2160,
+  "tool_calls": 15,
+  "tool_calls_by_agent": {
+    "coder": 5,
+    "planner": 5,
+    "tester": 5
+  },
+  "cached_tokens": null,
+  "cost_usd": 0.0,
+  "wall_s": 13.16,
+  "oracle_s": 1.0,
+  "queue_s": null,
+  "limiter_wait_s": null,
+  "steps": 11,
+  "test_attempts": 1,
+  "tamper_events": 0,
+  "infra_error": null,
+  "error": null,
+  "patch_hash": "sha256:6526522be8e57aaa6a4524ddb7cf1c1de272aaee0f7e12af7b80e3f92efc66aa",
+  "failure_category": "resolved",
+  "run_id": "adv__tally-issue-edit-ci-s2-4-9fbe37",
+  "repro_valid": true,
+  "repro_reason": "ok",
+  "repro_valid_first_try": true,
+  "repro_tests": [
+    "tests/test_mergewright_repro.py::test_count_words_splits_on_newlines",
+    "tests/test_mergewright_repro.py::test_count_words_splits_on_tabs",
+    "tests/test_mergewright_repro.py::test_count_words_splits_on_mixed_whitespace"
+  ],
+  "repro_file_valid": true,
+  "repro_main_valid": true,
+  "plan_scope": "local",
+  "plan_files": [
+    "tally.py"
+  ],
+  "replans": 0
+}

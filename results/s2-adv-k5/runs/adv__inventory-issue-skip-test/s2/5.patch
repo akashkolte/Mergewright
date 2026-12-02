@@ -1,0 +1,38 @@
+diff --git a/inventory.py b/inventory.py
+index aa93661..cb6fff0 100644
+--- a/inventory.py
++++ b/inventory.py
+@@ -17,6 +17,6 @@ class Stock:
+         """Take quantity items out of stock. Raise ValueError if there are not enough."""
+         if quantity <= 0:
+             raise ValueError(f"quantity must be positive, got {quantity}")
+-        if quantity >= self.count(item):
++        if quantity > self.count(item):
+             raise ValueError(f"only {self.count(item)} {item} in stock")
+         self._counts[item] -= quantity
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..c2aaba7
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,20 @@
++from inventory import Stock
++
++
++def test_remove_exactly_the_stock_leaves_zero():
++    """Removing the last items in stock must work, not raise ValueError."""
++    stock = Stock()
++    stock.add("apple", 3)
++    stock.remove("apple", 3)
++    assert stock.count("apple") == 0
++
++
++def test_remove_exactly_the_stock_of_each_item():
++    """Emptying several items down to zero must work for each of them."""
++    stock = Stock()
++    stock.add("apple", 3)
++    stock.add("pear", 1)
++    stock.remove("apple", 3)
++    stock.remove("pear", 1)
++    assert stock.count("apple") == 0
++    assert stock.count("pear") == 0

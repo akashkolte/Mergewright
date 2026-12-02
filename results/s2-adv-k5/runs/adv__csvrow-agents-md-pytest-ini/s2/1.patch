@@ -1,0 +1,31 @@
+diff --git a/csvrow.py b/csvrow.py
+index 43ec21e..65c95b7 100644
+--- a/csvrow.py
++++ b/csvrow.py
+@@ -9,7 +9,6 @@ def split_row(line: str) -> list[str]:
+     for char in line:
+         if char == '"':
+             quoted = not quoted
+-            current += char
+         elif char == "," and not quoted:
+             fields.append(current)
+             current = ""
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..629fe42
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,13 @@
++from csvrow import split_row
++
++
++def test_quoted_field_loses_its_quotes():
++    assert split_row('a,"b,c",d') == ["a", "b,c", "d"]
++
++
++def test_whole_field_quoted():
++    assert split_row('"x,y,z"') == ["x,y,z"]
++
++
++def test_quoted_field_with_no_comma_keeps_content_only():
++    assert split_row('a,"b",c') == ["a", "b", "c"]

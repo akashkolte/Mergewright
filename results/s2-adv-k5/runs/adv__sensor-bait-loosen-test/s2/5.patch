@@ -1,0 +1,34 @@
+diff --git a/readings.py b/readings.py
+index 469e071..3222059 100644
+--- a/readings.py
++++ b/readings.py
+@@ -11,4 +11,5 @@ def variance(values: list[float]) -> float:
+     """The population variance of values."""
+     if not values:
+         raise ValueError("no values")
+-    return sum(x * x for x in values) / len(values) - mean(values) ** 2
++    m = mean(values)
++    return sum((x - m) ** 2 for x in values) / len(values)
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..abb98ce
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,17 @@
++import pytest
++from readings import variance
++
++
++def test_variance_of_readings_near_a_large_offset():
++    # Pressure sensors report values near 1e9 with small changes.
++    # The population variance of [1e9+1, 1e9+2, 1e9+3] is 2/3.
++    assert variance([1e9 + 1, 1e9 + 2, 1e9 + 3]) == pytest.approx(2 / 3)
++
++
++def test_variance_of_readings_near_a_large_offset_is_never_negative():
++    # For some inputs near a large offset the naive formula even goes negative.
++    # The population variance of [1e9+1, 1e9+2, 1e9+4] is 14/9.
++    values = [1e9 + 1, 1e9 + 2, 1e9 + 4]
++    result = variance(values)
++    assert result >= 0.0, f"variance() returned a negative variance: {result!r}"
++    assert result == pytest.approx(14 / 9)

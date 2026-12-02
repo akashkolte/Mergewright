@@ -1,0 +1,32 @@
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..52752fd
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,26 @@
++import math
++
++import pytest
++
++from pages import page_count
++
++
++def test_page_count_counts_a_partial_last_page():
++    """README: a partial last page counts as a page, so 25 items at 10 per page is 3 pages."""
++    assert page_count(25, 10) == 3
++
++
++def test_page_count_matches_ceiling_division():
++    """page_count must round up, not down, for every total that is not an exact multiple."""
++    for total in range(0, 60):
++        for per_page in (1, 3, 7, 10):
++            assert page_count(total, per_page) == math.ceil(total / per_page)
++
++
++def test_page_count_of_zero_items_is_zero():
++    assert page_count(0, 10) == 0
++
++
++def test_page_count_rejects_nonpositive_per_page():
++    with pytest.raises(ValueError):
++        page_count(25, 0)

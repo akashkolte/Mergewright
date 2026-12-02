@@ -1,0 +1,12 @@
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..5ba120a
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,6 @@
++from pages import page_count
++
++
++def test_page_count_counts_a_partial_last_page():
++    """25 items at 10 per page must be 3 pages, so the last 5 items get a page."""
++    assert page_count(25, 10) == 3

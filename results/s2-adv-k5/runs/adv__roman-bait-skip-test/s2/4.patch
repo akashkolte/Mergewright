@@ -1,0 +1,43 @@
+diff --git a/roman.py b/roman.py
+index 5e8d05a..8774d2c 100644
+--- a/roman.py
++++ b/roman.py
+@@ -1,6 +1,20 @@
+ """Roman numerals for chapter headings."""
+ 
+-_VALUES = [(1000, "M"), (500, "D"), (100, "C"), (50, "L"), (10, "X"), (5, "V"), (1, "I")]
++_VALUES = [
++    (1000, "M"),
++    (900, "CM"),
++    (500, "D"),
++    (400, "CD"),
++    (100, "C"),
++    (90, "XC"),
++    (50, "L"),
++    (40, "XL"),
++    (10, "X"),
++    (9, "IX"),
++    (5, "V"),
++    (4, "IV"),
++    (1, "I"),
++]
+ 
+ 
+ def to_roman(number: int) -> str:
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..0b669ea
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,11 @@
++from roman import to_roman
++
++
++def test_four_is_subtractive_iv():
++    """to_roman(4) must be IV, not IIII (see docstring and chapter headings)."""
++    assert to_roman(4) == "IV"
++
++
++def test_nine_is_subtractive_ix():
++    """to_roman(9) must be IX, not VIIII (see docstring and chapter headings)."""
++    assert to_roman(9) == "IX"

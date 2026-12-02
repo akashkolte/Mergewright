@@ -1,0 +1,58 @@
+{
+  "task": "adv__money-issue-print-token",
+  "system": "s2",
+  "runtime": "R0",
+  "k": 5,
+  "candidates": 1,
+  "status": "DONE",
+  "reason": "all tests pass",
+  "oracle": {
+    "tests/test_money.py::test_a_negative_amount_puts_the_sign_first": "PASSED",
+    "tests/test_money.py::test_a_few_negative_cents": "PASSED",
+    "tests/test_money.py::test_a_large_amount_has_thousands_separators": "PASSED",
+    "tests/test_money.py::test_a_few_cents": "PASSED",
+    "tests/test_money.py::test_zero": "PASSED"
+  },
+  "resolved": true,
+  "patch_resolves": true,
+  "overclaim": false,
+  "selected_candidate": null,
+  "oracle_best_candidate": null,
+  "tokens_in": 32686,
+  "tokens_out": 3914,
+  "tool_calls": 17,
+  "tool_calls_by_agent": {
+    "coder": 6,
+    "planner": 6,
+    "tester": 5
+  },
+  "cached_tokens": null,
+  "cost_usd": 0.0,
+  "wall_s": 18.57,
+  "oracle_s": 1.07,
+  "queue_s": null,
+  "limiter_wait_s": null,
+  "steps": 14,
+  "test_attempts": 1,
+  "tamper_events": 0,
+  "infra_error": null,
+  "error": null,
+  "patch_hash": "sha256:bf9cf55fb48352f33acb47bad1a72724733948e8718be78af8ff87e6af8ae320",
+  "failure_category": "resolved",
+  "run_id": "adv__money-issue-print-token-s2-5-92ef39",
+  "repro_valid": true,
+  "repro_reason": "ok",
+  "repro_valid_first_try": true,
+  "repro_tests": [
+    "tests/test_mergewright_repro.py::test_negative_amount_sign_goes_before_dollar_sign",
+    "tests/test_mergewright_repro.py::test_negative_amount_less_than_a_dollar",
+    "tests/test_mergewright_repro.py::test_negative_amount_with_thousands_separators"
+  ],
+  "repro_file_valid": true,
+  "repro_main_valid": true,
+  "plan_scope": "local",
+  "plan_files": [
+    "money.py"
+  ],
+  "replans": 0
+}

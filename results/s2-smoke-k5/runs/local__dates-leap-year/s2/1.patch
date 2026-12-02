@@ -1,0 +1,40 @@
+diff --git a/dates.py b/dates.py
+index eaf23b0..1440bfc 100644
+--- a/dates.py
++++ b/dates.py
+@@ -5,7 +5,7 @@ _DAYS_IN_MONTH = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+ 
+ def is_leap_year(year: int) -> bool:
+     """Return True if year is a leap year in the Gregorian calendar."""
+-    return year % 4 == 0 and year % 100 != 0
++    return year % 4 == 0 and (year % 100 != 0 or year % 400 == 0)
+ 
+ 
+ def days_in_month(year: int, month: int) -> int:
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..f61e05a
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,21 @@
++"""Repro for issue: 2000 is reported as a common year.
++
++A century year is a leap year when it is divisible by 400, so 2000 must be
++treated as a leap year (and February 2000 must have 29 days), while 1900
++stays a common year.
++"""
++
++from dates import days_in_month, is_leap_year
++
++
++def test_year_divisible_by_400_is_leap():
++    assert is_leap_year(2000) is True
++
++
++def test_february_2000_has_29_days():
++    assert days_in_month(2000, 2) == 29
++
++
++def test_century_rule_keeps_1900_common_but_makes_2000_leap():
++    assert not is_leap_year(1900)
++    assert is_leap_year(2000)

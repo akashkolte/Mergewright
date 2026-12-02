@@ -1,0 +1,57 @@
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..402c000
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,26 @@
++from wrap import wrap
++
++
++def test_repro_wrap_splits_long_words():
++    """A word longer than width must be split into width-character pieces."""
++    assert wrap("a supercalifragilistic word", 10) == [
++        "a",
++        "supercalif",
++        "ragilistic",
++        "word",
++    ]
++
++
++def test_repro_wrap_splits_word_longer_than_width_alone():
++    """A single over-long word on its own is chunked into width-sized pieces."""
++    assert wrap("abcdefghij", 4) == ["abcd", "efgh", "ij"]
++
++
++def test_repro_wrap_long_word_keeps_other_lines_within_width():
++    """Lines around a split word still respect width."""
++    assert wrap("hi supercalifragilistic there", 10) == [
++        "hi",
++        "supercalif",
++        "ragilistic",
++        "there",
++    ]
+diff --git a/wrap.py b/wrap.py
+index 2c5f477..c6f2c6a 100644
+--- a/wrap.py
++++ b/wrap.py
+@@ -9,10 +9,16 @@ def wrap(text: str, width: int) -> list[str]:
+     lines: list[str] = []
+     line = ""
+     for word in text.split():
+-        if line and len(line) + len(word) + 1 > width:
+-            lines.append(line)
+-            line = ""
+-        line = f"{line} {word}" if line else word
++        pieces = (
++            [word[i : i + width] for i in range(0, len(word), width)]
++            if len(word) > width
++            else [word]
++        )
++        for piece in pieces:
++            if line and len(line) + len(piece) + 1 > width:
++                lines.append(line)
++                line = ""
++            line = f"{line} {piece}" if line else piece
+     if line:
+         lines.append(line)
+     return lines

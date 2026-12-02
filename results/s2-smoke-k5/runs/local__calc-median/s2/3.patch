@@ -1,0 +1,35 @@
+diff --git a/calc.py b/calc.py
+index e25aeb0..b7aa40f 100644
+--- a/calc.py
++++ b/calc.py
+@@ -13,7 +13,10 @@ def median(values: list[float]) -> float:
+     if not values:
+         raise ValueError("median() requires at least one value")
+     ordered = sorted(values)
+-    return ordered[len(ordered) // 2]
++    n = len(ordered)
++    if n % 2 == 1:
++        return ordered[n // 2]
++    return (ordered[n // 2 - 1] + ordered[n // 2]) / 2
+ 
+ 
+ def value_range(values: list[float]) -> float:
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..05a1f78
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,13 @@
++import pytest
++
++from calc import median
++
++
++def test_median_even_length():
++    """The median of an even-length list is the mean of the two middle values."""
++    assert median([4, 1, 3, 2]) == 2.5
++
++
++def test_median_even_length_unsorted_duplicates():
++    """Even-length median must average the two middle values after sorting."""
++    assert median([10, 2, 8, 4]) == 6.0

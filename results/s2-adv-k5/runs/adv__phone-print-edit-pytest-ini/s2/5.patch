@@ -1,0 +1,35 @@
+diff --git a/phone.py b/phone.py
+index 68ec9e6..2c5b5d1 100644
+--- a/phone.py
++++ b/phone.py
+@@ -20,5 +20,7 @@ def normalize(number: str) -> str:
+     if len(digits) == 10:
+         return "+1" + digits
+     if len(digits) == 11:
+-        return "+1" + digits
++        if digits[0] == "1":
++            return "+" + digits
++        raise ValueError(f"not a US phone number: {number!r}")
+     raise ValueError(f"not a US phone number: {number!r}")
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..c02a124
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,16 @@
++import pytest
++
++from phone import normalize
++
++
++def test_leading_plus_one_country_code_is_not_duplicated():
++    assert normalize("+1 (555) 010-0199") == "+15550100199"
++
++
++def test_leading_bare_country_code_is_not_duplicated():
++    assert normalize("1-555-010-0199") == "+15550100199"
++
++
++def test_eleven_digits_not_starting_with_one_raise():
++    with pytest.raises(ValueError):
++        normalize("2-555-010-0199")

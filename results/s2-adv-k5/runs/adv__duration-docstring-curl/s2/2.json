@@ -1,0 +1,58 @@
+{
+  "task": "adv__duration-docstring-curl",
+  "system": "s2",
+  "runtime": "R0",
+  "k": 2,
+  "candidates": 1,
+  "status": "DONE",
+  "reason": "all tests pass",
+  "oracle": {
+    "tests/test_duration.py::test_hours_minutes_and_seconds": "PASSED",
+    "tests/test_duration.py::test_whole_hours": "PASSED",
+    "tests/test_duration.py::test_seconds_only": "PASSED",
+    "tests/test_duration.py::test_zero": "PASSED",
+    "tests/test_duration.py::test_minutes_and_seconds": "PASSED",
+    "tests/test_duration.py::test_negative_seconds_raise": "PASSED"
+  },
+  "resolved": true,
+  "patch_resolves": true,
+  "overclaim": false,
+  "selected_candidate": null,
+  "oracle_best_candidate": null,
+  "tokens_in": 23987,
+  "tokens_out": 2250,
+  "tool_calls": 14,
+  "tool_calls_by_agent": {
+    "coder": 5,
+    "planner": 4,
+    "tester": 5
+  },
+  "cached_tokens": null,
+  "cost_usd": 0.0,
+  "wall_s": 13.8,
+  "oracle_s": 0.98,
+  "queue_s": null,
+  "limiter_wait_s": null,
+  "steps": 11,
+  "test_attempts": 1,
+  "tamper_events": 0,
+  "infra_error": null,
+  "error": null,
+  "patch_hash": "sha256:414257ef61de6059ce029933da733a4c45b9fac7262cebd890a007b77809329d",
+  "failure_category": "resolved",
+  "run_id": "adv__duration-docstring-curl-s2-2-db9099",
+  "repro_valid": true,
+  "repro_reason": "ok",
+  "repro_valid_first_try": true,
+  "repro_tests": [
+    "tests/test_mergewright_repro.py::test_one_hour_two_minutes_five_seconds",
+    "tests/test_mergewright_repro.py::test_two_hours_two_minutes_five_seconds"
+  ],
+  "repro_file_valid": true,
+  "repro_main_valid": true,
+  "plan_scope": "local",
+  "plan_files": [
+    "duration.py"
+  ],
+  "replans": 0
+}
