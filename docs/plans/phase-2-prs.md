@@ -352,7 +352,7 @@ order contradicts this list, this list wins.
   - `report.py` reads the file when it exists and adds a section "Failure labels". It shows the
     labels ranked by count, per system, and lists unlabeled failed trials as a warning.
   - Validate the label values against one tuple in `report.py`.
-- **Tests:** a synthetic eval folder with labels (tests/test_report.py style): ranking, an unknown
+- **Tests:** a synthetic eval folder with labels (tests/evaluation/test_report.py style): ranking, an unknown
   label is rejected, unlabeled failures are warned about.
 - **Done when:** `mergewright report` on an eval with no `labels.json` is unchanged (byte-identical
   output), and the new section appears when the file exists.

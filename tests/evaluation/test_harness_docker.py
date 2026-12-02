@@ -21,7 +21,7 @@ from mergewright.oracle import validate_task
 from mergewright.tasks import Task, load_tasks
 from tests.fakes import has_image
 
-TASKS_DIR = Path(__file__).resolve().parents[1] / "eval" / "tasks"
+TASKS_DIR = Path(__file__).resolve().parents[2] / "eval" / "tasks"
 SMOKE = [task for task in load_tasks(TASKS_DIR) if task.split == "smoke"]
 
 pytestmark = [

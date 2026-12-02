@@ -9,7 +9,7 @@ from mergewright.config import Limits
 
 REPRO = "tests/test_mergewright_repro.py"
 PLAN = ["src/app.py"]
-TASKS = Path(__file__).parents[1] / "eval" / "tasks"
+TASKS = Path(__file__).parents[2] / "eval" / "tasks"
 
 
 def patch(path: str, *body: str, new: bool = False, start: int = 10, heading: str = "") -> str:

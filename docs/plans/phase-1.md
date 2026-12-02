@@ -94,7 +94,7 @@ Part 2 (local, 2026-11-22):
   replay must search first). A local task keeps its base code in `repo/`; `LocalRepo` with a
   `base_sha` commits the copy in the sandbox with a fixed author and date and checks the SHA,
   so the oracle resets and diffs it as it does a task image. `replay.json` holds hand-written
-  responses; `tests/test_smoke_docker.py` (since merged into `tests/test_eval_docker.py`) runs
+  responses; `tests/test_smoke_docker.py` (since merged into `tests/evaluation/test_harness_docker.py`) runs
   agent + oracle on each. All 5 valid, 7 s each.
 - Dev selection as code: `src/mergewright/evaluation/selection.py` and `mergewright tasks select`. It
   reproduces the cloud session's order exactly (2,471 rows, 691 pass; candidates 1–5 are the
@@ -487,7 +487,7 @@ Bearer Bedrock API key; the agent's history stays in OpenAI format and is transl
 throttling and 5xx retried). No new package: `httpx` was already installed with `openai` and is
 now declared. Sonnet 4.6 needs the inference profile id `us.anthropic.claude-sonnet-4-6` (the bare
 id is refused on demand). `buggy_calc` check: DONE in 5 steps, 11 s, 1.1–2.3 s per call. Tests:
-`tests/test_bedrock_converse.py`.
+`tests/llm/test_bedrock_converse.py`.
 
 **Pilot 7: Sonnet 4.6 on Bedrock (eval `20261123T193125Z-e60151`, committed as evidence).**
 **Resolved**: `DONE` in 23 steps, 136 s, 142k / 2.7k tokens, $0.47 at $3 / $15 per million
@@ -649,7 +649,7 @@ checkpoint-2.
 
 `.github/workflows/ci.yml`, on every push and pull request: `ruff format --check`, `ruff check`,
 `docker build` of `mergewright-python:1`, `pytest` (unit tests, Docker guard tests and the
-replay smoke suite: `tests/test_eval_docker.py`), then the record
+replay smoke suite: `tests/evaluation/test_harness_docker.py`), then the record
 checks. `mergewright tasks list --split smoke --check` fails the build unless every smoke record
 is valid and current, so a change to verdict code must come with re-validated smoke records
 (`mergewright tasks validate --stale`, about 1 minute). For dev the same check is a warning only

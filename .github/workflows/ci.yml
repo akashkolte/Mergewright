@@ -44,7 +44,7 @@ jobs:
         run: |
           export MW_UID=$(id -u) MW_GID=$(id -g) DOCKER_GID=$(stat -c %g /var/run/docker.sock)
           docker compose run --rm -T agent mergewright run --llm replay
-          docker compose run --rm -T agent pytest -q tests/test_sandbox_docker.py
+          docker compose run --rm -T agent pytest -q tests/sandbox/test_sandbox_docker.py
 
       - name: Smoke validation records are valid and current
         run: mergewright tasks list --split smoke --check

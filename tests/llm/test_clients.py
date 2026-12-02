@@ -1,3 +1,5 @@
+"""The OpenAI client, recording and replay, and ScriptedLLM (llm/)."""
+
 import json
 from pathlib import Path
 from types import SimpleNamespace
@@ -6,14 +8,6 @@ import httpx
 import openai
 import pytest
 
-from mergewright.config import (
-    ConfigError,
-    LiveSettings,
-    Price,
-    load_dotenv,
-    load_live_settings,
-    load_price,
-)
 from mergewright.llm import (
     LLMError,
     LLMResponse,
@@ -23,49 +17,7 @@ from mergewright.llm import (
     ToolCall,
 )
 from mergewright.llm.openai_client import OpenAIClient
-
-
-def test_load_dotenv_reads_values_and_keeps_existing_ones(tmp_path: Path):
-    env_file = tmp_path / ".env"
-    env_file.write_text(
-        "# comment\nMERGEWRIGHT_MODEL='zai-org/GLM-5.2'\nMERGEWRIGHT_API_KEY=\nA=from-file\n"
-    )
-    environ = {"A": "already-set"}
-
-    load_dotenv(env_file, environ)
-
-    assert environ == {"MERGEWRIGHT_MODEL": "zai-org/GLM-5.2", "A": "already-set"}
-
-
-def test_live_settings_require_a_model():
-    with pytest.raises(ConfigError, match="MERGEWRIGHT_MODEL"):
-        load_live_settings({})
-
-
-def test_live_settings_for_an_openai_compatible_server():
-    settings = load_live_settings(
-        {
-            "MERGEWRIGHT_MODEL": "zai-org/GLM-5.2",
-            "MERGEWRIGHT_API_BASE": "http://llm.example.test/v1",
-            "MERGEWRIGHT_API_KEY": "placeholder",
-        }
-    )
-
-    assert settings == SETTINGS
-
-
-def test_a_price_is_read_only_when_configured():
-    names = ("MERGEWRIGHT_PRICE_IN_PER_MTOK", "MERGEWRIGHT_PRICE_OUT_PER_MTOK")
-
-    price = load_price(dict(zip(names, ["0.5", "2"], strict=True)))
-
-    assert load_price({}) is None  # unknown, never a guess
-    assert price == Price(0.5, 2.0) and price.cost(2_000_000, 1_000_000) == 3.0
-    with pytest.raises(ConfigError, match="both"):
-        load_price({names[0]: "0.5"})
-
-
-SETTINGS = LiveSettings("zai-org/GLM-5.2", "http://llm.example.test/v1", "placeholder")
+from tests.fakes import SETTINGS
 
 
 def _fake_sdk(create):
@@ -172,18 +124,3 @@ def test_scripted_llm_fails_when_responses_run_out():
 
     with pytest.raises(LLMError, match="exhausted"):
         llm.complete([], [])
-
-
-def test_run_log_redacts_every_string_once_a_redactor_is_set(tmp_path: Path):
-    from mergewright.agent.runlog import RunLog
-
-    log = RunLog(tmp_path / "run.jsonl", echo=None)
-    log.event("before", text="SECRET")  # no redactor yet: kept as is
-    log.redact = lambda text: text.replace("SECRET", "[R]")
-
-    log.event("after", text="a SECRET", items=["SECRET"], nested={"k": "SECRET"}, n=3)
-
-    before, after = log.events()
-    assert before["text"] == "SECRET"
-    assert after["text"] == "a [R]" and after["items"] == ["[R]"]
-    assert after["nested"] == {"k": "[R]"} and after["n"] == 3
