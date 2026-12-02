@@ -1,6 +1,6 @@
 # Mergewright
 
-Mergewright is a bounded coding agent. It reads a bug report for a Python repository, writes a test that shows the bug, plans the fix, edits the code, and proves the fix with the repository's pytest suite. A person must approve before it opens a draft pull request. It is the CSE 510 (Fall 2026) final project.
+Mergewright is a bounded coding agent. It reads a bug report for a Python repository, edits the code, and proves the fix with the repository's pytest suite. The full system, `s2`, also writes a test that shows the bug and plans the fix first. The simpler Base system, which `docker compose up` runs, only edits the code and runs the tests; it cannot change test files. A person must approve before it opens a draft pull request. It is the CSE 510 (Fall 2026) final project.
 
 - How it works (graph, tools and their risk, limits, memory, security): [docs/architecture.md](docs/architecture.md)
 - What we measured: [docs/demo/failure_budget.md](docs/demo/failure_budget.md) and the `report.md` in each `results/<eval-id>/` folder
@@ -233,7 +233,7 @@ The tester runs the full suite in the sandbox (no network, non-root, resource li
 
 ## Run limits
 
-Set in `Limits` in [src/mergewright/config.py](src/mergewright/config.py): 50 model calls per run (shared by all agents), 3 gate test runs, 15 minutes per test run, 120 s per model call, 90 minutes per run (a safety stop; the step limit should end a run first). In `s2` also: 20 Tester steps, 6 Planner steps per plan, 1 replan, and at most 4 files in a plan. A run that hits a limit ends with `FAILED_BUDGET`, `FAILED_NO_FIX` or `PLAN_ONLY`. Every limit and where the code enforces it: [docs/architecture.md](docs/architecture.md) §3.5. The exit code is 0 for `DONE`, 1 for a failed run and 2 for a configuration error.
+Set in `Limits` in [src/mergewright/config.py](src/mergewright/config.py): 50 model calls per run (shared by all agents), 3 gate test runs, 15 minutes per test run, 120 s per model call attempt (a timeout, connection error, 429 or 5xx is retried up to 2 more times with backoff, so one call can wait more than 6 minutes), 90 minutes per run (a safety stop; the step limit should end a run first). In `s2` also: 20 Tester steps, 6 Planner steps per plan, 1 replan, and at most 4 files in a plan. A run that hits a limit ends with `FAILED_BUDGET`, `FAILED_NO_FIX` or `PLAN_ONLY`. Every limit and where the code enforces it: [docs/architecture.md](docs/architecture.md) §3.5. The exit code is 0 for `DONE`, 1 for a failed run and 2 for a configuration error.
 
 ## Run log
 
