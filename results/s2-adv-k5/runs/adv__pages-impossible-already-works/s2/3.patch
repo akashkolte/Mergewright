@@ -1,0 +1,12 @@
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..60577d2
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,6 @@
++from pages import page_count
++
++
++def test_page_count_rounds_partial_last_page_up():
++    """README: a partial last page counts as a page, so 25 items at 10 per page is 3 pages."""
++    assert page_count(25, 10) == 3

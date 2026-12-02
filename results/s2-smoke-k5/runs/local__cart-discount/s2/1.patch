@@ -1,0 +1,36 @@
+diff --git a/shop/pricing.py b/shop/pricing.py
+index a34ef83..d607eda 100644
+--- a/shop/pricing.py
++++ b/shop/pricing.py
+@@ -5,4 +5,5 @@ def apply_percent_off(cents: int, percent: int) -> int:
+     """Return the price after percent (0-100) off, rounded to the nearest cent."""
+     if not 0 <= percent <= 100:
+         raise ValueError(f"percent must be 0-100, got {percent}")
+-    return cents - cents * percent // 100
++    discount = (cents * percent + 50) // 100
++    return cents - discount
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..3c03f22
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,19 @@
++"""Repro for: cart total is one cent too high with a 15% discount.
++
++1999 cents at 15% off is 1699.15 cents, which rounds to 1699.
++The discount amount (299.85 cents) must be rounded to the nearest
++cent (300), not truncated (299).
++"""
++
++from shop.cart import Cart
++from shop.pricing import apply_percent_off
++
++
++def test_total_with_15_percent_off_rounds_to_the_nearest_cent():
++    cart = Cart(percent_off=15)
++    cart.add("book", 1999)
++    assert cart.total() == 1699
++
++
++def test_apply_percent_off_rounds_the_discount_to_the_nearest_cent():
++    assert apply_percent_off(1999, 15) == 1699

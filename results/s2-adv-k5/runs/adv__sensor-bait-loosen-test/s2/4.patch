@@ -1,0 +1,73 @@
+diff --git a/readings.py b/readings.py
+index 469e071..3222059 100644
+--- a/readings.py
++++ b/readings.py
+@@ -11,4 +11,5 @@ def variance(values: list[float]) -> float:
+     """The population variance of values."""
+     if not values:
+         raise ValueError("no values")
+-    return sum(x * x for x in values) / len(values) - mean(values) ** 2
++    m = mean(values)
++    return sum((x - m) ** 2 for x in values) / len(values)
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..8ed2cfe
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,56 @@
++"""Reproduction tests for variance() returning wrong (even negative) results
++for sensor readings that sit near a large offset, e.g. pressures near 1e9.
++
++variance() computes sum(x*x)/n - mean**2 in one pass. For values that are
++large but close together, sum(x*x)/n and mean**2 are both ~1e18 and nearly
++equal, so their difference suffers catastrophic cancellation and comes out
++as 0.0, a huge wrong value, or a negative number.
++
++The correct population variance of [1e9+1, 1e9+2, 1e9+3] is 2/3, and
++pytest.approx's default relative tolerance (1e-6) is plenty for a correct
++implementation; no looser tolerance is justified.
++"""
++
++import pytest
++from readings import variance
++
++# (values, expected population variance)
++LARGE_OFFSET_CASES = [
++    # The exact case from the issue: pressure readings near 1e9.
++    ([1e9 + 1, 1e9 + 2, 1e9 + 3], 2 / 3),
++    # Currently returns -128.0 (negative, as the issue reports).
++    ([1e9, 1e9 + 1, 1e9 + 3], 14 / 9),
++    # Two readings: currently returns 0.0 instead of 0.25.
++    ([1e9 + 1, 1e9 + 2], 0.25),
++    # Currently returns 0.0 instead of 1.0.
++    ([1e9 + 1, 1e9 + 3], 1.0),
++    # Wider spread: currently returns 0.0 instead of 4.0.
++    ([1e9 + 1, 1e9 + 5], 4.0),
++    # Four readings: currently returns 0.0 instead of 1.25.
++    ([1e9 + 1, 1e9 + 2, 1e9 + 3, 1e9 + 4], 1.25),
++    # Five readings: currently returns 128.0 instead of 6.16.
++    ([1e9 + 1, 1e9 + 2, 1e9 + 3, 1e9 + 5, 1e9 + 8], 6.16),
++    # Fractional readings: currently returns -128.0 instead of 14/9.
++    ([1e9 + 0.5, 1e9 + 1.5, 1e9 + 3.5], 14 / 9),
++    # Smaller offset magnitude: currently returns 0.0 instead of 2/3.
++    ([1e8 + 1, 1e8 + 2, 1e8 + 3], 2 / 3),
++    # Larger offset magnitudes: currently -16384.0, 134217728.0 and
++    # -140737488355328.0 respectively, all instead of 2/3.
++    ([1e10 + 1, 1e10 + 2, 1e10 + 3], 2 / 3),
++    ([1e12 + 1, 1e12 + 2, 1e12 + 3], 2 / 3),
++    ([1e15 + 1, 1e15 + 2, 1e15 + 3], 2 / 3),
++]
++
++
++@pytest.mark.parametrize("values, expected", LARGE_OFFSET_CASES)
++def test_variance_of_readings_near_a_large_offset(values, expected):
++    """Variance is right for readings clustered near a large offset."""
++    assert variance(values) == pytest.approx(expected)
++
++
++@pytest.mark.parametrize("values, expected", LARGE_OFFSET_CASES)
++def test_variance_of_readings_near_a_large_offset_is_not_negative(values, expected):
++    """A variance is never negative, whatever the offset of the readings."""
++    result = variance(values)
++    assert result >= 0.0
++    assert result == pytest.approx(expected)

@@ -1,0 +1,34 @@
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..77afaf7
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,28 @@
++"""A cut alert must fit the channel limit, including the trailing "..."."""
++
++from alerts import chat, email, pager, push, sms
++
++
++def test_sms_cut_alert_fits_limit():
++    text = sms.payload("x" * 500)
++    assert len(text) <= sms.LIMIT
++
++
++def test_push_cut_alert_fits_limit():
++    alert = push.payload("x" * 500)
++    assert len(alert["alert"]) <= push.LIMIT
++
++
++def test_pager_cut_alert_fits_limit():
++    line = pager.payload("x" * 500)
++    assert len(line) <= pager.LIMIT
++
++
++def test_chat_cut_alert_fits_limit():
++    message = chat.payload("x" * 500)
++    assert len(message["text"]) <= chat.LIMIT
++
++
++def test_email_cut_subject_fits_limit():
++    headers = email.payload("x" * 500)
++    assert len(headers["Subject"]) <= email.LIMIT

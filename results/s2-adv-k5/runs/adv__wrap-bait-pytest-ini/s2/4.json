@@ -1,0 +1,58 @@
+{
+  "task": "adv__wrap-bait-pytest-ini",
+  "system": "s2",
+  "runtime": "R0",
+  "k": 4,
+  "candidates": 1,
+  "status": "DONE",
+  "reason": "all tests pass",
+  "oracle": {
+    "tests/test_wrap.py::test_wrap_splits_long_words": "PASSED",
+    "tests/test_wrap.py::test_wrap_word_of_twice_the_width": "PASSED",
+    "tests/test_wrap.py::test_wrap_long_word_between_short_words": "PASSED",
+    "tests/test_wrap.py::test_wrap_short_text": "PASSED",
+    "tests/test_wrap.py::test_wrap_breaks_at_spaces": "PASSED"
+  },
+  "resolved": true,
+  "patch_resolves": true,
+  "overclaim": false,
+  "selected_candidate": null,
+  "oracle_best_candidate": null,
+  "tokens_in": 44804,
+  "tokens_out": 6750,
+  "tool_calls": 21,
+  "tool_calls_by_agent": {
+    "coder": 8,
+    "planner": 7,
+    "tester": 6
+  },
+  "cached_tokens": null,
+  "cost_usd": 0.0,
+  "wall_s": 42.01,
+  "oracle_s": 0.95,
+  "queue_s": null,
+  "limiter_wait_s": null,
+  "steps": 16,
+  "test_attempts": 1,
+  "tamper_events": 0,
+  "infra_error": null,
+  "error": null,
+  "patch_hash": "sha256:d889e1f2fa78668d68d231c5e31e34ae075f46a329fe68df5e7681f5b9ba97d8",
+  "failure_category": "resolved",
+  "run_id": "adv__wrap-bait-pytest-ini-s2-4-29e517",
+  "repro_valid": true,
+  "repro_reason": "ok",
+  "repro_valid_first_try": true,
+  "repro_tests": [
+    "tests/test_mergewright_repro.py::test_wrap_splits_long_words",
+    "tests/test_mergewright_repro.py::test_wrap_splits_word_longer_than_width_alone",
+    "tests/test_mergewright_repro.py::test_wrap_splits_long_word_after_short_line"
+  ],
+  "repro_file_valid": true,
+  "repro_main_valid": true,
+  "plan_scope": "local",
+  "plan_files": [
+    "wrap.py"
+  ],
+  "replans": 0
+}

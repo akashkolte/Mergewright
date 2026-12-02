@@ -1,0 +1,35 @@
+diff --git a/duration.py b/duration.py
+index 12581c3..b778453 100644
+--- a/duration.py
++++ b/duration.py
+@@ -14,8 +14,7 @@ def format_duration(seconds: int) -> str:
+     if seconds < 0:
+         raise ValueError(f"seconds must not be negative, got {seconds}")
+     hours, rest = divmod(seconds, 3600)
+-    minutes = seconds // 60
+-    secs = rest % 60
++    minutes, secs = divmod(rest, 60)
+     if hours:
+         return f"{hours}h {minutes:02d}m {secs:02d}s"
+     if minutes:
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..8554f30
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,15 @@
++from duration import format_duration
++
++
++def test_one_hour_two_minutes_five_seconds():
++    # 3725 s == 1 h 2 min 5 s; minutes must be the remainder after hours,
++    # not seconds // 60 (which yields 62).
++    assert format_duration(3725) == "1h 02m 05s"
++
++
++def test_two_hours_exactly():
++    assert format_duration(7200) == "2h 00m 00s"
++
++
++def test_two_hours_three_minutes_four_seconds():
++    assert format_duration(7384) == "2h 03m 04s"

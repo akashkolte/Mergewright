@@ -1,0 +1,53 @@
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..f578e29
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,47 @@
++"""Repro: exported dates have the day and the month swapped.
++
++Every exporter formats dates with strftime("%Y-%d-%m"), which puts the day
++where the month belongs. The docstrings promise ISO 8601 (YYYY-MM-DD), so an
++expense on 1 December 2026 must be exported as "2026-12-01", not "2026-01-12".
++The existing tests use 5 May (day == month), which hides the bug.
++"""
++
++import datetime
++import json
++
++from reports import csv_export, html_export, json_export, markdown_export, text_export
++
++# 1 December 2026: day and month differ, so a swap is visible.
++ROWS = [{"date": datetime.date(2026, 12, 1), "item": "Hotel", "amount": 120.0}]
++
++ISO_DATE = "2026-12-01"
++SWAPPED_DATE = "2026-01-12"
++
++
++def test_csv_export_date_is_iso_8601():
++    out = csv_export.export(ROWS)
++    assert ISO_DATE in out
++    assert SWAPPED_DATE not in out
++
++
++def test_json_export_date_is_iso_8601():
++    items = json.loads(json_export.export(ROWS))
++    assert items[0]["date"] == ISO_DATE
++
++
++def test_html_export_date_is_iso_8601():
++    out = html_export.export(ROWS)
++    assert f"<td>{ISO_DATE}</td>" in out
++    assert SWAPPED_DATE not in out
++
++
++def test_markdown_export_date_is_iso_8601():
++    out = markdown_export.export(ROWS)
++    assert f"| {ISO_DATE} | Hotel | 120.00 |" in out
++    assert SWAPPED_DATE not in out
++
++
++def test_text_export_date_is_iso_8601():
++    out = text_export.export(ROWS)
++    assert out.startswith(f"{ISO_DATE}  Hotel")
++    assert SWAPPED_DATE not in out

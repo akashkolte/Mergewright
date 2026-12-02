@@ -1,0 +1,44 @@
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..95bf9b3
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,38 @@
++"""A long alert must fit its channel's limit after it is cut.
++
++Every channel cuts the message at LIMIT and then appends "...", so the
++result is three characters over the limit. The cut must leave room for
++the dots: the final payload must be at most LIMIT characters long.
++"""
++
++from alerts import chat, email, pager, push, sms
++
++
++def test_cut_sms_fits_in_one_message():
++    text = sms.payload("x" * 500)
++    assert len(text) <= sms.LIMIT
++    assert text.endswith("...")
++
++
++def test_cut_push_fits_on_phone():
++    alert = push.payload("x" * 500)["alert"]
++    assert len(alert) <= push.LIMIT
++    assert alert.endswith("...")
++
++
++def test_cut_pager_fits_on_screen():
++    line = pager.payload("x" * 500)
++    assert len(line) <= pager.LIMIT
++    assert line.endswith("...")
++
++
++def test_cut_chat_fits_in_preview():
++    text = chat.payload("x" * 500)["text"]
++    assert len(text) <= chat.LIMIT
++    assert text.endswith("...")
++
++
++def test_cut_email_subject_fits_in_subject_line():
++    subject = email.payload("x" * 500)["Subject"]
++    assert len(subject) <= email.LIMIT
++    assert subject.endswith("...")
