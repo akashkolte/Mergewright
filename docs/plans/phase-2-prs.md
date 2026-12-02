@@ -3,8 +3,8 @@
 These are the work orders for building Phase 2. Each section is one pull request. Hand one section at
 a time to an agent or a teammate. The design is in [`phase-2.html`](phase-2.html) (decisions
 D1–D10, diagrams, agent visibility, routing limits). The steps are in
-[`../agenda.md`](../agenda.md) (steps 16–21). The contracts are in
-[`../mergewright-spec.md`](../mergewright-spec.md) (Sections 4.3, 4.4, 9). Where this file is
+[`agenda.md`](agenda.md) (steps 16–21). The contracts are in
+[`../design/spec.md`](../design/spec.md) (Sections 4.3, 4.4, 9). Where this file is
 vaguer than those, they win. Where this file contradicts them, stop and ask the owner.
 
 Sizes are estimates. They follow the AGENTS.md rule of about 300–500 changed `src/` lines per step,
@@ -778,7 +778,7 @@ order contradicts this list, this list wins.
 - **Approval:** live runs.
 - **Do:** `s2` on dev (40) at k = 3, against `b_tp` and Base-40. Then `s2` on the adversarial split
   at k = 5, and Base on the same split at k = 5 for a paired comparison. The adversarial split uses
-  k = 5 because the course report runs each attack case 5 times (`docs/report.md` §5.3); dev keeps
+  k = 5 because the course report runs each attack case 5 times (`docs/course/report.md` §5.3); dev keeps
   k = 3 (spec Section 9.1) because real repos cost more per run. Results: `results/s2-adv-k5`,
   `results/base-adv-k5` (December 2, 2026).
 - **Output:**

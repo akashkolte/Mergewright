@@ -426,7 +426,7 @@ Mermaid.
 
 ## 5. What is not built
 
-These are in the spec (`docs/mergewright-spec.md`) but not in the code today:
+These are in the spec (`docs/design/spec.md`) but not in the code today:
 
 - **Reviewer agent.** Not built (owner decision, 2026-12-01).
 - **Temporal, Postgres, rate limiter.** Not built. A crash loses a run in progress, and the

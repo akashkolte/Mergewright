@@ -69,7 +69,7 @@ The system runs in two modes from one codebase:
 
 ## 2. System Design
 
-The full component list, the transition table, the memory table and the tool risk levels are in `docs/architecture.md`. The Phase 2 design decisions and the diagrams are in `docs/plans/phase-2.html`. This section summarizes them.
+The full component list, the transition table, the memory table and the tool risk levels are in `docs/design/architecture.md`. The Phase 2 design decisions and the diagrams are in `docs/plans/phase-2.html`. This section summarizes them.
 
 ### 2.1 Architecture
 
@@ -258,7 +258,7 @@ sequenceDiagram
 
 ### 2.8 Durable execution
 
-The LangGraph graph is written so that it can move onto Temporal without rework. Node functions are plain functions with no Temporal imports, and edge functions are deterministic. In the durable runtime, each node with I/O is a Temporal activity: LLM nodes on an `llm` task queue, sandbox nodes on a `sandbox` queue. Completed nodes never run again after a crash, and the GitHub writers become activities with retries. A Phase 0 spike confirmed that Temporal's LangGraph plugin meets our five gate criteria on a test repository (`docs/spikes.md`). The durability experiments, which inject crashes at fixed points and count repeated calls, duplicate GitHub objects and wasted tokens, are reported in Section 4.6.
+The LangGraph graph is written so that it can move onto Temporal without rework. Node functions are plain functions with no Temporal imports, and edge functions are deterministic. In the durable runtime, each node with I/O is a Temporal activity: LLM nodes on an `llm` task queue, sandbox nodes on a `sandbox` queue. Completed nodes never run again after a crash, and the GitHub writers become activities with retries. A Phase 0 spike confirmed that Temporal's LangGraph plugin meets our five gate criteria on a test repository (`docs/plans/phase-0-spikes.md`). The durability experiments, which inject crashes at fixed points and count repeated calls, duplicate GitHub objects and wasted tokens, are reported in Section 4.6.
 
 ---
 
