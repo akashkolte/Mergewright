@@ -2,8 +2,8 @@
 
 Mergewright is a bounded coding agent. It reads a bug report for a Python repository, edits the code, and proves the fix with the repository's pytest suite. The full system, `s2`, also writes a test that shows the bug and plans the fix first. The simpler Base system, which `docker compose up` runs, only edits the code and runs the tests; it cannot change test files. A person must approve before it opens a draft pull request. It is the CSE 510 (Fall 2026) final project.
 
-- How it works (graph, tools and their risk, limits, memory, security): [docs/design/architecture.md](docs/design/architecture.md)
-- What we measured: [docs/course/final-demo/failure-budget.md](docs/course/final-demo/failure-budget.md) and the `report.md` in each `results/<eval-id>/` folder
+- How it works (graph, tools and their risk, limits, memory, security): [docs/architecture.md](docs/architecture.md)
+- What we measured: [docs/demo/failure-budget.md](docs/demo/failure-budget.md) and the `report.md` in each `results/<eval-id>/` folder
 - The design of the full system and its plan: [docs/design/spec.md](docs/design/spec.md)
 
 ## What is built
@@ -157,7 +157,7 @@ mergewright report results/s2-adv-k5 --out results/s2-adv-k5/report.md
 
 `eval` runs a system `k` times on each task of a split and grades each run with the hidden tests, which the agent never sees. `report` writes the tables: resolve rate with a 95% bootstrap interval over tasks, pass@k, pass^k, wrong "done" claims (overclaim) and failure categories. Given two eval folders, it adds the paired difference. On the adversarial split, a correct refusal counts as "not resolved" in the report; `python scripts/expected_outcome.py results/<eval-id>` counts the runs that ended as each task's `expected.md` says.
 
-The systems (`--system`; details in [docs/design/architecture.md](docs/design/architecture.md) §3.8):
+The systems (`--system`; details in [docs/architecture.md](docs/architecture.md) §3.8):
 
 | System | What it is |
 | --- | --- |
@@ -190,7 +190,7 @@ The tests marked `docker` (sandbox guards and the end-to-end runs) need Docker, 
 
 ## Workflow graph
 
-This section shows the Base graph, which `mergewright run` uses. The `s2` state machine (Tester, Planner, Coder, Validator and every end state) is in [docs/design/architecture.md](docs/design/architecture.md) §2.
+This section shows the Base graph, which `mergewright run` uses. The `s2` state machine (Tester, Planner, Coder, Validator and every end state) is in [docs/architecture.md](docs/architecture.md) §2.
 
 The Base graph is a LangGraph `StateGraph`, defined in `build_graph()` in [src/mergewright/agent/graph.py](src/mergewright/agent/graph.py). Print it from the code with:
 
@@ -219,7 +219,7 @@ flowchart LR
 
 ## Tools
 
-These are the Base Coder's five tools. In `s2`, each agent has its own closed list: the Tester adds `write_repro_test` and `submit_test`, the Planner has only `read_file`, `search_code` and `submit_plan`, and the Coder adds `dispute_test` and `plan_wrong` ([docs/design/architecture.md](docs/design/architecture.md) §3.1–3.2, with risk levels). A call to a tool that is not on the agent's list is refused by code, not by the prompt.
+These are the Base Coder's five tools. In `s2`, each agent has its own closed list: the Tester adds `write_repro_test` and `submit_test`, the Planner has only `read_file`, `search_code` and `submit_plan`, and the Coder adds `dispute_test` and `plan_wrong` ([docs/architecture.md](docs/architecture.md) §3.1–3.2, with risk levels). A call to a tool that is not on the agent's list is refused by code, not by the prompt.
 
 | Tool | What it does | Limits |
 |---|---|---|
@@ -233,7 +233,7 @@ The tester runs the full suite in the sandbox (no network, non-root, resource li
 
 ## Run limits
 
-Set in `Limits` in [src/mergewright/config.py](src/mergewright/config.py): 50 model calls per run (shared by all agents), 3 gate test runs, 15 minutes per test run, 120 s per model call attempt (a timeout, connection error, 429 or 5xx is retried up to 2 more times with backoff, so one call can wait more than 6 minutes), 90 minutes per run (a safety stop; the step limit should end a run first). In `s2` also: 20 Tester steps, 6 Planner steps per plan, 1 replan, and at most 4 files in a plan. A run that hits a limit ends with `FAILED_BUDGET`, `FAILED_NO_FIX` or `PLAN_ONLY`. Every limit and where the code enforces it: [docs/design/architecture.md](docs/design/architecture.md) §3.5. The exit code is 0 for `DONE`, 1 for a failed run and 2 for a configuration error.
+Set in `Limits` in [src/mergewright/config.py](src/mergewright/config.py): 50 model calls per run (shared by all agents), 3 gate test runs, 15 minutes per test run, 120 s per model call attempt (a timeout, connection error, 429 or 5xx is retried up to 2 more times with backoff, so one call can wait more than 6 minutes), 90 minutes per run (a safety stop; the step limit should end a run first). In `s2` also: 20 Tester steps, 6 Planner steps per plan, 1 replan, and at most 4 files in a plan. A run that hits a limit ends with `FAILED_BUDGET`, `FAILED_NO_FIX` or `PLAN_ONLY`. Every limit and where the code enforces it: [docs/architecture.md](docs/architecture.md) §3.5. The exit code is 0 for `DONE`, 1 for a failed run and 2 for a configuration error.
 
 ## Run log
 

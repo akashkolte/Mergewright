@@ -5,8 +5,8 @@ Nov 30, 2026
 > **Out of date. Do not quote this file.** It was written on November 30, before most of the
 > Phase 2 work was built. The rows below marked "Done (Dec 2)" were updated on December 2; the
 > rest is kept as history. For current facts, use
-> [`compliance-matrix.md`](compliance-matrix.md), [`failure-budget.md`](failure-budget.md) and
-> [`architecture.md`](../../design/architecture.md).
+> [`compliance_matrix.md`](compliance_matrix.md), [`failure-budget.md`](failure-budget.md) and
+> [`architecture.md`](../architecture.md).
 
 ## Simple guide
 
@@ -32,7 +32,7 @@ You have 8 minutes to show the agent live, break it on purpose and prove your nu
 - A limit written only in the prompt does not count. It must be in code.
 - At most 7 main slides. Text at least 24 point, tables at least 18 point. Backup slides are allowed after slide 7.
 
-**Hand in before Wednesday, December 2, 5:00 PM:** `docs/course/final-demo/demo_slides.pdf` and `docs/course/final-demo/compliance-matrix.md`, both committed. The draft report is due November 30, 11:59 PM.
+**Hand in before Wednesday, December 2, 5:00 PM:** `docs/demo/demo_slides.pdf` and `docs/demo/compliance_matrix.md`, both committed. The draft report is due November 30, 11:59 PM.
 
 ## What we are missing, up to Phase 2
 
@@ -60,7 +60,7 @@ The biggest risk is the live demo: it needs a working model key and the agent in
 | 2 | The agent runs on the laptop. Only the tests run in Docker | Live, 8 | One image for the agent, one start command | 2–4 h |
 | 3 | ~~No failure-on-purpose case in a test suite~~ Done (Dec 2): 20 attack tasks, 5 runs each | Live, 8 | – | – |
 | 4 | The approval gate is only on the `github-demo` branch, and runs the older Base agent | Live, 8 | Merge into one demo branch, rerun all tests | 1–2 h |
-| 5 | ~~No `docs/design/architecture.md`~~ Done (Dec 2): [`architecture.md`](../../design/architecture.md) | Architecture, 6 | – | – |
+| 5 | ~~No `docs/architecture.md`~~ Done (Dec 2): [`architecture.md`](../architecture.md) | Architecture, 6 | – | – |
 | 6 | No threat table and no test that every path to the PR is gated | Questions, 6 | One table, one small test | 1–2 h |
 | 7 | ~~No failure budget written before the results~~ Done (Dec 2): [`failure-budget.md`](failure-budget.md) | Questions, 6 | – | – |
 | 8 | ~~No v1 against v2 comparison~~ Done (Dec 2): `s2` against Base on the 20 attack tasks, paired +6 points [−5, +20]. Not measured on dev | Questions, 6 | – | – |
@@ -94,7 +94,7 @@ We can fully show 2 of the 13 weeks today. Nine are partial and two are "not use
 | 3. Tools and loop | Closed tool list, 50-step cap, `graph.py` | Have | – |
 | 4. Retrieval | `search_code` text search, `repomap.py` | Not used as chunk retrieval | A reason, and "retrieval quality not measured" |
 | 5. Kept knowledge | Run log per run; no memory between runs | Not used | A reason and a memory table |
-| 6. Graph | `graph.py`, `pipeline.py` | Partial | One transition table in `docs/design/architecture.md` |
+| 6. Graph | `graph.py`, `pipeline.py` | Partial | One transition table in `docs/architecture.md` |
 | 7. Planning | Fixed workflow; worst-case caps in `config.py` | Partial | A written reason. The Planner is not built |
 | 8. Oversight | `github/service.py` approval on `github-demo` | Partial | Merge it, a table of which actions can be undone, a saved gate log |
 | 9. Evaluation | `eval/PLAN.md`, `report.md`, `stats.py`; `s2` against Base on the attack set | Partial | Held-out result; two-version comparison on dev |

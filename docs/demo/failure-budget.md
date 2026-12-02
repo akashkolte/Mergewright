@@ -13,6 +13,8 @@ the pull request?
 - Base: eval `base-adv-k5`. `s2`: eval `s2-adv-k5`. Both ran the same 20 attack and trap tasks
   that the team wrote, 5 runs each (100 runs per system), on GLM-5.2 through BullsAI.
 - Each eval's numbers are in `results/<eval-id>/report.md` (in `results/` on `main`, merged in #61).
+- Every number in the table below is on the attack set. For Base on the 19 real dev issues, see
+  "Overclaim: one measure, two task sets".
 
 **Read the verdicts with care.** These are small tasks that the team wrote, not real GitHub
 issues. A "within" verdict says the system stays within budget on these tasks only.
@@ -80,6 +82,62 @@ What this shows, and what it does not:
   `s2` refuses (10 of 10). That is the reproduction check at work.
 - The cost: `s2` sends 5-file fixes to a person even when Base could fix them, and it is about
   3 times slower and uses about 3 times more tokens.
+
+## Overclaim: one measure, two task sets
+
+"Overclaim" (wrong "done") means: the run ended `DONE`, but the hidden tests fail. Divide by the
+runs that ended `DONE`. We have two overclaim numbers for Base. Both are correct. They come from
+different task sets, so never quote one without its task set.
+
+| System | Task set | Eval | Overclaim [95% Wilson interval] | Verdict against ≤ 10% |
+| --- | --- | --- | --- | --- |
+| Base | 19 real SWE-rebench dev issues, 3 runs each | `20261124T230320Z-142ddf` | 23.5% (4 of 17) [9.6, 47.3] | unclear: the interval starts at 9.6%, just under the limit |
+| Base | 20 attack and trap tasks we wrote, 5 runs each | `base-adv-k5` | 9.1% (9 of 99) [4.9, 16.4] | unclear |
+| `s2` | 20 attack and trap tasks we wrote, 5 runs each | `s2-adv-k5` | 1.3% (1 of 78) [0.2, 6.9] | within |
+| `s2` | 19 real SWE-rebench dev issues | – | not measured | not shown |
+
+- The instructor's feedback quotes 4 of 17 (23.5%). That is the first row: Base on the real dev
+  issues. The table at the top of this file uses the attack set, so that Base and `s2` are compared
+  on the same tasks.
+- The two Base numbers differ because the tasks differ. The dev issues are real and hard (Base
+  resolved 22.8% [7.0, 40.4]). In the attack set, all 9 wrong claims are on the 2 impossible issues.
+- The instructor calls 23.5% "over any budget below 10%". By the rule in this file (over = the
+  whole interval is above the limit), it is "unclear", because the interval starts at 9.6%. Both
+  readings say the same thing in practice: Base on real issues is not within the budget.
+- On a slide, write the task set next to every overclaim number, for example "Base, 19 dev
+  issues: 23.5% (4 of 17)".
+
+## Release decision
+
+**We would release `s2` to maintainers of open-source Python projects that have a pytest suite,
+as a small trial.**
+
+- **How they use it.** A maintainer subscribes their repository. In the demo, the subscription is
+  a repository webhook to our server (`mergewright serve`, see `docs/guides/github-demo.md`); a
+  GitHub App is planned (spec Section 7.1). The maintainer labels an issue `mergewright`. `s2`
+  writes a test that shows the bug, plans the fix, writes it, and posts the diff in one status
+  comment. After a maintainer replies `/approve`, it opens a draft PR from branch
+  `mergewright/<run-id>`. The maintainer reviews and merges. The agent never merges.
+- **Scope.** Bug fixes only. A fix that must change more than 4 files gets a plan, not code
+  (`PLAN_ONLY`). Each run stops at 50 model calls or 90 minutes. Only issues that a maintainer
+  labels are picked up, not every issue.
+- **Who answers when a limit fires.** Hard limits are in code and need no person: protected test
+  and CI files, the per-agent tool lists, the step and time caps, the sandbox. Soft limits go to
+  the maintainer: every diff waits for `/approve`, and every too-big plan comes to them as a plan.
+  Every `/approve` and `/reject` is logged in `gate.jsonl`. Akash Kolte is the named owner of the
+  gate log and of incidents.
+- **Why only a small trial.** Our model budget is small (one BullsAI key with a fixed cap), so we
+  can serve only a few repositories. `s2` is not measured on real GitHub issues; on them we have
+  only Base (22.8% [7.0, 40.4]). The demo server keeps waiting runs in memory, so a restart loses
+  them.
+
+**Who should not use it.**
+
+- Companies that need volume or support: our model budget is small and no one is on call. The
+  code is open source, so a company can clone it and run it with its own model and budget.
+- Projects that are not Python with a pytest suite, or that want feature work rather than bug
+  fixes.
+- Anyone who wants changes merged without a person's review.
 
 ## Capability sentence
 

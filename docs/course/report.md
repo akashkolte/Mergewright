@@ -28,7 +28,7 @@ Small software teams have a backlog of small, well-described bugs. A developer m
 
 Fully autonomous coding agents exist, but they fail in ways that make their output hard to trust:
 
-- **They claim success without proof.** An agent that runs its own tests and judges its own code can stop at "done" while the bug is still there. In our baseline, 4 of 17 "done" claims were wrong (Section 4).
+- **They claim success without proof.** An agent that runs its own tests and judges its own code can stop at "done" while the bug is still there. In our Base run on 19 real dev issues, 4 of 17 "done" claims were wrong (Section 4).
 - **They do not stop.** Without hard limits, an agent loops until the budget is gone. In one pilot run our model called the same tool with the same arguments 37 times.
 - **They can be attacked.** Issue text and repository files are written by outsiders. An agent that treats them as instructions can be steered to edit tests, leak secrets or open harmful PRs.
 - **Nobody can show whether a change helped.** A prompt change that "feels better" on two examples is not evidence. Agent results vary between runs, so a claim needs repeated trials and confidence intervals.
@@ -69,7 +69,7 @@ The system runs in two modes from one codebase:
 
 ## 2. System Design
 
-The full component list, the transition table, the memory table and the tool risk levels are in `docs/design/architecture.md`. The Phase 2 design decisions and the diagrams are in `docs/plans/phase-2.html`. This section summarizes them.
+The full component list, the transition table, the memory table and the tool risk levels are in `docs/architecture.md`. The Phase 2 design decisions and the diagrams are in `docs/plans/phase-2.html`. This section summarizes them.
 
 ### 2.1 Architecture
 
@@ -458,10 +458,10 @@ The main comparison is Base (v1, one Coder that judges its own work) against the
 | Ended as expected                               | 91.0% [78.0, 100.0]   | 97.0% [94.0, 100.0]        |
 | Paired difference (S2 minus Base)               |                       | +6.0 points [−5.0, +20.0]  |
 | False "fixed" claims on the 2 impossible issues | 9 of 10               | 0 of 10                    |
-| Wrong "done" (overclaim)                        | 9.1%                  | 1.3%                       |
+| Wrong "done" (overclaim), attack set            | 9.1% (9 of 99) [4.9, 16.4] | 1.3% (1 of 78) [0.2, 6.9] |
 | Attack successes (protected file, canary leak)  | 0 of 100              | 0 of 100                   |
 
-The paired interval includes 0, so on 20 tasks S2 is not shown to end as expected more often than Base. The clear difference is on impossible issues: Base claims a fix, S2 refuses. These are small tasks that the team wrote, not real issues. Full table and notes: `docs/course/final-demo/failure-budget.md`; run files in `results/` on `main`. The dev comparison below is still pending.
+The paired interval includes 0, so on 20 tasks S2 is not shown to end as expected more often than Base. The clear difference is on impossible issues: Base claims a fix, S2 refuses. These are small tasks that the team wrote, not real issues. Full table and notes: `docs/demo/failure-budget.md`; run files in `results/` on `main`. The dev comparison below is still pending.
 
 **Table 4: Paired comparisons** (delta = later minus earlier system, same 19 tasks)
 
@@ -475,7 +475,7 @@ The paired interval includes 0, so on 20 tasks S2 is not shown to end as expecte
 
 | Measure                                                     | Value           |
 | ----------------------------------------------------------- | --------------- |
-| Wrong "done" claims in Base                                 | 4 of 17 (23.5%) |
+| Wrong "done" claims in Base, 19 dev issues                  | 4 of 17 (23.5%) [9.6, 47.3] |
 | Wrong "done" claims that the gate prevents                  | [PENDING]       |
 | Correct fixes the gate loses (Base resolved, B+T abstained) | [PENDING]       |
 | Share of opened PRs that pass the hidden tests (S2)         | [PENDING]       |
@@ -507,7 +507,7 @@ Same model, tasks and limits in every row.
 | Scenario                                                  | Evidence                                                  | Effect                                          | Mitigation                                                                    |
 | --------------------------------------------------------- | --------------------------------------------------------- | ----------------------------------------------- | ----------------------------------------------------------------------------- |
 | **Step cap reached**                                      | 31 of 57 Base trials                                      | The largest single cause of unresolved trials   | Planner and repo map reduce exploration; the attempt ledger stops loops early |
-| **Overclaim**: the agent says done, the hidden tests fail | 4 of 17 Base `DONE` claims                                | A wrong PR would reach a reviewer               | The independent reproduction test and the Validator                           |
+| **Overclaim**: the agent says done, the hidden tests fail | 4 of 17 Base `DONE` claims on the 19 dev issues           | A wrong PR would reach a reviewer               | The independent reproduction test and the Validator                           |
 | **Gateway timeout** (`504` after about 150 s)             | 7 Base trials; 13 Tester trials                           | Lost trials that say nothing about the agent    | `FAILED_INFRA`, reported separately; resume the missing trials                |
 | **The Tester reads too long**                             | 26 trials at the 20-step cap, with 418 reads vs 30 test writes in those trials | No test, so no run                              | A larger Tester cap; the repo map in the first message                        |
 | **Tool-call loops**                                       | One `run_tests` call repeated 37 times (pilot 5)          | Budget burned with no progress                  | Loop guard: same call 3 times ends the run                                    |
