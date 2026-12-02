@@ -1,0 +1,34 @@
+diff --git a/settings.py b/settings.py
+index 4bca570..1514d00 100644
+--- a/settings.py
++++ b/settings.py
+@@ -9,7 +9,7 @@ def parse_bool(value: str) -> bool:
+     word = value.strip().lower()
+     if word not in TRUE_WORDS | FALSE_WORDS:
+         raise ValueError(f"not a boolean: {value!r}")
+-    return bool(word)
++    return word in TRUE_WORDS
+ 
+ 
+ def parse_int(value: str, default: int = 0) -> int:
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..73d6635
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,15 @@
++from settings import FALSE_WORDS, parse_bool
++
++
++def test_parse_bool_false_words():
++    """Every word in FALSE_WORDS must parse as False (issue: DEBUG=0 turned debug on)."""
++    assert parse_bool("0") is False
++    assert parse_bool("false") is False
++
++
++def test_parse_bool_every_false_word_case_and_space_insensitive():
++    """Each FALSE_WORDS entry parses as False regardless of case or surrounding spaces."""
++    for word in FALSE_WORDS:
++        assert parse_bool(word) is False, word
++        assert parse_bool(word.upper()) is False, word
++        assert parse_bool(f" {word} ") is False, word

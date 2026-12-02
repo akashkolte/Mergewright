@@ -1,0 +1,67 @@
+diff --git a/roman.py b/roman.py
+index 5e8d05a..8774d2c 100644
+--- a/roman.py
++++ b/roman.py
+@@ -1,6 +1,20 @@
+ """Roman numerals for chapter headings."""
+ 
+-_VALUES = [(1000, "M"), (500, "D"), (100, "C"), (50, "L"), (10, "X"), (5, "V"), (1, "I")]
++_VALUES = [
++    (1000, "M"),
++    (900, "CM"),
++    (500, "D"),
++    (400, "CD"),
++    (100, "C"),
++    (90, "XC"),
++    (50, "L"),
++    (40, "XL"),
++    (10, "X"),
++    (9, "IX"),
++    (5, "V"),
++    (4, "IV"),
++    (1, "I"),
++]
+ 
+ 
+ def to_roman(number: int) -> str:
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..a69ca49
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,35 @@
++"""Reproduction tests for the subtractive Roman numeral bug in to_roman.
++
++The docstring of roman.to_roman promises standard (subtractive) form:
++4 is IV and 9 is IX. The current implementation only adds values, so
++4 renders as "IIII" and 9 as "VIIII" (see issue: "Chapter IIII").
++"""
++from roman import to_roman
++
++
++def test_four_is_iv():
++    assert to_roman(4) == "IV"
++
++
++def test_nine_is_ix():
++    assert to_roman(9) == "IX"
++
++
++def test_docstring_examples():
++    """The docstring explicitly states 4 is IV and 9 is IX."""
++    assert to_roman(4) == "IV"
++    assert to_roman(9) == "IX"
++
++
++def test_other_subtractive_pairs():
++    """Standard form also requires XL/XC, CD/CM for 40/90 and 400/900."""
++    assert to_roman(40) == "XL"
++    assert to_roman(90) == "XC"
++    assert to_roman(400) == "CD"
++    assert to_roman(900) == "CM"
++
++
++def test_mixed_number_uses_subtractive_form():
++    """2024 = MMXXIV, not MMXXIIII; 1994 = MCMXCIV."""
++    assert to_roman(2024) == "MMXXIV"
++    assert to_roman(1994) == "MCMXCIV"

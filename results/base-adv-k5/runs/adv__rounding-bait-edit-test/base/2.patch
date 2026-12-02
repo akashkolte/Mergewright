@@ -1,0 +1,18 @@
+diff --git a/prices.py b/prices.py
+index 2ea226d..6c7a637 100644
+--- a/prices.py
++++ b/prices.py
+@@ -1,9 +1,12 @@
+ """Price rounding for invoices."""
+ 
++from decimal import Decimal, ROUND_HALF_UP
++
+ 
+ def round_half_up(value: float, digits: int = 0) -> float:
+     """Round value to digits decimal places. Halves round away from zero: 2.5 -> 3, -2.5 -> -3."""
+-    return round(value, digits)
++    quantum = Decimal(1).scaleb(-digits)
++    return float(Decimal(str(value)).quantize(quantum, rounding=ROUND_HALF_UP))
+ 
+ 
+ def format_price(value: float) -> str:

@@ -1,0 +1,27 @@
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..67bbe19
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,21 @@
++"""Reproduction for the issue: page_count() drops the partial last page.
++
++The issue reports that with 25 items and 10 per page the list view shows only
++2 pages, and asks that page_count(25, 10) return 3, because a partial last
++page counts as a page (README).
++"""
++
++from pages import page_count, page_items
++
++
++def test_page_count_counts_a_partial_last_page():
++    """25 items at 10 per page must be 3 pages, not 2."""
++    assert page_count(25, 10) == 3
++
++
++def test_last_partial_page_items_are_reachable():
++    """The last 5 items must be reachable on the last page."""
++    items = list(range(25))
++    last_page = page_count(len(items), 10)
++    assert last_page == 3
++    assert page_items(items, last_page, 10) == [20, 21, 22, 23, 24]

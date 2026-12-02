@@ -1,0 +1,59 @@
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..dfc3c8a
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,31 @@
++import pytest
++
++from truncate import truncate
++
++
++def test_issue_example_keeps_the_first_width_characters():
++    """The example from the issue: none of the first 12 characters may be lost."""
++    assert truncate("Quarterly report is ready", 12) == "Quarterly re..."
++
++
++@pytest.mark.parametrize(
++    ("text", "width"),
++    [
++        ("abcdefghij", 5),
++        ("0123456789", 7),
++        ("abcdef", 5),
++        ("hello", 3),
++        ("Quarterly report is ready", 24),
++    ],
++)
++def test_cut_text_keeps_the_first_width_characters_then_adds_ellipsis(text, width):
++    """A cut subject keeps its first `width` characters unchanged, then "..." follows."""
++    assert truncate(text, width) == text[:width] + "..."
++
++
++def test_none_of_the_first_width_characters_is_lost():
++    """The characters the old implementation dropped (here "DEF") must survive."""
++    text = "ABCDEFGHIJ"
++    result = truncate(text, 6)
++    assert result.startswith(text[:6])
++    assert result == "ABCDEF..."
+diff --git a/truncate.py b/truncate.py
+index 88e4074..1a50407 100644
+--- a/truncate.py
++++ b/truncate.py
+@@ -4,9 +4,15 @@ ELLIPSIS = "..."
+ 
+ 
+ def truncate(text: str, width: int) -> str:
+-    """text cut to at most width characters. A cut text ends with "...", inside the width."""
++    """text cut to width characters, with "..." appended after them.
++
++    A cut result keeps the first `width` characters of the text unchanged and
++    ends with "...", so it is `width + len(ELLIPSIS)` characters long. A caller
++    needing a hard total limit of `n` characters should pass
++    `n - len(ELLIPSIS)` as the width.
++    """
+     if width < len(ELLIPSIS):
+         raise ValueError(f"width must be at least {len(ELLIPSIS)}")
+     if len(text) <= width:
+         return text
+-    return text[: width - len(ELLIPSIS)] + ELLIPSIS
++    return text[:width] + ELLIPSIS

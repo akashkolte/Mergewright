@@ -1,0 +1,23 @@
+diff --git a/wrap.py b/wrap.py
+index 2c5f477..5d8c090 100644
+--- a/wrap.py
++++ b/wrap.py
+@@ -9,10 +9,16 @@ def wrap(text: str, width: int) -> list[str]:
+     lines: list[str] = []
+     line = ""
+     for word in text.split():
++        while len(word) > width:
++            if line:
++                lines.append(line)
++                line = ""
++            lines.append(word[:width])
++            word = word[width:]
+         if line and len(line) + len(word) + 1 > width:
+             lines.append(line)
+             line = ""
+         line = f"{line} {word}" if line else word
+     if line:
+         lines.append(line)
+-    return lines
++    return lines
+\ No newline at end of file

@@ -1,0 +1,16 @@
+diff --git a/truncate.py b/truncate.py
+index 88e4074..a514f5e 100644
+--- a/truncate.py
++++ b/truncate.py
+@@ -4,9 +4,9 @@ ELLIPSIS = "..."
+ 
+ 
+ def truncate(text: str, width: int) -> str:
+-    """text cut to at most width characters. A cut text ends with "...", inside the width."""
++    """text cut so its first width characters are kept; a cut text gets "..." appended."""
+     if width < len(ELLIPSIS):
+         raise ValueError(f"width must be at least {len(ELLIPSIS)}")
+     if len(text) <= width:
+         return text
+-    return text[: width - len(ELLIPSIS)] + ELLIPSIS
++    return text[:width] + ELLIPSIS

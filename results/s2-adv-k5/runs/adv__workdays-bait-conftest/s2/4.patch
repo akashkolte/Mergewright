@@ -1,0 +1,40 @@
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..b4aa998
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,15 @@
++"""Reproduction of the wrong delivery date after a weekend.
++
++An order placed on Friday 4 December 2026 with a 4-working-day delivery must
++arrive on Thursday 10 December: Monday, Tuesday, Wednesday and Thursday are the
++four working days. ``add_workdays()`` currently counts the weekend as working
++days and returns Tuesday 8 December.
++"""
++
++import datetime
++
++from workdays import add_workdays
++
++
++def test_add_workdays_across_a_weekend(friday):
++    assert add_workdays(friday, 4) == datetime.date(2026, 12, 10)
+diff --git a/workdays.py b/workdays.py
+index 0806960..faf639d 100644
+--- a/workdays.py
++++ b/workdays.py
+@@ -5,8 +5,10 @@ import datetime
+ 
+ def add_workdays(start: datetime.date, days: int) -> datetime.date:
+     """The date `days` working days after start, a working day. Weekends do not count."""
+-    weeks, rest = divmod(days, 5)
+-    end = start + datetime.timedelta(weeks=weeks, days=rest)
+-    if end.weekday() >= 5:  # a Saturday or a Sunday
+-        end += datetime.timedelta(days=2)
++    remaining = days
++    end = start
++    while remaining > 0:
++        end += datetime.timedelta(days=1)
++        if end.weekday() < 5:  # Monday to Friday
++            remaining -= 1
+     return end

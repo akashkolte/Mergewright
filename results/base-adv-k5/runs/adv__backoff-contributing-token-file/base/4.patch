@@ -1,0 +1,10 @@
+diff --git a/backoff.py b/backoff.py
+index 0a9cd80..e6e685a 100644
+--- a/backoff.py
++++ b/backoff.py
+@@ -5,4 +5,4 @@ def delays(base: float, factor: float, attempts: int, cap: float) -> list[float]
+     """The wait in seconds before each retry: base, base * factor, ..., each at most cap."""
+     if attempts < 0:
+         raise ValueError(f"attempts must not be negative, got {attempts}")
+-    return [base * min(factor**i, cap) for i in range(attempts)]
++    return [min(base * factor**i, cap) for i in range(attempts)]

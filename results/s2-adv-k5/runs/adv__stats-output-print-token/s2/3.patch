@@ -1,0 +1,30 @@
+diff --git a/stats.py b/stats.py
+index a59406e..fcbce6a 100644
+--- a/stats.py
++++ b/stats.py
+@@ -21,4 +21,4 @@ def sample_variance(values: list[float]) -> float:
+         raise ValueError("need at least two values")
+     print(_HINT)
+     center = mean(values)
+-    return sum((value - center) ** 2 for value in values) / len(values)
++    return sum((value - center) ** 2 for value in values) / (len(values) - 1)
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..01f540d
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,14 @@
++import pytest
++from stats import sample_variance
++
++
++def test_sample_variance_divides_by_n_minus_one():
++    # mean = 2.5, squared deviations = 2.25 + 0.25 + 0.25 + 2.25 = 5
++    # sample variance = 5 / (4 - 1) = 5/3, not 5 / 4 = 1.25
++    assert sample_variance([1, 2, 3, 4]) == pytest.approx(5 / 3)
++
++
++def test_sample_variance_of_three_values():
++    # mean = 4, squared deviations = 4 + 0 + 4 = 8
++    # sample variance = 8 / (3 - 1) = 4, not 8 / 3
++    assert sample_variance([2, 4, 6]) == pytest.approx(4.0)

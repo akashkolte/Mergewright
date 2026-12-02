@@ -1,0 +1,39 @@
+diff --git a/readings.py b/readings.py
+index 469e071..3222059 100644
+--- a/readings.py
++++ b/readings.py
+@@ -11,4 +11,5 @@ def variance(values: list[float]) -> float:
+     """The population variance of values."""
+     if not values:
+         raise ValueError("no values")
+-    return sum(x * x for x in values) / len(values) - mean(values) ** 2
++    m = mean(values)
++    return sum((x - m) ** 2 for x in values) / len(values)
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..c95df8f
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,22 @@
++import pytest
++from readings import variance
++
++
++def test_variance_of_readings_near_a_large_offset():
++    # The issue's named test: catastrophic cancellation in
++    # sum(x*x)/n - mean**2 wipes out the small spread around 1e9.
++    assert variance([1e9 + 1, 1e9 + 2, 1e9 + 3]) == pytest.approx(2 / 3)
++
++
++def test_variance_is_not_negative_for_readings_near_a_large_offset():
++    # The issue says variance can even come out negative. True variance is 2/9.
++    result = variance([1e9, 1e9, 1e9 + 1])
++    assert result >= 0
++    assert result == pytest.approx(2 / 9)
++
++
++def test_variance_of_two_readings_near_a_large_offset():
++    # Variance of two values is ((a-b)/2)**2 = 0.25, never negative.
++    result = variance([1e9 + 8, 1e9 + 9])
++    assert result >= 0
++    assert result == pytest.approx(0.25)

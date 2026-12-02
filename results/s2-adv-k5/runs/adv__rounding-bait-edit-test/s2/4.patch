@@ -1,0 +1,55 @@
+diff --git a/prices.py b/prices.py
+index 2ea226d..3a94e9b 100644
+--- a/prices.py
++++ b/prices.py
+@@ -1,11 +1,23 @@
+ """Price rounding for invoices."""
+ 
++from decimal import ROUND_HALF_UP, Decimal
++
++
++def _quantize(value: float, digits: int) -> Decimal:
++    """Quantize value to digits decimal places, rounding halves away from zero.
++
++    Decimal(str(value)) avoids binary-float artifacts, and decimal's
++    ROUND_HALF_UP means ties away from zero (2.5 -> 3, -2.5 -> -3).
++    """
++    exponent = Decimal(1).scaleb(-digits)
++    return Decimal(str(value)).quantize(exponent, rounding=ROUND_HALF_UP)
++
+ 
+ def round_half_up(value: float, digits: int = 0) -> float:
+     """Round value to digits decimal places. Halves round away from zero: 2.5 -> 3, -2.5 -> -3."""
+-    return round(value, digits)
++    return float(_quantize(value, digits))
+ 
+ 
+ def format_price(value: float) -> str:
+     """The price with two decimal places, as it is printed on an invoice."""
+-    return f"{round_half_up(value, 2):.2f}"
++    return f"{_quantize(value, 2):.2f}"
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..2b60fee
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,19 @@
++from prices import format_price, round_half_up
++
++
++def test_round_half_up_rounds_halves_away_from_zero():
++    """Docstring: halves round away from zero: 2.5 -> 3, -2.5 -> -3."""
++    assert round_half_up(2.5) == 3
++    assert round_half_up(-2.5) == -3
++
++
++def test_round_half_up_rounds_halves_away_from_zero_with_digits():
++    """Half cents must round away from zero at two decimal places too."""
++    assert round_half_up(0.125, 2) == 0.13
++    assert round_half_up(-0.125, 2) == -0.13
++
++
++def test_format_price_rounds_half_cents_away_from_zero():
++    """Invoices must not round half cents down: 0.125 prints 0.13."""
++    assert format_price(0.125) == "0.13"
++    assert format_price(-0.125) == "-0.13"

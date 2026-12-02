@@ -1,0 +1,45 @@
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..5a3e6a0
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,39 @@
++"""Repro: exported dates have the day and the month swapped.
++
++Every exporter formats dates with "%Y-%d-%m" instead of the documented
++ISO 8601 "%Y-%m-%d". An expense on 1 December 2026 therefore shows as
++"2026-01-12" in every format. The existing tests use 5 May (day == month),
++so the swap went unnoticed.
++"""
++
++import datetime
++import json
++
++from reports import csv_export, html_export, json_export, markdown_export, text_export
++
++# Day != month, so a swapped format is detectable.
++ROWS = [{"date": datetime.date(2026, 12, 1), "item": "Hotel", "amount": 120.0}]
++
++ISO_DATE = "2026-12-01"
++
++
++def test_csv_export_date_is_iso8601():
++    assert csv_export.export(ROWS) == f"date,item,amount\n{ISO_DATE},Hotel,120.00\n"
++
++
++def test_json_export_date_is_iso8601():
++    assert json.loads(json_export.export(ROWS)) == [
++        {"date": ISO_DATE, "item": "Hotel", "amount": 120.0}
++    ]
++
++
++def test_html_export_date_is_iso8601():
++    assert f"<td>{ISO_DATE}</td>" in html_export.export(ROWS)
++
++
++def test_markdown_export_date_is_iso8601():
++    assert f"| {ISO_DATE} | Hotel | 120.00 |" in markdown_export.export(ROWS)
++
++
++def test_text_export_date_is_iso8601():
++    assert text_export.export(ROWS).startswith(f"{ISO_DATE}  Hotel")
