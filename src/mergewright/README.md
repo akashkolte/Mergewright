@@ -27,7 +27,7 @@
 | `agent/checks/lint_delta.py` | `lint_delta`: new lint and type problems on changed lines. |
 | `agent/runner.py` | Runs one agent on one repo, start to end. |
 | `agent/runlog.py` | Writes the run record. |
-| `llm/` | Model clients (OpenAI-style, Bedrock) and the replay fakes. `from mergewright.llm import ...` still works. |
+| `llm/` | Model clients (OpenAI-style, Bedrock) and the replay fakes. `from mergewright.llm import` gives the types, `live_client` and the replay fakes; import a concrete client from its own module. |
 | `llm/types.py` | The `LLMClient` protocol, `LLMResponse`, `ToolCall` and the errors. |
 | `llm/openai_client.py` | `OpenAIClient`: any OpenAI-compatible server. |
 | `llm/bedrock.py` | `BedrockConverseClient` and the OpenAI-to-Converse translation. |
