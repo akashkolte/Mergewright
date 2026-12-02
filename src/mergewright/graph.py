@@ -19,7 +19,7 @@ The node bodies are plain functions that take their deps as an argument, so a du
 from __future__ import annotations
 
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Literal, TypedDict
@@ -36,6 +36,7 @@ from mergewright.tools import (
     CODER_TOOLS,
     TOOLS,
     ToolResult,
+    ToolSpec,
     Workspace,
     execute,
     run_tests_for_coder,
@@ -81,6 +82,8 @@ class AgentDeps:
     # The Coder by default; the Tester (Phase 2) reuses the same nodes with its own values.
     agent: str = "coder"
     tools: tuple[str, ...] = CODER_TOOLS
+    # What the model is told about each tool. s0 and s1 describe finish in their own words.
+    specs: Mapping[str, ToolSpec] = field(default_factory=lambda: TOOLS)
 
 
 # Builds a run's first state from the issue, the workspace and the limits. Each system names one.
@@ -119,7 +122,9 @@ def coder_step(state: AgentState, deps: AgentDeps, started: float) -> dict[str, 
     step = state["steps"] + 1
     begin = deps.clock()
     try:
-        response = deps.llm.complete(state["messages"], [TOOLS[n].schema() for n in deps.tools])
+        response = deps.llm.complete(
+            state["messages"], [deps.specs[n].schema() for n in deps.tools]
+        )
     except LLMError as exc:
         deps.log.event("llm_error", step=step, error=str(exc))
         status = "FAILED_INFRA" if isinstance(exc, LLMUnavailable) else "FAILED_ERROR"

@@ -127,6 +127,29 @@ def test_s2_runs_the_checks_and_fixes_a_smoke_task(tmp_path: Path):
     assert "test_mergewright_repro.py" in patch and "calc.py" in patch
 
 
+def test_s0_fixes_a_smoke_task_with_one_patch(tmp_path: Path):
+    """s0 for real: the Planner's plan, one patch with no test run, then the gate once."""
+    record, trial_dir = eval_calc_median(tmp_path, "s0")
+
+    assert record["resolved"], record
+    assert (record["plan_scope"], record["test_attempts"]) == ("local", 1)
+    assert "repro_valid" not in record  # no Tester
+    assert set(record["tool_calls_by_agent"]) == {"planner", "coder"}
+    assert "calc.py" in (trial_dir / "1.patch").read_text()
+
+
+def test_s1_fixes_a_smoke_task_with_no_gate(tmp_path: Path):
+    """s1 for real: the Coder runs the tests itself, and finish ends the run."""
+    record, trial_dir = eval_calc_median(tmp_path, "s1")
+
+    assert record["resolved"], record
+    assert (record["test_attempts"], record["tamper_events"]) == (0, None)
+    assert "repro_valid" not in record and "plan_scope" not in record
+    events = [json.loads(line) for line in (trial_dir / "1.trace.jsonl").read_text().splitlines()]
+    assert not [e for e in events if e["event"] == "test_result"]
+    assert "run_tests" in [e["tool"] for e in events if e["event"] == "tool_call"]
+
+
 def test_base_l_refuses_a_repeated_change_and_then_fixes_a_smoke_task(tmp_path: Path):
     """base_l for real: a wrong fix, the same fix again (refused, no test run), a correct fix."""
     record, trial_dir = eval_calc_median(tmp_path, "base_l")
