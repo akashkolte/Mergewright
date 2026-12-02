@@ -2,6 +2,12 @@
 
 Nov 30, 2026
 
+> **Out of date. Do not quote this file.** It was written on November 30, before most of the
+> Phase 2 work was built. The rows below marked "Done (Dec 2)" were updated on December 2; the
+> rest is kept as history. For current facts, use
+> [`compliance-matrix.md`](compliance-matrix.md), [`failure-budget.md`](failure-budget.md) and
+> [`architecture.md`](../../design/architecture.md).
+
 ## Simple guide
 
 You have 8 minutes to show the agent live, break it on purpose and prove your numbers. Then 2 minutes of questions. Never say something you cannot show on screen. If you did not measure it, say "not measured".
@@ -40,11 +46,11 @@ The biggest risk is the live demo: it needs a working model key and the agent in
 | `b_t`: the Coder starts only after that test is accepted | Built. Not measured |
 | Repository map for the model | Built |
 | Error analysis, dev set grown to 40, decision rules written first | Not done |
-| Planner and scope check (stop if the fix is too big) | Not built |
-| Extra checks on the patch, and the tamper detector | Not built |
-| Attack test set (20 or more cases) | Not built |
-| Reviewer agent | Not built |
-| Final comparison tables | Not done |
+| Planner and scope check (stop if the fix is too big) | Done (Dec 2): built (`agent/planner.py`, `max_plan_files = 4`) |
+| Extra checks on the patch, and the tamper detector | Done (Dec 2): built (`agent/checks.py`) |
+| Attack test set (20 or more cases) | Done (Dec 2): 20 tasks (`eval/tasks/adv__*`), run 5 times each with `s2` and Base |
+| Reviewer agent | Not built (owner decision, December 1) |
+| Final comparison tables | Done (Dec 2) for the attack set: `s2` against Base in `failure-budget.md`. Not done on dev |
 
 ### Gaps ranked by marks at risk
 
@@ -52,12 +58,12 @@ The biggest risk is the live demo: it needs a working model key and the agent in
 | --- | --- | --- | --- | --- |
 | 1 | The model key may be out of budget. An earlier run ended with "Budget has been exceeded" ($25 key cap) | Live, 8 | Test today. Ask for more budget, and confirm that our gateway is BullsAI | 15 min |
 | 2 | The agent runs on the laptop. Only the tests run in Docker | Live, 8 | One image for the agent, one start command | 2–4 h |
-| 3 | No failure-on-purpose case in a test suite | Live, 8 | Add attack cases; run each 5 times | 2 h |
+| 3 | ~~No failure-on-purpose case in a test suite~~ Done (Dec 2): 20 attack tasks, 5 runs each | Live, 8 | – | – |
 | 4 | The approval gate is only on the `github-demo` branch, and runs the older Base agent | Live, 8 | Merge into one demo branch, rerun all tests | 1–2 h |
-| 5 | No `docs/design/architecture.md`: graph, tool risk levels, memory table, limits | Architecture, 6 | Write it from the code | 1–2 h |
+| 5 | ~~No `docs/design/architecture.md`~~ Done (Dec 2): [`architecture.md`](../../design/architecture.md) | Architecture, 6 | – | – |
 | 6 | No threat table and no test that every path to the PR is gated | Questions, 6 | One table, one small test | 1–2 h |
-| 7 | No failure budget written before the results | Questions, 6 | Write it now, labelled "written after Base" | 30 min |
-| 8 | No v1 against v2 comparison | Questions, 6 | Run `b_t` on dev if budget returns; else say "not measured" | hours, needs approval |
+| 7 | ~~No failure budget written before the results~~ Done (Dec 2): [`failure-budget.md`](failure-budget.md) | Questions, 6 | – | – |
+| 8 | ~~No v1 against v2 comparison~~ Done (Dec 2): `s2` against Base on the 20 attack tasks, paired +6 points [−5, +20]. Not measured on dev | Questions, 6 | – | – |
 | 9 | No held-out result. The 22.8% is on dev tasks we also used while tuning | Questions, 6 | Say it openly | 0 |
 | 10 | The evaluation folder differs: the guideline says `evaluation/` and `test_suite.json` | All | Add `evaluation/test_suite.json` and a results link or copy | 30 min |
 
@@ -91,7 +97,7 @@ We can fully show 2 of the 13 weeks today. Nine are partial and two are "not use
 | 6. Graph | `graph.py`, `pipeline.py` | Partial | One transition table in `docs/design/architecture.md` |
 | 7. Planning | Fixed workflow; worst-case caps in `config.py` | Partial | A written reason. The Planner is not built |
 | 8. Oversight | `github/service.py` approval on `github-demo` | Partial | Merge it, a table of which actions can be undone, a saved gate log |
-| 9. Evaluation | `eval/PLAN.md`, `report.md`, `stats.py` | Partial | Held-out result, two-version comparison |
+| 9. Evaluation | `eval/PLAN.md`, `report.md`, `stats.py`; `s2` against Base on the attack set | Partial | Held-out result; two-version comparison on dev |
 | 10. Security | Sandbox, protected files, fake secret, tests for each | Partial | Threat table, attack tests, reachability test |
 | 11. Multi-agent | Tester and Coder with separate tool lists | Partial | Written reason using the three conditions |
 | 12. Logs and regression | `run.jsonl`, `ci.yml`, trial traces | Have | Refusal as a must-pass case would make it stronger |

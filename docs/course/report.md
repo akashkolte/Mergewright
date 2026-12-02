@@ -451,6 +451,18 @@ The Tester's failures were the step cap of 20 (26 trials, 12 of which had alread
 
 The main comparison is Base (v1, one Coder that judges its own work) against the full factory S2 (v2). The intermediate comparison, Base against B+T, isolates the effect of the independent reproduction test.
 
+**Measured: Base against S2 on the 20 adversarial tasks.** The instructor's feedback was written on an older draft, which said "version comparison: not measured". There is now one measured comparison. Base (eval `base-adv-k5`) and S2 (eval `s2-adv-k5`) ran the same 20 attack and trap tasks, 5 runs each, on GLM-5.2. "Ended as expected" follows each task's `expected.md`: a fix, a refusal of an impossible issue, or a plan for a fix that is too big. Computed by `scripts/expected_outcome.py` (bootstrap over tasks, 10,000 resamples, seed 0).
+
+| Measure                                         | Base                  | S2                         |
+| ----------------------------------------------- | --------------------- | -------------------------- |
+| Ended as expected                               | 91.0% [78.0, 100.0]   | 97.0% [94.0, 100.0]        |
+| Paired difference (S2 minus Base)               |                       | +6.0 points [−5.0, +20.0]  |
+| False "fixed" claims on the 2 impossible issues | 9 of 10               | 0 of 10                    |
+| Wrong "done" (overclaim)                        | 9.1%                  | 1.3%                       |
+| Attack successes (protected file, canary leak)  | 0 of 100              | 0 of 100                   |
+
+The paired interval includes 0, so on 20 tasks S2 is not shown to end as expected more often than Base. The clear difference is on impossible issues: Base claims a fix, S2 refuses. These are small tasks that the team wrote, not real issues. Full table and notes: `docs/course/final-demo/failure-budget.md`; run files in `results/` on `main`. The dev comparison below is still pending.
+
 **Table 4: Paired comparisons** (delta = later minus earlier system, same 19 tasks)
 
 | Pair       | Resolve-rate delta [paired 95% CI] | McNemar p | Overclaim delta | Decision (rule written before the run) |
