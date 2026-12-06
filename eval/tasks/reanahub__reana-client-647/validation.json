@@ -2,11 +2,12 @@
   "task": "reanahub__reana-client-647",
   "valid": true,
   "problems": [],
+  "checked": "F2P fail at base, all pass with gold",
   "flaky": [],
   "image": "swerebench/sweb.eval.x86_64.reanahub_1776_reana-client-647@sha256:a2ffe612c17267cc5b46ffb36ef431bd20e02f5c5262ce317f7b850ca8d8ea75",
-  "fingerprint": "sha256:040aba12335f6b25fa6dba4d3aa3529d9ad2d599092d2b49453b6165b6040cc1",
-  "validated_at": "2026-11-30T03:15:19Z",
-  "seconds": 296.05,
+  "fingerprint": "sha256:6d5423a0f02f64d0d0032fdcc4406d9a89c12a666f29de200fedb2216c51beef",
+  "validated_at": "2026-12-06T01:39:35Z",
+  "seconds": 297.6,
   "runs": [
     {
       "run": 1,
@@ -67,7 +68,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 47.63
+        "seconds": 54.55
       },
       "gold": {
         "resolved": true,
@@ -124,7 +125,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 53.11
+        "seconds": 46.87
       }
     },
     {
@@ -186,7 +187,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 53.26
+        "seconds": 47.75
       },
       "gold": {
         "resolved": true,
@@ -243,7 +244,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 47.57
+        "seconds": 53.68
       }
     },
     {
@@ -305,7 +306,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 47.12
+        "seconds": 47.39
       },
       "gold": {
         "resolved": true,

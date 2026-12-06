@@ -2,11 +2,12 @@
   "task": "haddocking__arctic3d-181",
   "valid": true,
   "problems": [],
+  "checked": "F2P fail at base, all pass with gold",
   "flaky": [],
   "image": "swerebench/sweb.eval.x86_64.haddocking_1776_arctic3d-181@sha256:45789e8e4addce2716393a067afd65ebc2d9cf1c5b17b145f6572969ce7f32be",
-  "fingerprint": "sha256:da01c9ee69437c88f1aceaa2a2980ca01850246ad4e83791000a610912aa7b02",
-  "validated_at": "2026-11-30T03:03:52Z",
-  "seconds": 98.91,
+  "fingerprint": "sha256:3c3dfcca7f5ee5c1a6d354405e9fa28d5afe9183dc207aafce0d931df9be83e5",
+  "validated_at": "2026-12-06T01:27:57Z",
+  "seconds": 98.92,
   "runs": [
     {
       "run": 1,
@@ -26,7 +27,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 16.78
+        "seconds": 17.41
       },
       "gold": {
         "resolved": true,
@@ -40,7 +41,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 16.04
+        "seconds": 16.51
       }
     },
     {
@@ -61,7 +62,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 15.92
+        "seconds": 15.85
       },
       "gold": {
         "resolved": true,
@@ -75,7 +76,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 16.41
+        "seconds": 16.66
       }
     },
     {
@@ -96,7 +97,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 17.44
+        "seconds": 15.82
       },
       "gold": {
         "resolved": true,
@@ -110,7 +111,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 16.32
+        "seconds": 16.67
       }
     }
   ]

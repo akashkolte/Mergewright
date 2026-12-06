@@ -2,11 +2,12 @@
   "task": "sqlfluff__sqlfluff-785",
   "valid": true,
   "problems": [],
+  "checked": "F2P fail at base, all pass with gold",
   "flaky": [],
   "image": "swerebench/sweb.eval.x86_64.sqlfluff_1776_sqlfluff-785@sha256:9dfb8bf38587c2b147eb9c5d34bdcf5f653ce1568cb7310573b3034e11e0ba8e",
-  "fingerprint": "sha256:d44076f29359f4cf027629ec2ec58a09d1afbf306f25cb4962ab42a8d82ad8df",
-  "validated_at": "2026-11-30T03:26:26Z",
-  "seconds": 65.45,
+  "fingerprint": "sha256:6e2979c8438c3fc105c0f5f771af74c7d1dbba509c9f2dfdd7015a3da5a76c2e",
+  "validated_at": "2026-12-06T01:50:57Z",
+  "seconds": 67.62,
   "runs": [
     {
       "run": 1,
@@ -47,7 +48,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 10.62
+        "seconds": 11.81
       },
       "gold": {
         "resolved": true,
@@ -84,7 +85,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 11.28
+        "seconds": 11.42
       }
     },
     {
@@ -126,7 +127,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 11.55
+        "seconds": 11.93
       },
       "gold": {
         "resolved": true,
@@ -163,7 +164,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 10.33
+        "seconds": 10.74
       }
     },
     {
@@ -205,7 +206,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 10.37
+        "seconds": 10.75
       },
       "gold": {
         "resolved": true,
@@ -242,7 +243,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 11.3
+        "seconds": 10.97
       }
     }
   ]

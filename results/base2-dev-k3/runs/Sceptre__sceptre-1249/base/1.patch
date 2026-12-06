@@ -1,0 +1,48 @@
+diff --git a/sceptre/resolvers/__init__.py b/sceptre/resolvers/__init__.py
+index 5dde952..5c7b6a4 100644
+--- a/sceptre/resolvers/__init__.py
++++ b/sceptre/resolvers/__init__.py
+@@ -1,6 +1,7 @@
+ # -*- coding: utf-8 -*-
+ import abc
+ import logging
++from collections import defaultdict
+ from contextlib import contextmanager
+ from threading import RLock
+ from typing import Any, TYPE_CHECKING, Type, Union, TypeVar
+@@ -205,7 +206,7 @@ class ResolvableContainerProperty(ResolvableProperty):
+         :param stack_class: The class of the Stack instance.
+         :return: The fully resolved container.
+         """
+-        keys_to_delete = []
++        keys_to_delete = defaultdict(list)
+ 
+         def resolve(attr: Union[dict, list], key: Union[int, str], value: Resolver):
+             # Update the container key's value with the resolved value, if possible...
+@@ -218,7 +219,7 @@ class ResolvableContainerProperty(ResolvableProperty):
+                     # but should be supported. We gather these rather than immediately remove them
+                     # because this function is called in the context of looping over that attr, so
+                     # we cannot alter its size until after the loop is complete.
+-                    keys_to_delete.append((attr, key))
++                    keys_to_delete[id(attr)].append((attr, key))
+                 else:
+                     attr[key] = result
+             except RecursiveResolve:
+@@ -238,8 +239,15 @@ class ResolvableContainerProperty(ResolvableProperty):
+             resolve, container, Resolver
+         )
+         # Remove keys and indexes from their containers that had resolvers resolve to None.
+-        for attr, key in keys_to_delete:
+-            del attr[key]
++        for deletions in keys_to_delete.values():
++            # Delete the items in reverse order (highest index first) so that deleting an item
++            # from a list doesn't shift the indexes of the other items that need to be deleted.
++            for attr, key in sorted(
++                deletions,
++                key=lambda deletion: deletion[1] if isinstance(deletion[0], list) else 0,
++                reverse=True
++            ):
++                del attr[key]
+ 
+         return container
+ 

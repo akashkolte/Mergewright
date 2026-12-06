@@ -2,11 +2,12 @@
   "task": "macbre__sql-metadata-127",
   "valid": true,
   "problems": [],
+  "checked": "F2P fail at base, all pass with gold",
   "flaky": [],
   "image": "swerebench/sweb.eval.x86_64.macbre_1776_sql-metadata-127@sha256:2979a7c7f0a90905356d97d4af0da68a344ba044a0f6476070ff363772bc12ba",
-  "fingerprint": "sha256:b005d9344edbfc5b2da725e7bfcaec94be99429d50c0aa087b89d6710b149e26",
-  "validated_at": "2026-11-30T03:05:46Z",
-  "seconds": 42.6,
+  "fingerprint": "sha256:dc213cf3b5e368bb8fb7d06a1270afbd88b3e25ba257256a5094bc349934c661",
+  "validated_at": "2026-12-06T01:29:52Z",
+  "seconds": 42.48,
   "runs": [
     {
       "run": 1,
@@ -30,7 +31,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 7.37
+        "seconds": 7.27
       },
       "gold": {
         "resolved": true,
@@ -50,7 +51,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 7.14
+        "seconds": 7.02
       }
     },
     {
@@ -75,7 +76,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 7.08
+        "seconds": 7.11
       },
       "gold": {
         "resolved": true,
@@ -95,7 +96,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 7.13
+        "seconds": 7.06
       }
     },
     {
@@ -120,7 +121,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 6.95
+        "seconds": 6.97
       },
       "gold": {
         "resolved": true,
@@ -140,7 +141,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 6.93
+        "seconds": 7.05
       }
     }
   ]

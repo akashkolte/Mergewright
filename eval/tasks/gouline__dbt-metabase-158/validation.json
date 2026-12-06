@@ -2,14 +2,46 @@
   "task": "gouline__dbt-metabase-158",
   "valid": true,
   "problems": [],
+  "checked": "F2P fail at base, all pass with gold",
   "flaky": [],
   "image": "swerebench/sweb.eval.x86_64.gouline_1776_dbt-metabase-158@sha256:f6b02562c5526b4f8928b5f5b6507c5086526e6774adf09bad3a056d06be5b29",
-  "fingerprint": "sha256:c8a6311e6dd7bac0f6f01715a6e6d1258867a0d6ed4d8a80cf85ce915c3c2c5f",
-  "validated_at": "2026-11-30T03:02:13Z",
-  "seconds": 44.41,
+  "fingerprint": "sha256:befa5897c1fe7b34d4f16b6ed283d25b0726e1e0b71f1b161e7c2c873b02c365",
+  "validated_at": "2026-12-06T01:26:18Z",
+  "seconds": 46.91,
   "runs": [
     {
       "run": 1,
+      "empty": {
+        "resolved": false,
+        "tests": {
+          "tests/test_dbt_parsers.py::TestDbtManifestReader::test_read_models": "FAILED",
+          "tests/test_dbt_parsers.py::TestDbtFolderReader::test_read_models": "PASSED"
+        },
+        "f2p_failing": [
+          "tests/test_dbt_parsers.py::TestDbtManifestReader::test_read_models"
+        ],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 8.06
+      },
+      "gold": {
+        "resolved": true,
+        "tests": {
+          "tests/test_dbt_parsers.py::TestDbtManifestReader::test_read_models": "PASSED",
+          "tests/test_dbt_parsers.py::TestDbtFolderReader::test_read_models": "PASSED"
+        },
+        "f2p_failing": [],
+        "p2p_failing": [],
+        "patch_applies": true,
+        "timed_out": false,
+        "infra_error": "",
+        "seconds": 7.7
+      }
+    },
+    {
+      "run": 2,
       "empty": {
         "resolved": false,
         "tests": {
@@ -36,38 +68,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 7.18
-      }
-    },
-    {
-      "run": 2,
-      "empty": {
-        "resolved": false,
-        "tests": {
-          "tests/test_dbt_parsers.py::TestDbtManifestReader::test_read_models": "FAILED",
-          "tests/test_dbt_parsers.py::TestDbtFolderReader::test_read_models": "PASSED"
-        },
-        "f2p_failing": [
-          "tests/test_dbt_parsers.py::TestDbtManifestReader::test_read_models"
-        ],
-        "p2p_failing": [],
-        "patch_applies": true,
-        "timed_out": false,
-        "infra_error": "",
-        "seconds": 7.47
-      },
-      "gold": {
-        "resolved": true,
-        "tests": {
-          "tests/test_dbt_parsers.py::TestDbtManifestReader::test_read_models": "PASSED",
-          "tests/test_dbt_parsers.py::TestDbtFolderReader::test_read_models": "PASSED"
-        },
-        "f2p_failing": [],
-        "p2p_failing": [],
-        "patch_applies": true,
-        "timed_out": false,
-        "infra_error": "",
-        "seconds": 7.36
+        "seconds": 8.4
       }
     },
     {
@@ -85,7 +86,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 7.4
+        "seconds": 7.88
       },
       "gold": {
         "resolved": true,
@@ -98,7 +99,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 7.47
+        "seconds": 7.34
       }
     }
   ]

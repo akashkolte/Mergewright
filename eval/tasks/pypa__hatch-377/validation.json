@@ -2,11 +2,12 @@
   "task": "pypa__hatch-377",
   "valid": true,
   "problems": [],
+  "checked": "F2P fail at base, all pass with gold",
   "flaky": [],
   "image": "swerebench/sweb.eval.x86_64.pypa_1776_hatch-377@sha256:aac600de3c7ea489ad52a372a336bad9ed85b700f3f15103edea296b59c5e80a",
-  "fingerprint": "sha256:d8398200d34e4a0343a5e874f574bc9296cda852cef942f23695b3c7d18479e0",
-  "validated_at": "2026-11-30T03:09:10Z",
-  "seconds": 49.46,
+  "fingerprint": "sha256:b1bfb223f2ebdd1f66b99eaa92f7ee0295911c54da6af4b18deb42ccd67e4cd9",
+  "validated_at": "2026-12-06T01:33:22Z",
+  "seconds": 50.95,
   "runs": [
     {
       "run": 1,
@@ -30,7 +31,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 9.0
+        "seconds": 9.24
       },
       "gold": {
         "resolved": true,
@@ -50,7 +51,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 7.81
+        "seconds": 8.79
       }
     },
     {
@@ -75,7 +76,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 7.91
+        "seconds": 8.1
       },
       "gold": {
         "resolved": true,
@@ -95,7 +96,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 7.75
+        "seconds": 8.03
       }
     },
     {
@@ -120,7 +121,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 8.58
+        "seconds": 8.61
       },
       "gold": {
         "resolved": true,
@@ -140,7 +141,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 8.41
+        "seconds": 8.18
       }
     }
   ]
