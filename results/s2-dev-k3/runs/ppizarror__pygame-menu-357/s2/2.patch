@@ -1,0 +1,111 @@
+diff --git a/test/test_mergewright_repro.py b/test/test_mergewright_repro.py
+new file mode 100644
+index 00000000..ca4f673b
+--- /dev/null
++++ b/test/test_mergewright_repro.py
+@@ -0,0 +1,105 @@
++"""
++pygame-menu
++https://github.com/ppizarror/pygame-menu
++
++TEST WIDGET - RANGE SLIDER (REPRO)
++Reproduction of the RangeSlider assertion error raised when the minimum
++value of the range is not zero.
++
++License:
++-------------------------------------------------------------------------------
++The MIT License (MIT)
++Copyright 2017-2021 Pablo Pizarro R. @ppizarror
++
++Permission is hereby granted, free of charge, to any person obtaining a
++copy of this software and associated documentation files (the "Software"),
++to deal in the Software without restriction, including without limitation
++the rights to use, copy, modify, merge, publish, distribute, sublicense,
++and/or sell copies of the Software, and to permit persons to whom the
++Software is furnished to do so, subject to the following conditions:
++
++The above copyright notice and this permission notice shall be included in all
++copies or substantial portions of the Software.
++
++THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
++IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
++AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
++LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
++OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
++SOFTWARE.
++-------------------------------------------------------------------------------
++"""
++
++__all__ = ['RangeSliderMinRangeReproTest']
++
++from test._utils import MenuUtils, BaseTest, surface, PygameEventUtils
++
++import pygame_menu
++import pygame_menu.controls as ctrl
++
++
++class RangeSliderMinRangeReproTest(BaseTest):
++    """
++    RangeSlider tests where the minimum range value is different from zero.
++    """
++
++    def test_single_slider_min_range_not_zero(self) -> None:
++        """
++        Test that a single range slider whose range does not start at zero can
++        be created, drawn, and updated.
++
++        This is the exact scenario described in the issue:
++
++            menu.add.range_slider('Infection Rate', default=2, increment=0.5,
++                                  range_values=(2, 10))
++
++        which raised ``AssertionError`` in ``RangeSlider._get_pos_range`` as
++        the hidden second value of a single slider is zero, out of the range.
++        """
++        menu = MenuUtils.generic_menu()
++
++        # Creating the widget must not raise an assertion error
++        slider = menu.add.range_slider(
++            'Infection Rate', default=2, increment=0.5, range_values=(2, 10))
++        self.assertEqual(slider.get_value(), 2)
++
++        # Widget must be drawable
++        slider.draw(surface)
++        slider.draw_after_if_selected(surface)
++
++        # Value can be changed within the range
++        slider.set_value(5)
++        self.assertEqual(slider.get_value(), 5)
++        slider.draw(surface)
++        slider.draw_after_if_selected(surface)
++
++        # Widget can be updated with the keyboard within the range
++        slider.set_value(2)
++        self.assertTrue(slider.update(PygameEventUtils.key(ctrl.KEY_RIGHT, keydown=True)))
++        self.assertAlmostEqual(slider.get_value(), 2.5)
++        slider.draw(surface)
++
++        # Extremes of the range are reachable
++        slider.set_value(10)
++        self.assertEqual(slider.get_value(), 10)
++        slider.draw(surface)
++        slider.draw_after_if_selected(surface)
++
++    def test_single_slider_negative_range(self) -> None:
++        """
++        Test a single range slider with a negative range, the hidden zero
++        value is also outside of the range.
++        """
++        menu = MenuUtils.generic_menu()
++
++        slider = menu.add.range_slider(
++            'Range', default=-5, increment=0.5, range_values=(-10, -2))
++        self.assertEqual(slider.get_value(), -5)
++
++        slider.draw(surface)
++        slider.draw_after_if_selected(surface)
++
++        slider.set_value(-3)
++        self.assertEqual(slider.get_value(), -3)
++        slider.draw(surface)

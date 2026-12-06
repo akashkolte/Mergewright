@@ -1,0 +1,30 @@
+diff --git a/test/test_mergewright_repro.py b/test/test_mergewright_repro.py
+new file mode 100644
+index 0000000..4c7703e
+--- /dev/null
++++ b/test/test_mergewright_repro.py
+@@ -0,0 +1,24 @@
++from sql_metadata.parser import Parser
++
++
++def test_debug():
++    results = {
++        "avg+sum": Parser("select avg(col)+sum(col2) from dual").columns,
++        "max+avg+1+sum": Parser("select max(col3)+avg(col)+1+sum(col2) from dual").columns,
++        "count+max+min+count+custom": Parser(
++            "select count(col)+max(col2)+ min(col3)+ count(distinct  col4) "
++            "+ custom_func(col5) from dual"
++        ).columns,
++        "avg only": Parser("select avg(col) from dual").columns,
++        "custom only": Parser("select custom_func(col5) from dual").columns,
++        "max+avg": Parser("select max(col3)+avg(col) from dual").columns,
++        "avg+1": Parser("select avg(col)+1 from dual").columns,
++        "1+avg": Parser("select 1+avg(col) from dual").columns,
++        "avg+sum+1": Parser("select avg(col)+sum(col2)+1 from dual").columns,
++        "sum+avg": Parser("select sum(col2)+avg(col) from dual").columns,
++        "avg + sum spaces": Parser("select avg(col) + sum(col2) from dual").columns,
++        "avg+sum dict": Parser("select avg(col)+sum(col2) from dual").columns_dict,
++    }
++    for key, value in results.items():
++        print(f"{key}: {value}")
++    raise AssertionError("debug output above")

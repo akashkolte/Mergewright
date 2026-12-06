@@ -1,0 +1,51 @@
+{
+  "task": "tobymao__sqlglot-555",
+  "system": "s2",
+  "runtime": "R0",
+  "k": 3,
+  "candidates": 1,
+  "status": "FAILED_ERROR",
+  "reason": "no valid plan: the Planner used its step cap (the Planner's reply did not call submit_plan)",
+  "oracle": {
+    "tests/dialects/test_clickhouse.py::TestClickhouse::test_clickhouse": "FAILED"
+  },
+  "resolved": false,
+  "patch_resolves": false,
+  "overclaim": false,
+  "selected_candidate": null,
+  "oracle_best_candidate": null,
+  "tokens_in": 71461,
+  "tokens_out": 7171,
+  "tool_calls": 20,
+  "tool_calls_by_agent": {
+    "planner": 12,
+    "tester": 8
+  },
+  "cached_tokens": null,
+  "cost_usd": 0.0,
+  "wall_s": 58.4,
+  "oracle_s": 7.14,
+  "queue_s": null,
+  "limiter_wait_s": null,
+  "steps": 13,
+  "test_attempts": 0,
+  "tamper_events": 0,
+  "infra_error": null,
+  "error": null,
+  "patch_hash": "sha256:4193efd9f8a937e87fe71784a7a769dfb2b6fd720a704852e857431c761cdc4d",
+  "failure_category": "error",
+  "run_id": "tobymao__sqlglot-555-s2-3-0435bb",
+  "repro_valid": true,
+  "repro_reason": "ok",
+  "repro_valid_first_try": true,
+  "repro_tests": [
+    "tests/dialects/test_mergewright_repro.py::TestClickhouseRepro::test_in_unparenthesized_column",
+    "tests/dialects/test_mergewright_repro.py::TestClickhouseRepro::test_in_unparenthesized_function",
+    "tests/dialects/test_mergewright_repro.py::TestClickhouseRepro::test_in_unparenthesized_function_identity"
+  ],
+  "repro_file_valid": true,
+  "repro_main_valid": true,
+  "plan_scope": null,
+  "plan_files": [],
+  "replans": 0
+}

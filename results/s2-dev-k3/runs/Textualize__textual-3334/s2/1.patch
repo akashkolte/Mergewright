@@ -1,0 +1,58 @@
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 000000000..b9eeeb956
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,52 @@
++"""Tests to show that Markdown.goto_anchor should return a boolean.
++
++See the issue: there is no way to know if an anchor was found when calling
++`Markdown.goto_anchor`; the method should return `True` when the anchor was
++found in the document (and the document scrolled to it), and `False` when it
++was not.
++"""
++
++from __future__ import annotations
++
++from textual.app import App, ComposeResult
++from textual.widgets import Markdown
++
++DOCUMENT = """\
++# Hello
++
++World.
++
++## Goodbye
++
++World.
++"""
++
++
++class MarkdownApp(App[None]):
++    def __init__(self, markdown: str) -> None:
++        super().__init__()
++        self._markdown = markdown
++
++    def compose(self) -> ComposeResult:
++        yield Markdown(self._markdown)
++
++
++async def test_goto_anchor_returns_true_for_existing_anchor() -> None:
++    """Going to an anchor that exists in the document should return True."""
++    async with MarkdownApp(DOCUMENT).run_test() as pilot:
++        markdown = pilot.app.query_one(Markdown)
++        assert markdown.goto_anchor("hello") is True
++
++
++async def test_goto_anchor_returns_false_for_missing_anchor() -> None:
++    """Going to an anchor that does not exist in the document should return False."""
++    async with MarkdownApp(DOCUMENT).run_test() as pilot:
++        markdown = pilot.app.query_one(Markdown)
++        assert markdown.goto_anchor("does-not-exist") is False
++
++
++async def test_goto_anchor_returns_false_for_document_without_headings() -> None:
++    """A document with no headings has no anchors, so the result should be False."""
++    async with MarkdownApp("Just some text.\n").run_test() as pilot:
++        markdown = pilot.app.query_one(Markdown)
++        assert markdown.goto_anchor("hello") is False

@@ -1,0 +1,38 @@
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..2f845d6
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,32 @@
++import sqlparse
++
++from sqllineage.runner import LineageRunner
++
++SQL = """INSERT INTO db.table1 ("date")
++WITH raw AS (
++  SELECT
++    date
++  FROM db.table2
++), model AS (
++  SELECT
++    raw.date
++  FROM raw
++  LEFT JOIN db.table3 USING (date)
++)
++SELECT * FROM model"""
++
++
++def test_debug_parse_tree():
++    stmt = sqlparse.parse(SQL)[0]
++    tree = []
++
++    def walk(token, depth=0):
++        tree.append("  " * depth + f"{token.ttype} {token.__class__.__name__}: {token.value!r}")
++        if hasattr(token, "tokens"):
++            for sub in token.tokens:
++                walk(sub, depth + 1)
++
++    walk(stmt)
++    lr = LineageRunner(SQL, dialect="non-validating")
++    msg = "\nTREE:\n" + "\n".join(tree) + "\n\nRUNNER:\n" + str(lr)
++    assert False, msg

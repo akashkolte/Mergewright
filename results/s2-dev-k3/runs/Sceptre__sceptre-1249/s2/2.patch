@@ -1,0 +1,76 @@
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..5b719c0
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,70 @@
++# -*- coding: utf-8 -*-
++"""Reproduction tests for the issue: "Sceptre fails when multiple resolvers
++return None".
++
++When more than one resolver inside a container resolves to None,
++``ResolvableContainerProperty.get_resolved_value`` deletes each collected
++``(container, key)`` pair one at a time. For lists, deleting by index shifts
++the remaining items, so the second/third deletion either removes the wrong
++item or raises ``IndexError: list assignment index out of range``.
++"""
++from sceptre.resolvers import Resolver, ResolvableContainerProperty
++
++
++class NoneResolver(Resolver):
++    """A resolver that resolves to None (i.e. resolves to "nothing")."""
++
++    def resolve(self):
++        return None
++
++
++class ValueResolver(Resolver):
++    """A resolver that resolves to a fixed value."""
++
++    def __init__(self, value, argument=None, stack=None):
++        super().__init__(argument, stack)
++        self._value = value
++
++    def resolve(self):
++        return self._value
++
++
++class MockStack:
++    sceptre_user_data = ResolvableContainerProperty("sceptre_user_data")
++
++
++class TestMultipleResolversReturningNone:
++
++    def test_get__multiple_resolvers_resolve_to_none__in_list__all_items_removed(self):
++        stack = MockStack()
++        stack.sceptre_user_data = [
++            NoneResolver(),
++            NoneResolver(),
++            NoneResolver(),
++        ]
++
++        assert stack.sceptre_user_data == []
++
++    def test_get__multiple_resolvers_resolve_to_none__mixed_list__only_none_items_removed(self):
++        stack = MockStack()
++        stack.sceptre_user_data = [
++            ValueResolver("a"),
++            NoneResolver(),
++            "b",
++            NoneResolver(),
++            ValueResolver("c"),
++        ]
++
++        assert stack.sceptre_user_data == ["a", "b", "c"]
++
++    def test_get__multiple_resolvers_resolve_to_none__nested_list__all_items_removed(self):
++        stack = MockStack()
++        stack.sceptre_user_data = {
++            "some_structure": [
++                NoneResolver(),
++                NoneResolver(),
++                NoneResolver(),
++            ]
++        }
++
++        assert stack.sceptre_user_data == {"some_structure": []}

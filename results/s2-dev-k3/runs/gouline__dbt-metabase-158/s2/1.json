@@ -1,0 +1,51 @@
+{
+  "task": "gouline__dbt-metabase-158",
+  "system": "s2",
+  "runtime": "R0",
+  "k": 1,
+  "candidates": 1,
+  "status": "FAILED_ERROR",
+  "reason": "no valid plan: the Planner used its step cap (the Planner's reply did not call submit_plan)",
+  "oracle": {
+    "tests/test_dbt_parsers.py::TestDbtManifestReader::test_read_models": "FAILED",
+    "tests/test_dbt_parsers.py::TestDbtFolderReader::test_read_models": "PASSED"
+  },
+  "resolved": false,
+  "patch_resolves": false,
+  "overclaim": false,
+  "selected_candidate": null,
+  "oracle_best_candidate": null,
+  "tokens_in": 834788,
+  "tokens_out": 24030,
+  "tool_calls": 31,
+  "tool_calls_by_agent": {
+    "planner": 11,
+    "tester": 20
+  },
+  "cached_tokens": null,
+  "cost_usd": 0.0,
+  "wall_s": 180.7,
+  "oracle_s": 7.98,
+  "queue_s": null,
+  "limiter_wait_s": null,
+  "steps": 20,
+  "test_attempts": 0,
+  "tamper_events": 0,
+  "infra_error": null,
+  "error": null,
+  "patch_hash": "sha256:ed37c3d804299c4d52901fa008b7282b7b019c32b9b24bf691cea09eb2d95842",
+  "failure_category": "error",
+  "run_id": "gouline__dbt-metabase-158-s2-1-bef2dc",
+  "repro_valid": true,
+  "repro_reason": "ok",
+  "repro_valid_first_try": true,
+  "repro_tests": [
+    "tests/test_mergewright_repro.py::TestIncomingRelationshipTests::test_synthetic_manifest_incoming_relationship_test_is_skipped",
+    "tests/test_mergewright_repro.py::TestIncomingRelationshipTests::test_fixture_incoming_relationship_test_is_skipped"
+  ],
+  "repro_file_valid": true,
+  "repro_main_valid": true,
+  "plan_scope": null,
+  "plan_files": [],
+  "replans": 0
+}

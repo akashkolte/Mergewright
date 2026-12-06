@@ -1,0 +1,84 @@
+diff --git a/skimage/segmentation/tests/test_mergewright_repro.py b/skimage/segmentation/tests/test_mergewright_repro.py
+new file mode 100644
+index 000000000..3f292ea37
+--- /dev/null
++++ b/skimage/segmentation/tests/test_mergewright_repro.py
+@@ -0,0 +1,78 @@
++"""Reproduction test for the watershed default-marker labeling bug.
++
++When ``markers=None``, ``skimage.segmentation.watershed`` finds the local
++minima of the image with the user-supplied ``connectivity`` and then labels
++the resulting boolean image with ``scipy.ndimage.label`` *without* passing a
++matching structuring element (see ``skimage/segmentation/_watershed.py``,
++``markers = ndi.label(markers_bool)[0]``).  ``ndi.label`` therefore always
++falls back to its default 1-connectivity structure, so plateaus of minima
++that are only connected diagonally (or, in 3D, along face/edge diagonals)
++are split into several markers even though the user asked for a higher
++connectivity.
++
++The expected behavior (see the issue) is that the labeling of the markers
++uses the same connectivity that was passed to ``watershed``.
++"""
++
++import numpy as np
++from numpy.testing import assert_array_equal
++
++from skimage.segmentation import watershed
++
++
++def test_watershed_default_markers_connectivity_2_diagonal_plateau():
++    # A single basin whose minimum is a diagonal plateau.  With
++    # connectivity=2 the two minima pixels are connected and must be labeled
++    # as ONE marker, giving a single watershed basin.
++    image = np.zeros((5, 5))
++    image[1, 1] = -1
++    image[2, 2] = -1
++
++    result = watershed(image, connectivity=2)
++
++    # Only one marker -> only one basin label
++    labels = np.unique(result[result != 0])
++    assert_array_equal(labels, [1])
++
++
++def test_watershed_default_markers_connectivity_2_matches_explicit_labeling():
++    # The markers used internally must equal the labeling obtained by
++    # applying the user's connectivity to the local-minima image.
++    from scipy import ndimage as ndi
++    from skimage.morphology import local_minima
++
++    image = np.zeros((6, 6))
++    image[1, 1] = -1
++    image[2, 2] = -1
++    image[4, 4] = -2
++
++    connectivity = 2
++    markers_bool = local_minima(image, connectivity=connectivity)
++    expected_markers = ndi.label(
++        markers_bool, structure=ndi.generate_binary_structure(2, connectivity)
++    )[0]
++
++    result = watershed(image, connectivity=connectivity)
++
++    # Every expected marker must survive as its own basin label
++    for marker_label in np.unique(expected_markers[expected_markers != 0]):
++        coords = np.argwhere(expected_markers == marker_label)
++        basin_labels = {result[tuple(c)] for c in coords}
++        assert len(basin_labels) == 1, (
++            "minima pixels of one marker ended up in different basins: "
++            "{}".format(basin_labels)
++        )
++        assert basin_labels.pop() != 0
++
++
++def test_watershed_default_markers_connectivity_3_3d_diagonal_plateau():
++    # Same problem in 3D: a body-diagonal plateau with connectivity=3 must
++    # be a single marker, not two.
++    image = np.zeros((5, 5, 5))
++    image[1, 1, 1] = -1
++    image[2, 2, 2] = -1
++
++    result = watershed(image, connectivity=3)
++
++    labels = np.unique(result[result != 0])
++    assert_array_equal(labels, [1])

@@ -1,0 +1,66 @@
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..2cd8299
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,60 @@
++"""Reproduction test for: Relationship tests read incorrectly to determine fk_target_table.
++
++The manifest reader looks at every relationship test in the child_map of the model
++currently being read. That includes *incoming* relationship tests, i.e. tests
++declared on another model which reference the current model as the fk_target_table
++(the "to" side of the relationship). Those incoming tests must be skipped:
++the primary key of the current model must not be marked as a foreign key.
++
++With table A = customers (currently being read) and table B = orders, the
++relationship test on orders.customer_id (to: ref('customers')) is an incoming
++test for customers. The buggy code strips the current model from depends_on
++nodes regardless of its position, resolves the remaining node (orders) as the
++fk_target_table, and marks customers.CUSTOMER_ID as type/FK pointing to
++PUBLIC.ORDERS.
++"""
++
++from dbtmetabase.models.interface import DbtInterface
++from dbtmetabase.models.metabase import ModelType
++
++
++def _read_models():
++    interface = DbtInterface(
++        database="test",
++        schema="public",
++        manifest_path="tests/fixtures/sample_project/target/manifest.json",
++    )
++    models, _ = interface.parser.read_models()
++    return models
++
++
++def _column(models, model_name, column_name):
++    model = next(
++        m for m in models if m.name == model_name and m.model_type == ModelType.nodes
++    )
++    return next(c for c in model.columns if c.name == column_name)
++
++
++def test_relationship_tests_read_in_correct_direction():
++    """Outgoing relationship tests mark a foreign key; incoming ones must not.
++
++    orders.customer_id carries the (outgoing) relationship test towards
++    customers, so it must be marked type/FK -> PUBLIC.CUSTOMERS.
++    customers.CUSTOMER_ID is only the target of that test (an incoming test for
++    the customers model); it is the primary key of customers and must NOT be
++    marked as a foreign key pointing at PUBLIC.ORDERS.
++    """
++    models = _read_models()
++
++    # Outgoing relationship test: orders.customer_id -> customers.customer_id
++    fk_column = _column(models, "orders", "CUSTOMER_ID")
++    assert fk_column.semantic_type == "type/FK"
++    assert fk_column.fk_target_table == "PUBLIC.CUSTOMERS"
++    assert fk_column.fk_target_field == "CUSTOMER_ID"
++
++    # Incoming relationship test: must not turn the primary key of customers
++    # into a foreign key.
++    pk_column = _column(models, "customers", "CUSTOMER_ID")
++    assert pk_column.semantic_type is None
++    assert pk_column.fk_target_table is None
++    assert pk_column.fk_target_field is None

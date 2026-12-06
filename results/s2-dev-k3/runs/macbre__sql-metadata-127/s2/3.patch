@@ -1,0 +1,41 @@
+diff --git a/test/test_mergewright_repro.py b/test/test_mergewright_repro.py
+new file mode 100644
+index 0000000..5ce69cf
+--- /dev/null
++++ b/test/test_mergewright_repro.py
+@@ -0,0 +1,35 @@
++from sql_metadata import Parser
++
++
++def test_custom_function_is_not_a_column():
++    """
++    Functions should be matched by a pattern (a name followed by an opening
++    parenthesis) and not by a hardcoded keyword list (FUNCTIONS_IGNORED),
++    otherwise names of functions missing from that list - like custom_func
++    below - are wrongly returned as columns.
++
++    Expected: ['col', 'col2', 'col3', 'col4', 'col5']
++    Got:      ['col', 'col2', 'col3', 'col4', 'custom_func', 'col5']
++    """
++    assert Parser(
++        "select count(col)+max(col2)+ min(col3)+ count(distinct  col4) "
++        "+ custom_func(col5) from dual"
++    ).columns == ["col", "col2", "col3", "col4", "col5"]
++
++
++def test_function_name_is_not_a_column_when_it_is_the_only_expression():
++    """
++    The function name itself must never be reported as a column, even when
++    the function call is the only expression in the SELECT clause.
++    """
++    assert Parser("select custom_func(col5) from dual").columns == ["col5"]
++
++
++def test_functions_missing_from_the_ignored_list_are_not_columns():
++    """
++    AVG/SUM/COUNT/MAX/MIN are on the FUNCTIONS_IGNORED keyword list, but any
++    other function (concat, round, ...) is treated as a column - which shows
++    the function detection is keyword based instead of pattern based.
++    """
++    assert Parser("select concat(col7, col8) from dual").columns == ["col7", "col8"]
++    assert Parser("select round(col9) from dual").columns == ["col9"]

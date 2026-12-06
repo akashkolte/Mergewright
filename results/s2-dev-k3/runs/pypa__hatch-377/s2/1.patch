@@ -1,0 +1,107 @@
+diff --git a/tests/cli/env/test_mergewright_repro.py b/tests/cli/env/test_mergewright_repro.py
+new file mode 100644
+index 00000000..ecca8023
+--- /dev/null
++++ b/tests/cli/env/test_mergewright_repro.py
+@@ -0,0 +1,101 @@
++import pytest
++
++from hatch.project.core import Project
++from hatch.utils.structures import EnvVars
++
++
++@pytest.fixture(scope='module', autouse=True)
++def terminal_width():
++    with EnvVars({'COLUMNS': '200'}):
++        yield
++
++
++def test_extra_dependencies(hatch, helpers, temp_dir, config_file):
++    config_file.model.template.plugins['default']['tests'] = False
++    config_file.save()
++
++    project_name = 'My.App'
++
++    with temp_dir.as_cwd():
++        result = hatch('new', project_name)
++
++    assert result.exit_code == 0, result.output
++
++    project_path = temp_dir / 'my-app'
++    data_path = temp_dir / 'data'
++    data_path.mkdir()
++
++    project = Project(project_path)
++    helpers.update_project_environment(
++        project,
++        'lint',
++        {
++            'detached': True,
++            'dependencies': ['black', 'flake8'],
++            'scripts': {'lint': ['flake8 --ignore=E501,E402,E231', 'black --check .']},
++        },
++    )
++    helpers.update_project_environment(
++        project,
++        'lint-action',
++        {
++            'template': 'lint',
++            'extra-dependencies': ['lintly23', 'markupsafe==2.0.1'],
++            'scripts': {'lint': ['bash -c "flake8 --ignore=E501,E402,E231 | lintly --format=flake8"']},
++        },
++    )
++
++    with project_path.as_cwd():
++        result = hatch('env', 'show', 'lint', 'lint-action', '--ascii')
++
++    assert result.exit_code == 0, result.output
++    assert helpers.remove_trailing_spaces(result.output) == helpers.dedent(
++        """
++                            Standalone
++        +-------------+---------+-------------------+---------+
++        | Name        | Type    | Dependencies      | Scripts |
++        +=============+=========+===================+=========+
++        | lint        | virtual | black             | lint    |
++        |             |         | flake8            |         |
++        +-------------+---------+-------------------+---------+
++        | lint-action | virtual | black             | lint    |
++        |             |         | flake8            |         |
++        |             |         | lintly23          |         |
++        |             |         | markupsafe==2.0.1 |         |
++        +-------------+---------+-------------------+---------+
++        """
++    )
++
++
++def test_extra_dependencies_only(hatch, helpers, temp_dir, config_file):
++    config_file.model.template.plugins['default']['tests'] = False
++    config_file.save()
++
++    project_name = 'My.App'
++
++    with temp_dir.as_cwd():
++        result = hatch('new', project_name)
++
++    assert result.exit_code == 0, result.output
++
++    project_path = temp_dir / 'my-app'
++    data_path = temp_dir / 'data'
++    data_path.mkdir()
++
++    project = Project(project_path)
++    helpers.update_project_environment(project, 'foo', {'extra-dependencies': ['bar-baz']})
++
++    with project_path.as_cwd():
++        result = hatch('env', 'show', 'foo', '--ascii')
++
++    assert result.exit_code == 0, result.output
++    assert helpers.remove_trailing_spaces(result.output) == helpers.dedent(
++        """
++                   Standalone
++        +------+---------+--------------+
++        | Name | Type    | Dependencies |
++        +======+=========+==============+
++        | foo  | virtual | bar-baz      |
++        +------+---------+--------------+
++        """
++    )

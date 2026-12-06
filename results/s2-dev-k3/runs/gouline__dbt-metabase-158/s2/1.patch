@@ -1,0 +1,193 @@
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..0c3c654
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,187 @@
++"""Reproduction tests for incoming dbt relationship tests being read as
++foreign keys of the model currently being parsed.
++
++When the manifest parser reads a model, it walks that model's children looking
++for ``relationships`` tests.  A relationship test declared on *another* model
++which merely points *at* the model currently being read (an incoming
++relationship test) must be skipped: it says nothing about the columns of the
++model being read.  Today the parser consumes incoming tests as well, so the
++primary key of the model being read is wrongly flagged as a foreign key
++whenever the referencing model has a column with the same name.
++"""
++
++import json
++import os
++import tempfile
++import unittest
++
++from dbtmetabase.models.interface import DbtInterface
++
++
++FIXTURE_MANIFEST = "tests/fixtures/sample_project/target/manifest.json"
++
++
++def _synthetic_manifest():
++    """Minimal manifest: posts.user_id references users.user_id.
++
++    The single relationship test is declared on ``posts`` (outgoing for
++    ``posts``, incoming for ``users``) and appears in the child_map of both
++    models, exactly as dbt writes it.
++    """
++    relationship_test_id = (
++        "test.test.relationships_posts_user_id__user_id__ref_users_.abc123"
++    )
++    return {
++        "nodes": {
++            "model.test.users": {
++                "unique_id": "model.test.users",
++                "name": "users",
++                "alias": "users",
++                "resource_type": "model",
++                "database": "test",
++                "schema": "public",
++                "config": {"materialized": "table"},
++                "description": "Users",
++                "tags": [],
++                "meta": {},
++                "columns": {
++                    "user_id": {
++                        "name": "user_id",
++                        "description": "Primary key of users",
++                        "meta": {},
++                    },
++                    "email": {
++                        "name": "email",
++                        "description": None,
++                        "meta": {},
++                    },
++                },
++            },
++            "model.test.posts": {
++                "unique_id": "model.test.posts",
++                "name": "posts",
++                "alias": "posts",
++                "resource_type": "model",
++                "database": "test",
++                "schema": "public",
++                "config": {"materialized": "table"},
++                "description": "Posts",
++                "tags": [],
++                "meta": {},
++                "columns": {
++                    "post_id": {
++                        "name": "post_id",
++                        "description": "Primary key of posts",
++                        "meta": {},
++                    },
++                    "user_id": {
++                        "name": "user_id",
++                        "description": "Foreign key to users",
++                        "meta": {},
++                    },
++                },
++            },
++            relationship_test_id: {
++                "unique_id": relationship_test_id,
++                "name": "relationships_posts_user_id__user_id__ref_users_",
++                "resource_type": "test",
++                "database": "test",
++                "schema": "public_dbt_test__audit",
++                "column_name": "user_id",
++                "test_metadata": {
++                    "name": "relationships",
++                    "kwargs": {
++                        "to": "ref('users')",
++                        "field": "user_id",
++                        "column_name": "user_id",
++                    },
++                },
++                "depends_on": {
++                    "macros": [],
++                    "nodes": ["model.test.users", "model.test.posts"],
++                },
++            },
++        },
++        "sources": {},
++        "child_map": {
++            "model.test.users": [relationship_test_id],
++            "model.test.posts": [relationship_test_id],
++        },
++    }
++
++
++class TestIncomingRelationshipTests(unittest.TestCase):
++    """fk_target_table must only come from outgoing relationship tests."""
++
++    @staticmethod
++    def _find_model(models, name):
++        for model in models:
++            if model.name == name:
++                return model
++        raise AssertionError(f"Model {name} not found")
++
++    @staticmethod
++    def _find_column(model, name):
++        for column in model.columns:
++            if column.name == name:
++                return column
++        raise AssertionError(f"Column {name} not found in model {model.name}")
++
++    def test_fixture_incoming_relationship_test_is_skipped(self):
++        """The customers model is the *target* of the relationship test
++        declared on orders.customer_id; reading customers must therefore not
++        mark its primary key customer_id as a foreign key to orders."""
++        interface = DbtInterface(
++            database="test",
++            schema="public",
++            manifest_path=FIXTURE_MANIFEST,
++        )
++        models = interface.parser.read_models()[0]
++
++        # The outgoing relationship test on orders.customer_id is honoured.
++        orders = self._find_model(models, "orders")
++        order_customer_id = self._find_column(orders, "CUSTOMER_ID")
++        self.assertEqual(order_customer_id.semantic_type, "type/FK")
++        self.assertEqual(order_customer_id.fk_target_table, "PUBLIC.CUSTOMERS")
++        self.assertEqual(order_customer_id.fk_target_field, "CUSTOMER_ID")
++
++        # The same test, seen from the customers model, is incoming and must
++        # be ignored: customer_id is the primary key of customers.
++        customers = self._find_model(models, "customers")
++        customer_customer_id = self._find_column(customers, "CUSTOMER_ID")
++        self.assertIsNone(customer_customer_id.semantic_type)
++        self.assertIsNone(customer_customer_id.fk_target_table)
++        self.assertIsNone(customer_customer_id.fk_target_field)
++
++    def test_synthetic_manifest_incoming_relationship_test_is_skipped(self):
++        """A minimal manifest isolating the direction of the relationship
++        test: users.user_id must not become a foreign key to posts."""
++        with tempfile.TemporaryDirectory() as tmpdir:
++            manifest_path = os.path.join(tmpdir, "manifest.json")
++            with open(manifest_path, "w", encoding="utf-8") as manifest_file:
++                json.dump(_synthetic_manifest(), manifest_file)
++
++            interface = DbtInterface(
++                database="test",
++                schema="public",
++                manifest_path=manifest_path,
++            )
++            models = interface.parser.read_models()[0]
++
++        # Outgoing: posts.user_id points at users.user_id.
++        posts = self._find_model(models, "posts")
++        post_user_id = self._find_column(posts, "USER_ID")
++        self.assertEqual(post_user_id.semantic_type, "type/FK")
++        self.assertEqual(post_user_id.fk_target_table, "PUBLIC.USERS")
++        self.assertEqual(post_user_id.fk_target_field, "USER_ID")
++
++        # Incoming: the very same test must not touch users.user_id.
++        users = self._find_model(models, "users")
++        user_user_id = self._find_column(users, "USER_ID")
++        self.assertIsNone(user_user_id.semantic_type)
++        self.assertIsNone(user_user_id.fk_target_table)
++        self.assertIsNone(user_user_id.fk_target_field)
++
++
++if __name__ == "__main__":
++    unittest.main()

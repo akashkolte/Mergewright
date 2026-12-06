@@ -1,0 +1,75 @@
+diff --git a/tests/dialects/test_mergewright_repro.py b/tests/dialects/test_mergewright_repro.py
+new file mode 100644
+index 00000000..f511aa3c
+--- /dev/null
++++ b/tests/dialects/test_mergewright_repro.py
+@@ -0,0 +1,69 @@
++import unittest
++
++from sqlglot import exp, parse_one, transpile
++
++
++class TestMergewrightRepro(unittest.TestCase):
++    """
++    Repro for: IN operation doesn't parse with the clickhouse dialect.
++
++    ClickHouse allows the right-hand side of IN to be any expression, e.g. a
++    function call that returns a collection:
++
++        select 'a' in mapKeys(map('a', 1, 'b', 2));
++
++    sqlglot's Parser._parse_in only supports `IN (SELECT ...)`, `IN UNNEST(...)`
++    and `IN (<value list> | <subquery>)`, so it fails with
++    "Expecting (" / "Expecting )" on the query above.
++    """
++
++    def test_in_function_call_clickhouse(self):
++        # This is the exact statement from the issue; it must parse.
++        expression = parse_one("'a' IN mapKeys(map('a', 1, 'b', 2))", read="clickhouse")
++
++        self.assertIsInstance(expression, exp.In)
++        self.assertEqual(expression.this, exp.Literal.string("a"))
++        # The right-hand side is a function call, not a parenthesized value list
++        self.assertIsNone(expression.args.get("expressions"))
++        self.assertIsNone(expression.args.get("query"))
++        self.assertIsNone(expression.args.get("unnest"))
++        self.assertIsInstance(expression.expression, exp.Anonymous)
++        self.assertEqual(expression.expression.name, "mapKeys")
++
++    def test_in_function_call_clickhouse_roundtrip(self):
++        self.assertEqual(
++            transpile(
++                "'a' IN mapKeys(map('a', 1, 'b', 2))",
++                read="clickhouse",
++                write="clickhouse",
++            ),
++            ["'a' IN mapKeys(map('a', 1, 'b', 2))"],
++        )
++
++    def test_not_in_function_call_clickhouse(self):
++        self.assertEqual(
++            transpile(
++                "'a' NOT IN mapKeys(map('a', 1, 'b', 2))",
++                read="clickhouse",
++                write="clickhouse",
++            ),
++            ["'a' NOT IN mapKeys(map('a', 1, 'b', 2))"],
++        )
++
++    def test_in_function_call_other_dialects(self):
++        # The same syntax is valid in other dialects too, so parsing shouldn't
++        # be clickhouse-specific.
++        for dialect in ("", "postgres", "duckdb"):
++            with self.subTest(dialect=dialect):
++                self.assertEqual(
++                    transpile(
++                        "'a' IN mapKeys(map('a', 1, 'b', 2))",
++                        read=dialect,
++                        write=dialect,
++                    ),
++                    ["'a' IN mapKeys(map('a', 1, 'b', 2))"],
++                )
++
++
++if __name__ == "__main__":
++    unittest.main()

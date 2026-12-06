@@ -1,0 +1,108 @@
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..dabd14b
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,102 @@
++"""Reproduction test for issue: 304 wrongly documented as following ErrorSchema
++
++A 304 (Not Modified) response cannot contain a message-body, so it must not be
++documented as carrying a JSON payload (ErrorSchema). The same applies to other
++body-less status codes (1xx, 204, 205).
++
++Currently, flask_smorest lazily registers a response component for every
++HTTPStatus, all of them documented with the ErrorSchema payload, and documents
++the 304 response of ETag-enabled GET/HEAD operations with a reference to the
++NOT_MODIFIED component, which itself carries the ErrorSchema payload.
++"""
++
++import http
++
++import pytest
++
++from flask_smorest import Api, Blueprint
++
++from .utils import get_responses, build_ref
++
++
++# Status codes whose response cannot have a body
++# https://httpstatuses.com/304 - "A 304 response cannot contain a message-body;
++# it is always terminated by the first empty line after the header fields."
++BODYLESS_STATUS_CODES = [
++    status
++    for status in http.HTTPStatus
++    if status < 200 or status in (204, 205, 304)
++]
++
++
++class TestBodylessResponsesNotDocumentedWithPayload:
++    @pytest.mark.parametrize("openapi_version", ["2.0", "3.0.2"])
++    def test_api_lazy_registers_error_responses(self, app, openapi_version):
++        """Body-less status codes must not be documented with a payload schema"""
++        app.config["OPENAPI_VERSION"] = openapi_version
++        api = Api(app)
++
++        # Declare a dummy response to ensure get_response doesn't fail
++        response_1 = {"description": "Reponse 1"}
++        api.spec.components.response("Response_1", response_1)
++
++        # Register routes with all error responses
++        blp = Blueprint("test", "test", url_prefix="/test")
++
++        for status in http.HTTPStatus:
++
++            @blp.route(f"/{status.name}")
++            @blp.alt_response(400, status.name)
++            def test(val):
++                pass
++
++        api.register_blueprint(blp)
++
++        # Errors are now registered
++        responses = get_responses(api.spec)
++        for status in http.HTTPStatus:
++            if status in BODYLESS_STATUS_CODES:
++                # A body-less response must not be documented with a schema
++                assert "schema" not in responses[status.name]
++                assert "content" not in responses[status.name]
++            elif openapi_version == "2.0":
++                assert responses[status.name] == {
++                    "description": status.phrase,
++                    "schema": build_ref(api.spec, "schema", "Error"),
++                }
++            else:
++                assert responses[status.name] == {
++                    "description": status.phrase,
++                    "content": {
++                        "application/json": {
++                            "schema": build_ref(api.spec, "schema", "Error")
++                        }
++                    },
++                }
++
++    @pytest.mark.parametrize("openapi_version", ["2.0", "3.0.2"])
++    def test_etag_304_response_not_documented_with_payload(self, app, openapi_version):
++        """304 response of an ETag-enabled GET operation has no payload"""
++        app.config["OPENAPI_VERSION"] = openapi_version
++        api = Api(app)
++        blp = Blueprint("test", "test", url_prefix="/test")
++
++        @blp.route("/etag_get", methods=["GET"])
++        @blp.etag
++        @blp.response(200)
++        def test_get(val):
++            pass
++
++        api.register_blueprint(blp)
++
++        operation = api.spec.to_dict()["paths"]["/test/etag_get"]["get"]
++        response_304 = operation["responses"]["304"]
++
++        # The 304 response is documented as a reference to the NOT_MODIFIED
++        # component, which must not carry a payload
++        assert response_304 == build_ref(api.spec, "response", "NOT_MODIFIED")
++
++        # The referenced component must not document a payload
++        response_component = get_responses(api.spec)["NOT_MODIFIED"]
++        assert "schema" not in response_component
++        assert "content" not in response_component

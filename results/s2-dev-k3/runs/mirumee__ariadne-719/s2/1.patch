@@ -1,0 +1,176 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 478164c..4f03a4c 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -8,6 +8,7 @@
+ - Made `Query` type optional in federated schemas.
+ - Updated default resolvers to test for `Mapping` instead of `dict`.
+ - Removed `ariadne.contrib.django`. (Use [ariadne_django](https://github.com/reset-button/ariadne_django) instead).
++- Fixed `QueryCostValidator` not handling optional arguments in `multipliers`, which caused the query cost validation to fail with `unsupported operand type(s) for +: 'int' and 'NoneType'` error. Missing and negative values are now excluded from the cost calculation.
+ 
+ 
+ ## 0.13.0 (2021-03-17)
+diff --git a/ariadne/validation/query_cost.py b/ariadne/validation/query_cost.py
+index 4e74c74..10b7c06 100644
+--- a/ariadne/validation/query_cost.py
++++ b/ariadne/validation/query_cost.py
+@@ -286,7 +286,7 @@ class CostValidator(ValidationRule):
+             len(multiplier) if isinstance(multiplier, (list, tuple)) else multiplier
+             for multiplier in multipliers
+         ]
+-        return [m for m in multipliers if m != 0]
++        return [m for m in multipliers if m and m > 0]
+ 
+     def get_cost_exceeded_error(self) -> GraphQLError:
+         return GraphQLError(
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..41d73e0
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,145 @@
++import pytest
++
++from graphql import GraphQLError
++from graphql.language import parse
++from graphql.validation import validate
++
++from ariadne import make_executable_schema
++from ariadne.validation import cost_validator
++
++cost_directive = """
++directive @cost(complexity: Int, multipliers: [String!], useMultipliers: Boolean) on FIELD | FIELD_DEFINITION
++"""
++
++
++@pytest.fixture
++def schema_with_optional_args():
++    type_defs = """
++        type Query {
++            news(promoted: Int, regular: Int): Int! @cost(complexity: 1, multipliers: ["promoted", "regular"])
++        }
++    """
++
++    return make_executable_schema([type_defs, cost_directive])
++
++
++cost_map_with_optional_args = {
++    "Query": {
++        "news": {"complexity": 1, "multipliers": ["promoted", "regular"]},
++    },
++}
++
++
++def test_cost_defined_in_directive_ignores_omitted_optional_arg_from_literal(
++    schema_with_optional_args,
++):
++    query = "{ news(promoted: 5) }"
++    ast = parse(query)
++    rule = cost_validator(maximum_cost=1)
++    result = validate(schema_with_optional_args, ast, [rule])
++    assert result == [
++        GraphQLError(
++            "The query exceeds the maximum cost of 1. Actual cost is 5",
++            extensions={"cost": {"requestedQueryCost": 5, "maximumAvailable": 1}},
++        )
++    ]
++
++
++def test_cost_defined_in_directive_ignores_omitted_optional_arg_from_variables(
++    schema_with_optional_args,
++):
++    query = """
++        query testQuery($promoted: Int, $regular: Int) {
++            news(promoted: $promoted, regular: $regular)
++        }
++    """
++    ast = parse(query)
++    rule = cost_validator(maximum_cost=1, variables={"promoted": 5})
++    result = validate(schema_with_optional_args, ast, [rule])
++    assert result == [
++        GraphQLError(
++            "The query exceeds the maximum cost of 1. Actual cost is 5",
++            extensions={"cost": {"requestedQueryCost": 5, "maximumAvailable": 1}},
++        )
++    ]
++
++
++def test_cost_defined_in_directive_ignores_all_omitted_optional_args(
++    schema_with_optional_args,
++):
++    query = "{ news }"
++    ast = parse(query)
++    rule = cost_validator(maximum_cost=1)
++    result = validate(schema_with_optional_args, ast, [rule])
++    assert result == [
++        GraphQLError(
++            "The query exceeds the maximum cost of 1. Actual cost is 1",
++            extensions={"cost": {"requestedQueryCost": 1, "maximumAvailable": 1}},
++        )
++    ]
++
++
++def test_cost_defined_in_map_ignores_omitted_optional_arg_from_literal(
++    schema_with_optional_args,
++):
++    query = "{ news(promoted: 5) }"
++    ast = parse(query)
++    rule = cost_validator(maximum_cost=1, cost_map=cost_map_with_optional_args)
++    result = validate(schema_with_optional_args, ast, [rule])
++    assert result == [
++        GraphQLError(
++            "The query exceeds the maximum cost of 1. Actual cost is 5",
++            extensions={"cost": {"requestedQueryCost": 5, "maximumAvailable": 1}},
++        )
++    ]
++
++
++def test_cost_defined_in_map_ignores_omitted_optional_arg_from_variables(
++    schema_with_optional_args,
++):
++    query = """
++        query testQuery($promoted: Int, $regular: Int) {
++            news(promoted: $promoted, regular: $regular)
++        }
++    """
++    ast = parse(query)
++    rule = cost_validator(
++        maximum_cost=1, variables={"promoted": 5}, cost_map=cost_map_with_optional_args
++    )
++    result = validate(schema_with_optional_args, ast, [rule])
++    assert result == [
++        GraphQLError(
++            "The query exceeds the maximum cost of 1. Actual cost is 5",
++            extensions={"cost": {"requestedQueryCost": 5, "maximumAvailable": 1}},
++        )
++    ]
++
++
++def test_cost_defined_in_map_ignores_all_omitted_optional_args(
++    schema_with_optional_args,
++):
++    query = "{ news }"
++    ast = parse(query)
++    rule = cost_validator(maximum_cost=1, cost_map=cost_map_with_optional_args)
++    result = validate(schema_with_optional_args, ast, [rule])
++    assert result == [
++        GraphQLError(
++            "The query exceeds the maximum cost of 1. Actual cost is 1",
++            extensions={"cost": {"requestedQueryCost": 1, "maximumAvailable": 1}},
++        )
++    ]
++
++
++def test_negative_multipliers_are_excluded_from_cost_calculation(
++    schema_with_optional_args,
++):
++    query = "{ news(promoted: -5, regular: 3) }"
++    ast = parse(query)
++    rule = cost_validator(maximum_cost=1)
++    result = validate(schema_with_optional_args, ast, [rule])
++    assert result == [
++        GraphQLError(
++            "The query exceeds the maximum cost of 1. Actual cost is 3",
++            extensions={"cost": {"requestedQueryCost": 3, "maximumAvailable": 1}},
++        )
++    ]

@@ -1,0 +1,42 @@
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..978dca3
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,36 @@
++import sqlparse
++
++from sqllineage.runner import LineageRunner
++
++SQL = """INSERT INTO db.table1 ("date")
++WITH raw AS (
++  SELECT
++    date
++  FROM db.table2
++), model AS (
++  SELECT
++    raw.date
++  FROM raw
++  LEFT JOIN db.table3 USING (date)
++)
++SELECT * FROM model"""
++
++
++def test_debug_parse_tree():
++    parsed = sqlparse.parse(SQL)[0]
++    for token in parsed.tokens:
++        print(type(token).__name__, "|", repr(token)[:120])
++    assert False
++
++
++def test_debug_lineage():
++    lr = LineageRunner(SQL)
++    print("sqlparse read:", lr._eval() or lr.source_tables)
++    print("sqlparse read:", lr._stmt_holders[0].read)
++    print("sqlparse write:", lr._stmt_holders[0].write)
++    print("sqlparse cte:", lr._stmt_holders[0].cte)
++    lr2 = LineageRunner(SQL, dialect="ansi")
++    print("sqlfluff read:", lr2._stmt_holders[0].read)
++    print("sqlfluff write:", lr2._stmt_holders[0].write)
++    print("sqlfluff cte:", lr2._stmt_holders[0].cte)
++    assert False

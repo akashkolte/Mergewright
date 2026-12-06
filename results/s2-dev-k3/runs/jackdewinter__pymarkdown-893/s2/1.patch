@@ -1,0 +1,66 @@
+diff --git a/test/test_mergewright_repro.py b/test/test_mergewright_repro.py
+new file mode 100644
+index 00000000..2bcdc5b9
+--- /dev/null
++++ b/test/test_mergewright_repro.py
+@@ -0,0 +1,60 @@
++"""
++Reproduction tests for the issue where MD032 triggers wrongly with deeper
++levels of nesting (test_extra_034d and test_extra_034e).
++"""
++from test.utils import act_and_assert
++
++import pytest
++
++from pymarkdown.general.tokenized_markdown import TokenizedMarkdown
++
++
++@pytest.mark.gfm
++def test_mergewright_debug_034d_tokens():
++    """
++    Debug: dump tokens for 034d.
++    """
++    source_markdown = """- Test List
++  > 1) Test1
++  > 2) Test2
++
++```text
++block
++```
++"""
++    tokenizer = TokenizedMarkdown()
++    try:
++        actual_tokens = tokenizer.transform(source_markdown)
++        print("\n".join([str(t) for t in actual_tokens]))
++    except Exception as exc:  # pylint: disable=broad-except
++        print("EXC:", exc)
++        import traceback
++
++        traceback.print_exc()
++    assert False
++
++
++@pytest.mark.gfm
++def test_mergewright_debug_034e_tokens():
++    """
++    Debug: dump tokens for 034e.
++    """
++    source_markdown = """# Headline 1
++
++- Test List
++
++  > 1) Test1
++  > 2) Test2
++
++  <!-- this is html-->
++"""
++    tokenizer = TokenizedMarkdown()
++    try:
++        actual_tokens = tokenizer.transform(source_markdown)
++        print("\n".join([str(t) for t in actual_tokens]))
++    except Exception as exc:  # pylint: disable=broad-except
++        print("EXC:", exc)
++        import traceback
++
++        traceback.print_exc()
++    assert False

@@ -1,0 +1,66 @@
+diff --git a/test/test_mergewright_repro.py b/test/test_mergewright_repro.py
+new file mode 100644
+index 00000000..7d4c136e
+--- /dev/null
++++ b/test/test_mergewright_repro.py
+@@ -0,0 +1,60 @@
++"""
++Reproduction tests for the issue where MD032 triggers wrongly with deeper
++levels of nesting (test_extra_034d and test_extra_034e).
++"""
++from application_properties import ApplicationProperties
++
++import pytest
++
++from pymarkdown.extension_manager.extension_manager import ExtensionManager
++from pymarkdown.general.main_presentation import MainPresentation
++from pymarkdown.general.tokenized_markdown import TokenizedMarkdown
++
++
++def __get_tokens(source_markdown):
++    tokenizer = TokenizedMarkdown()
++    test_properties = ApplicationProperties()
++    extension_manager = ExtensionManager(MainPresentation())
++    extension_manager.initialize(None, test_properties)
++    extension_manager.apply_configuration()
++    tokenizer.apply_configuration(test_properties, extension_manager)
++    return tokenizer.transform(source_markdown)
++
++
++@pytest.mark.gfm
++def test_debug_034d_tokens():
++    """
++    Debug test to see the tokens for the 034d case.
++    """
++    source_markdown = """- Test List
++  > 1) Test1
++  > 2) Test2
++
++```text
++block
++```
++"""
++    actual_tokens = __get_tokens(source_markdown)
++    print("TOKENS 034d:")
++    for token in actual_tokens:
++        print(f"  {token!r}")
++
++
++@pytest.mark.gfm
++def test_debug_034e_tokens():
++    """
++    Debug test to see the tokens for the 034e case.
++    """
++    source_markdown = """# Headline 1
++
++- Test List
++
++  > 1) Test1
++  > 2) Test2
++
++  <!-- this is html-->
++"""
++    actual_tokens = __get_tokens(source_markdown)
++    print("TOKENS 034e:")
++    for token in actual_tokens:
++        print(f"  {token!r}")

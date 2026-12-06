@@ -1,0 +1,67 @@
+diff --git a/tests/cli/env/probe_out.txt b/tests/cli/env/probe_out.txt
+new file mode 100644
+index 00000000..9552123e
+--- /dev/null
++++ b/tests/cli/env/probe_out.txt
+@@ -0,0 +1,7 @@
++                 Standalone                 
+++---------+---------+----------------------+
++| Name    | Type    | Dependencies         |
+++=========+=========+======================+
++| default | virtual | bar-baz[tls]>=1.2rc5 |
++|         |         | python-dateutil      |
+++---------+---------+----------------------+
+diff --git a/tests/cli/env/test_mergewright_repro.py b/tests/cli/env/test_mergewright_repro.py
+new file mode 100644
+index 00000000..9e3020f9
+--- /dev/null
++++ b/tests/cli/env/test_mergewright_repro.py
+@@ -0,0 +1,48 @@
++import os
++
++import pytest
++
++from hatch.project.core import Project
++from hatch.utils.structures import EnvVars
++
++
++@pytest.fixture(scope='module', autouse=True)
++def terminal_width():
++    with EnvVars({'COLUMNS': '200'}):
++        yield
++
++
++def test_probe(hatch, helpers, temp_dir, config_file):
++    config_file.model.template.plugins['default']['tests'] = False
++    config_file.save()
++
++    project_name = 'My.App'
++
++    with temp_dir.as_cwd():
++        result = hatch('new', project_name)
++
++    assert result.exit_code == 0, result.output
++
++    project_path = temp_dir / 'my-app'
++    data_path = temp_dir / 'data'
++    data_path.mkdir()
++
++    project = Project(project_path)
++    helpers.update_project_environment(
++        project,
++        'default',
++        {
++            'skip-install': True,
++            'dependencies': ['python___dateutil', 'bAr.Baz[TLS]   >=1.2RC5'],
++            'extra-dependencies': ['Foo;python_version<"3.8"', 'wally'],
++        },
++    )
++
++    with project_path.as_cwd():
++        result = hatch('env', 'show', '--ascii')
++
++    assert result.exit_code == 0, result.output
++    here = os.path.dirname(os.path.abspath(__file__))
++    with open(os.path.join(here, 'probe_out.txt'), 'w') as f:
++        f.write(result.output)
++    assert False

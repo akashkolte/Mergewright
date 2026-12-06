@@ -1,0 +1,68 @@
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..0fa628b
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,62 @@
++# -*- coding: utf-8 -*-
++"""Reproduction test for the issue: Sceptre fails when multiple resolvers
++return None.
++
++When more than one resolver in the same list resolves to None,
++``ResolvableContainerProperty.get_resolved_value`` gathers up the
++(container, index) pairs to delete and then deletes them in ascending index
++order.  Deleting an item from a list shifts every later item down one index,
++so the second (and later) deletions target the wrong index, either removing
++the wrong item or raising ``IndexError: list assignment index out of range``
++(the traceback shown in the issue).
++"""
++from sceptre.resolvers import Resolver
++from sceptre.stack import Stack
++
++
++class NoneResolver(Resolver):
++    """A resolver that resolves to None (i.e. it resolves to nothing)."""
++
++    def resolve(self):
++        return None
++
++
++def make_stack(sceptre_user_data):
++    return Stack(
++        name='dev/stack',
++        project_code='project',
++        region='us-east-1',
++        template_path='templates/path.py',
++        sceptre_user_data=sceptre_user_data,
++    )
++
++
++class TestMultipleResolversReturningNone:
++
++    def test_multiple_resolvers_in_list_returning_none(self):
++        stack = make_stack([NoneResolver(), NoneResolver(), NoneResolver()])
++
++        assert stack.sceptre_user_data == []
++
++    def test_multiple_resolvers_in_list_with_other_values_returning_none(self):
++        stack = make_stack([NoneResolver(), 'a', NoneResolver(), 'b'])
++
++        assert stack.sceptre_user_data == ['a', 'b']
++
++    def test_multiple_resolvers_in_nested_list_returning_none(self):
++        stack = make_stack({
++            'some_structure': {
++                'abc0': NoneResolver(),
++                'abc1': NoneResolver(),
++                'abc3': NoneResolver(),
++                'list': [NoneResolver(), NoneResolver(), NoneResolver()],
++                'value': 'abc',
++            }
++        })
++
++        assert stack.sceptre_user_data == {
++            'some_structure': {
++                'list': [],
++                'value': 'abc',
++            }
++        }

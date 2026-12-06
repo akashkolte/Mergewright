@@ -1,0 +1,88 @@
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..62948ec
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,82 @@
++"""Reproduction tests for the missing `maxclust` criterion in the resclust CLI.
++
++The issue asks for the possibility to use the `maxclust` criterion when
++clustering residues, so that a structure can be divided in a known number
++of clusters of residues.
++"""
++import logging
++from pathlib import Path
++
++import numpy as np
++import pytest
++
++from arctic3d.cli_resclust import argument_parser, main
++from arctic3d.modules.clustering import cluster_similarity_matrix, get_clustering_dict
++
++from . import golden_data
++
++
++@pytest.fixture
++def example_pdbpath():
++    """Example pdb path."""
++    return Path(golden_data, "1rypB_r_b.pdb")
++
++
++@pytest.fixture
++def int_matrix():
++    return np.array([0.9972, 0.3742, 0.9736, 0.9996, 0.8841, 0.9991])
++
++
++@pytest.fixture
++def int_names():
++    return ["int_1", "int_2", "int_3", "int_4"]
++
++
++def test_resclust_cli_maxclust(example_pdbpath, caplog):
++    """The resclust CLI accepts a maxclust criterion and yields n clusters."""
++    with caplog.at_level(logging.INFO):
++        main(
++            example_pdbpath,
++            residue_list="100,101,102,133,134,135",
++            chain=None,
++            threshold=2,
++            linkage="average",
++            criterion="maxclust",
++        )
++    # retrieve the logged clusters of residues
++    cluster_lines = [
++        line
++        for line in caplog.text.splitlines()
++        if "cluster" in line and "residues" in line
++    ]
++    assert len(cluster_lines) == 2
++    residue_groups = sorted(
++        line.split("residues")[-1].strip() for line in cluster_lines
++    )
++    # residues 100,101,102 and 133,134,135 form two well-separated groups
++    assert residue_groups == ["100 101 102", "133 134 135"]
++
++
++def test_resclust_cli_criterion_argument():
++    """The resclust CLI argument parser accepts a --criterion option."""
++    args = argument_parser.parse_args(
++        ["pdb.pdb", "--residue_list", "1,2,3", "--criterion", "maxclust"]
++    )
++    assert args.criterion == "maxclust"
++
++
++def test_cluster_similarity_matrix_maxclust(int_matrix, int_names):
++    """Clustering with the maxclust criterion yields the requested n clusters."""
++    clusters = cluster_similarity_matrix(
++        int_matrix,
++        int_names,
++        linkage_strategy="average",
++        threshold=2,
++        criterion="maxclust",
++    )
++    cl_dict = get_clustering_dict(clusters, int_names)
++    assert len(cl_dict.keys()) == 2
++    assert sorted(sorted(members) for members in cl_dict.values()) == [
++        ["int_1", "int_3"],
++        ["int_2", "int_4"],
++    ]

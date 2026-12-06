@@ -1,0 +1,99 @@
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..dca8919
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,93 @@
++# -*- coding: utf-8 -*-
++"""
++Reproduction tests for the issue "Sceptre fails when multiple resolvers
++return None".
++
++When more than one resolver in a stack config resolves to None, sceptre
++fails with ``IndexError: list assignment index out of range`` while trying
++to remove the items those resolvers resolved from, instead of simply
++removing each of those items from the container.
++"""
++from sceptre.resolvers import Resolver
++from sceptre.stack import Stack
++
++
++class NoneResolver(Resolver):
++    """A resolver that legitimately resolves to None."""
++
++    def resolve(self):
++        return None
++
++
++def stack_factory(**kwargs):
++    call_kwargs = {
++        'name': 'dev/app/stack',
++        'project_code': 'my-project',
++        'region': 'eu-west-1',
++        'template_path': 'path/to/template',
++    }
++    call_kwargs.update(kwargs)
++    return Stack(**call_kwargs)
++
++
++class TestMultipleResolversResolvingToNone(object):
++
++    def test_sceptre_user_data__multiple_resolvers_in_list_resolve_to_none__removes_all_of_them(self):
++        """All list items whose resolvers resolve to None should be removed,
++        rather than raising an IndexError."""
++        stack = stack_factory(
++            sceptre_user_data={
++                'some_structure': [
++                    NoneResolver(),
++                    NoneResolver(),
++                    NoneResolver(),
++                ]
++            }
++        )
++
++        assert stack.sceptre_user_data == {'some_structure': []}
++
++    def test_sceptre_user_data__multiple_resolvers_in_list_with_other_values__removes_only_those_items(self):
++        """Only the items whose resolvers resolve to None should be removed;
++        the other values must keep their original order and values."""
++        stack = stack_factory(
++            sceptre_user_data={
++                'some_structure': [
++                    'abc0',
++                    NoneResolver(),
++                    'abc1',
++                    NoneResolver(),
++                    'abc3',
++                ]
++            }
++        )
++
++        assert stack.sceptre_user_data == {
++            'some_structure': ['abc0', 'abc1', 'abc3']
++        }
++
++    def test_sceptre_user_data__multiple_resolvers_in_nested_lists_resolve_to_none__removes_all_of_them(self):
++        """Resolvers resolving to None in several nested lists should all be
++        removed without an IndexError."""
++        stack = stack_factory(
++            sceptre_user_data={
++                'some_structure': {
++                    'abc0': [
++                        NoneResolver(),
++                        NoneResolver(),
++                    ],
++                    'abc1': 'value',
++                    'abc3': [
++                        NoneResolver(),
++                    ],
++                }
++            }
++        )
++
++        assert stack.sceptre_user_data == {
++            'some_structure': {
++                'abc0': [],
++                'abc1': 'value',
++                'abc3': [],
++            }
++        }

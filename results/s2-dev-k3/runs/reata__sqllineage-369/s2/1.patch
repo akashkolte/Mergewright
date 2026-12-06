@@ -1,0 +1,28 @@
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..b1e807a
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,22 @@
++from sqllineage.runner import LineageRunner
++
++
++def test_diag_sqlparse():
++    sql = """INSERT INTO db.table1 ("date")
++WITH raw AS (
++  SELECT
++    date
++  FROM db.table2
++), model AS (
++  SELECT
++    raw.date
++  FROM raw
++  LEFT JOIN db.table3 USING (date)
++)
++SELECT * FROM model"""
++    lr = LineageRunner(sql)
++    lr.source_tables
++    holder = lr._stmt_holders[0]
++    assert sorted(str(t) for t in holder.cte) == ["model", "raw"], sorted(
++        str(t) for t in holder.cte
++    )

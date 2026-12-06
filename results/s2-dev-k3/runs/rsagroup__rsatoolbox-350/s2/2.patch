@@ -1,0 +1,70 @@
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 00000000..616e6742
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,64 @@
++"""Reproduction test for the issue: calc_rdm_movie does not set
++.dissimilarity_measure on the returned RDMs object, even though it
++computes all matrices with the same `method`.
++"""
++import numpy as np
++
++from rsatoolbox.rdm import calc_rdm_movie
++from rsatoolbox.data import TemporalDataset
++
++
++def _make_temporal_dataset():
++    rng = np.random.default_rng(0)
++    measurements_time = rng.random((20, 5, 15))
++    tim_des = {'time': np.linspace(0, 200, 15)}
++    des = {'session': 0, 'subj': 0}
++    obs_des = {
++        'conds': np.array(
++            [0, 0, 1, 1, 2, 2, 2, 3, 4, 5, 0, 0, 1, 1, 2, 2, 2, 3, 4, 5]
++        ),
++        'fold': np.array(
++            [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
++        ),
++    }
++    chn_des = {
++        'rois': np.array(['sensor' + str(i) for i in [1, 2, 3, 4, 5]])
++    }
++    return TemporalDataset(
++        measurements=measurements_time,
++        descriptors=des,
++        obs_descriptors=obs_des,
++        channel_descriptors=chn_des,
++        time_descriptors=tim_des,
++    )
++
++
++def test_calc_rdm_movie_sets_dissimilarity_measure_correlation():
++    data = _make_temporal_dataset()
++    rdms_data = calc_rdm_movie(data, method='correlation', descriptor='conds')
++    assert rdms_data.dissimilarity_measure == 'correlation'
++
++
++def test_calc_rdm_movie_sets_dissimilarity_measure_euclidean():
++    data = _make_temporal_dataset()
++    rdms_data = calc_rdm_movie(data, method='euclidean', descriptor='conds')
++    assert rdms_data.dissimilarity_measure == 'euclidean'
++
++
++def test_calc_rdm_movie_sets_dissimilarity_measure_mahalanobis():
++    data = _make_temporal_dataset()
++    rdms_data = calc_rdm_movie(
++        data, method='mahalanobis', descriptor='conds', time_descriptor='time'
++    )
++    assert rdms_data.dissimilarity_measure == 'mahalanobis'
++
++
++def test_calc_rdm_movie_sets_dissimilarity_measure_binned():
++    data = _make_temporal_dataset()
++    time = data.time_descriptors['time']
++    bins = np.reshape(time, [5, 3])
++    rdms_data = calc_rdm_movie(
++        data, method='correlation', descriptor='conds',
++        time_descriptor='time', bins=bins,
++    )
++    assert rdms_data.dissimilarity_measure == 'correlation'

@@ -1,0 +1,92 @@
+diff --git a/skimage/segmentation/tests/test_mergewright_repro.py b/skimage/segmentation/tests/test_mergewright_repro.py
+new file mode 100644
+index 000000000..28526b048
+--- /dev/null
++++ b/skimage/segmentation/tests/test_mergewright_repro.py
+@@ -0,0 +1,86 @@
++"""Regression tests for the default markers of watershed.
++
++When ``markers=None``, ``watershed`` finds the local minima of the image using
++the user-supplied ``connectivity`` and then labels them with
++``scipy.ndimage.label``.  ``ndimage.label`` was called without a ``structure``
++argument, so the minima plateaus were always labeled with the *default*
++1-connectivity instead of the connectivity requested by the user.  As a
++result, plateaus that are only connected through diagonal (or, in 3D,
++edge/corner) neighbors were split into several markers even though the user
++asked for a larger connectivity.
++
++These tests assert that the markers used by ``watershed`` when ``markers=None``
++are labeled with the same connectivity that is passed to ``watershed``.
++"""
++
++import numpy as np
++from scipy import ndimage as ndi
++
++from skimage.morphology import local_minima
++from skimage.segmentation._watershed import watershed
++
++
++def test_default_markers_use_connectivity_2d():
++    """Two diagonal-touching minima plateaus are one marker for connectivity=2.
++
++    The two plateaus of value -1 only touch diagonally, so with
++    ``connectivity=2`` they form a single local minimum and hence a single
++    watershed basin.  With the buggy code the plateaus are labeled with the
++    default 1-connectivity of ``ndi.label``, producing two markers/basins.
++    """
++    image = np.zeros((5, 5))
++    image[1:3, 1:3] = -1
++    image[3:5, 3:5] = -1
++
++    # Sanity check: with connectivity=2 the two plateaus are a single minimum
++    minima = local_minima(image, connectivity=2)
++    assert np.array_equal(
++        minima, np.array([[0, 0, 0, 0, 0],
++                          [0, 1, 1, 0, 0],
++                          [0, 1, 1, 0, 0],
++                          [0, 0, 0, 1, 1],
++                          [0, 0, 0, 1, 1]], bool))
++
++    out = watershed(image, connectivity=2)
++    assert np.max(out) == 1
++
++
++def test_default_markers_use_connectivity_3d():
++    """Two edge-touching minima are one marker for connectivity=3 in 3D.
++
++    The two minima only differ by one step in two coordinates, so they are
++    neighbors for ``connectivity=3`` (but not for the default 1-connectivity
++    used by ``ndi.label``).  They must therefore be labeled as a single marker
++    and yield a single basin.
++    """
++    image = np.zeros((5, 5, 5))
++    image[1, 1, 1] = -1
++    image[1, 2, 2] = -1
++
++    # Sanity check: with connectivity=3 both samples belong to one minimum
++    minima = local_minima(image, connectivity=3)
++    assert minima.sum() == 2
++
++    out = watershed(image, connectivity=3)
++    assert np.max(out) == 1
++
++
++def test_default_markers_equivalent_to_explicit_labeling():
++    """Default markers must match labeling the minima with the same connectivity.
++
++    Calling ``watershed`` without markers and with ``connectivity=2`` must give
++    the same result as explicitly labeling the local minima with a
++    2-connectivity structure and passing those markers.
++    """
++    image = np.zeros((5, 5))
++    image[1:3, 1:3] = -1
++    image[3:5, 3:5] = -1
++
++    markers_bool = local_minima(image, connectivity=2)
++    structure = ndi.generate_binary_structure(image.ndim, 2)
++    markers = ndi.label(markers_bool, structure=structure)[0]
++
++    out_default = watershed(image, connectivity=2)
++    out_explicit = watershed(image, markers=markers, connectivity=2)
++
++    np.testing.assert_array_equal(out_default, out_explicit)

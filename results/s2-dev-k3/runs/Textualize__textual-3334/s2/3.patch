@@ -1,0 +1,53 @@
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 000000000..412ac9ad7
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,47 @@
++"""Tests for https://github.com/Textualize/textual/issues/3312
++
++`Markdown.goto_anchor` should return a boolean: `True` when the anchor was
++found in the document (and the document scrolled to it), `False` otherwise.
++"""
++
++from __future__ import annotations
++
++from textual.app import App, ComposeResult
++from textual.widgets import Markdown
++
++DOCUMENT = """\
++# First
++
++The first.
++
++## Second
++
++The second.
++"""
++
++
++class MarkdownApp(App[None]):
++    def compose(self) -> ComposeResult:
++        yield Markdown(DOCUMENT)
++
++
++async def test_goto_anchor_returns_true_for_existing_anchor() -> None:
++    """Going to an anchor that exists should return True."""
++    async with MarkdownApp(DOCUMENT).run_test() as pilot:
++        markdown = pilot.app.query_one(Markdown)
++        assert markdown.goto_anchor("first") is True
++        assert markdown.goto_anchor("second") is True
++
++
++async def test_goto_anchor_returns_false_for_missing_anchor() -> None:
++    """Going to an anchor that doesn't exist should return False."""
++    async with MarkdownApp(DOCUMENT).run_test() as pilot:
++        markdown = pilot.app.query_one(Markdown)
++        assert markdown.goto_anchor("this-anchor-does-not-exist") is False
++
++
++async def test_goto_anchor_returns_false_for_empty_document() -> None:
++    """With no table of contents there is nothing to find, so False."""
++    async with MarkdownApp("").run_test() as pilot:
++        markdown = pilot.app.query_one(Markdown)
++        assert markdown.goto_anchor("first") is False

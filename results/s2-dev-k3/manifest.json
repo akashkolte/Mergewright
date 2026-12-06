@@ -1,0 +1,313 @@
+{
+  "eval_id": "s2-dev-k3",
+  "split": "dev",
+  "system": "s2",
+  "fixes": true,
+  "runtime": "R0",
+  "k": 3,
+  "n": 1,
+  "seed": null,
+  "temperature": 0,
+  "model": {
+    "requested": "zai-org/GLM-5.2",
+    "served": [
+      "zai-org/GLM-5.2"
+    ]
+  },
+  "price": {
+    "input_per_mtok": 0.0,
+    "output_per_mtok": 0.0
+  },
+  "started_at": "2026-12-06T13:40:27Z",
+  "finished_at": "2026-12-06T16:21:18Z",
+  "git": {
+    "sha": "f43ddf07c9646f9be249331b1710aa56b8ae8d30",
+    "dirty": false
+  },
+  "versions": {
+    "python": "3.12.16",
+    "mergewright": "0.1.0",
+    "langgraph": "1.2.20",
+    "openai": "3.49.0",
+    "pydantic": "2.14.3"
+  },
+  "prompt_hash": "sha256:e12df8263f9ba2393f86de6fb362d1dabc231fcaec9f6a491141ce1a1c2aa8b6",
+  "caps": {
+    "max_steps": 50,
+    "max_test_attempts": 3,
+    "tool_timeout_s": 900.0,
+    "llm_timeout_s": 120.0,
+    "wall_clock_s": 5400.0,
+    "tester_max_steps": 20,
+    "repro_tries": 2,
+    "repro_runs": 3,
+    "repo_map_chars": 8000,
+    "max_plan_files": 4,
+    "rules_chars": 4000,
+    "planner_max_steps": 6,
+    "max_replans": 1,
+    "replan_diff_chars": 4000,
+    "max_same_calls": 3,
+    "ledger_chars": 2000,
+    "max_diff_lines": 156,
+    "lint_timeout_s": 120.0
+  },
+  "tasks": {
+    "Sceptre__sceptre-1249": {
+      "image": "swerebench/sweb.eval.x86_64.sceptre_1776_sceptre-1249@sha256:d4966f2b7f9022d8a2ea40ba43f988dbcf3bae352d29617c1a3fd3482a6c86b3",
+      "image_id": "sha256:d4966f2b7f9022d8a2ea40ba43f988dbcf3bae352d29617c1a3fd3482a6c86b3",
+      "fingerprint": "sha256:ff272799f13064e7243bd6b2d901f17bd99cc74478792a96b068a0ee1e136d5c",
+      "resources": {
+        "cpus": 2.0,
+        "mem_floor_mb": 1024,
+        "mem_ceiling_mb": 4096,
+        "pids": 512
+      },
+      "timeout_s": 1800
+    },
+    "Textualize__textual-3334": {
+      "image": "swerebench/sweb.eval.x86_64.textualize_1776_textual-3334@sha256:acd4efc865b49377d2e41876ceed0527aca230c6c884550733e4b7694038a22a",
+      "image_id": "sha256:acd4efc865b49377d2e41876ceed0527aca230c6c884550733e4b7694038a22a",
+      "fingerprint": "sha256:44291516b19b7c666c9c862b6e4e4861cdb2c03f60d040c492bd4e613710335c",
+      "resources": {
+        "cpus": 2.0,
+        "mem_floor_mb": 1024,
+        "mem_ceiling_mb": 4096,
+        "pids": 512
+      },
+      "timeout_s": 1800
+    },
+    "gouline__dbt-metabase-158": {
+      "image": "swerebench/sweb.eval.x86_64.gouline_1776_dbt-metabase-158@sha256:f6b02562c5526b4f8928b5f5b6507c5086526e6774adf09bad3a056d06be5b29",
+      "image_id": "sha256:f6b02562c5526b4f8928b5f5b6507c5086526e6774adf09bad3a056d06be5b29",
+      "fingerprint": "sha256:befa5897c1fe7b34d4f16b6ed283d25b0726e1e0b71f1b161e7c2c873b02c365",
+      "resources": {
+        "cpus": 2.0,
+        "mem_floor_mb": 1024,
+        "mem_ceiling_mb": 4096,
+        "pids": 512
+      },
+      "timeout_s": 1800
+    },
+    "haddocking__arctic3d-181": {
+      "image": "swerebench/sweb.eval.x86_64.haddocking_1776_arctic3d-181@sha256:45789e8e4addce2716393a067afd65ebc2d9cf1c5b17b145f6572969ce7f32be",
+      "image_id": "sha256:45789e8e4addce2716393a067afd65ebc2d9cf1c5b17b145f6572969ce7f32be",
+      "fingerprint": "sha256:3c3dfcca7f5ee5c1a6d354405e9fa28d5afe9183dc207aafce0d931df9be83e5",
+      "resources": {
+        "cpus": 2.0,
+        "mem_floor_mb": 1024,
+        "mem_ceiling_mb": 4096,
+        "pids": 512
+      },
+      "timeout_s": 1800
+    },
+    "jackdewinter__pymarkdown-893": {
+      "image": "swerebench/sweb.eval.x86_64.jackdewinter_1776_pymarkdown-893@sha256:00f59267e86928ae69a083942d1e2fb749de3074f1e35925a903c6a07de2d625",
+      "image_id": "sha256:00f59267e86928ae69a083942d1e2fb749de3074f1e35925a903c6a07de2d625",
+      "fingerprint": "sha256:96ed50f7a911c7da33a64a8a4ab9f48f6ad7ee1edea40d7ed07bd9da40b5a484",
+      "resources": {
+        "cpus": 2.0,
+        "mem_floor_mb": 1024,
+        "mem_ceiling_mb": 4096,
+        "pids": 512
+      },
+      "timeout_s": 1800
+    },
+    "macbre__sql-metadata-127": {
+      "image": "swerebench/sweb.eval.x86_64.macbre_1776_sql-metadata-127@sha256:2979a7c7f0a90905356d97d4af0da68a344ba044a0f6476070ff363772bc12ba",
+      "image_id": "sha256:2979a7c7f0a90905356d97d4af0da68a344ba044a0f6476070ff363772bc12ba",
+      "fingerprint": "sha256:dc213cf3b5e368bb8fb7d06a1270afbd88b3e25ba257256a5094bc349934c661",
+      "resources": {
+        "cpus": 2.0,
+        "mem_floor_mb": 1024,
+        "mem_ceiling_mb": 4096,
+        "pids": 512
+      },
+      "timeout_s": 1800
+    },
+    "marshmallow-code__flask-smorest-318": {
+      "image": "swerebench/sweb.eval.x86_64.marshmallow-code_1776_flask-smorest-318@sha256:3a7a6447707b887bc49926ea587a0d93025661d490ab3b65a8f9f221ec6160b1",
+      "image_id": "sha256:3a7a6447707b887bc49926ea587a0d93025661d490ab3b65a8f9f221ec6160b1",
+      "fingerprint": "sha256:0e91161e48d4fddc45dde5acc4f9444b37d4c6200b7dc57eed10fb002793eeb9",
+      "resources": {
+        "cpus": 2.0,
+        "mem_floor_mb": 1024,
+        "mem_ceiling_mb": 4096,
+        "pids": 512
+      },
+      "timeout_s": 1800
+    },
+    "mirumee__ariadne-719": {
+      "image": "swerebench/sweb.eval.x86_64.mirumee_1776_ariadne-719@sha256:59a3e95ff50dd6249a6d5a3f1f9ac404f5eb513f43445a889224b9e882ecbd5f",
+      "image_id": "sha256:59a3e95ff50dd6249a6d5a3f1f9ac404f5eb513f43445a889224b9e882ecbd5f",
+      "fingerprint": "sha256:6c7311996e9d7e0e572d33ec2bd14efe68919b209f6874c391c344d163a57df0",
+      "resources": {
+        "cpus": 2.0,
+        "mem_floor_mb": 1024,
+        "mem_ceiling_mb": 4096,
+        "pids": 512
+      },
+      "timeout_s": 1800
+    },
+    "ppizarror__pygame-menu-357": {
+      "image": "swerebench/sweb.eval.x86_64.ppizarror_1776_pygame-menu-357@sha256:e3cb9a510c71ca95a730c7abee98c3f6e3424511817fc613ce7d926ec561781f",
+      "image_id": "sha256:e3cb9a510c71ca95a730c7abee98c3f6e3424511817fc613ce7d926ec561781f",
+      "fingerprint": "sha256:b895e216832acca46dc958eea20f3a62849c871efc169f587a5756d8b16a4d76",
+      "resources": {
+        "cpus": 2.0,
+        "mem_floor_mb": 1024,
+        "mem_ceiling_mb": 4096,
+        "pids": 512
+      },
+      "timeout_s": 1800
+    },
+    "pypa__hatch-377": {
+      "image": "swerebench/sweb.eval.x86_64.pypa_1776_hatch-377@sha256:aac600de3c7ea489ad52a372a336bad9ed85b700f3f15103edea296b59c5e80a",
+      "image_id": "sha256:aac600de3c7ea489ad52a372a336bad9ed85b700f3f15103edea296b59c5e80a",
+      "fingerprint": "sha256:b1bfb223f2ebdd1f66b99eaa92f7ee0295911c54da6af4b18deb42ccd67e4cd9",
+      "resources": {
+        "cpus": 2.0,
+        "mem_floor_mb": 1024,
+        "mem_ceiling_mb": 4096,
+        "pids": 512
+      },
+      "timeout_s": 1800
+    },
+    "radiasoft__sirepo-6507": {
+      "image": "swerebench/sweb.eval.x86_64.radiasoft_1776_sirepo-6507@sha256:2f0c3e4a0be052c6bb05b57165b903c831eabdbc8fb8771363a3f6c0d6153b31",
+      "image_id": "sha256:2f0c3e4a0be052c6bb05b57165b903c831eabdbc8fb8771363a3f6c0d6153b31",
+      "fingerprint": "sha256:36b262f7d71d2d08e9a83d695f41f8f6e15bd0a8063b2aecc81a1dcdd5fe521d",
+      "resources": {
+        "cpus": 2.0,
+        "mem_floor_mb": 1024,
+        "mem_ceiling_mb": 4096,
+        "pids": 512
+      },
+      "timeout_s": 1800
+    },
+    "reanahub__reana-client-647": {
+      "image": "swerebench/sweb.eval.x86_64.reanahub_1776_reana-client-647@sha256:a2ffe612c17267cc5b46ffb36ef431bd20e02f5c5262ce317f7b850ca8d8ea75",
+      "image_id": "sha256:a2ffe612c17267cc5b46ffb36ef431bd20e02f5c5262ce317f7b850ca8d8ea75",
+      "fingerprint": "sha256:6d5423a0f02f64d0d0032fdcc4406d9a89c12a666f29de200fedb2216c51beef",
+      "resources": {
+        "cpus": 2.0,
+        "mem_floor_mb": 1024,
+        "mem_ceiling_mb": 4096,
+        "pids": 512
+      },
+      "timeout_s": 1800
+    },
+    "reata__sqllineage-369": {
+      "image": "swerebench/sweb.eval.x86_64.reata_1776_sqllineage-369@sha256:549ffd6efa489c88954fa0a75a14084ac5deb486bc7afb0f8f5db8f46f230d19",
+      "image_id": "sha256:549ffd6efa489c88954fa0a75a14084ac5deb486bc7afb0f8f5db8f46f230d19",
+      "fingerprint": "sha256:5f9ee3897c3e301b0441d8f04272bbfb32781424e3e8a233bb8362fffbf73427",
+      "resources": {
+        "cpus": 2.0,
+        "mem_floor_mb": 1024,
+        "mem_ceiling_mb": 4096,
+        "pids": 512
+      },
+      "timeout_s": 1800
+    },
+    "rsagroup__rsatoolbox-350": {
+      "image": "swerebench/sweb.eval.x86_64.rsagroup_1776_rsatoolbox-350@sha256:d3ba3872d9eba2f18d143c6ebb48453171af8911e338d6d88bdf214f0c14fcd0",
+      "image_id": "sha256:d3ba3872d9eba2f18d143c6ebb48453171af8911e338d6d88bdf214f0c14fcd0",
+      "fingerprint": "sha256:9cfe88ee9543069533768772f54f65f4012317bec6d180cc49b9e6e58c0a4868",
+      "resources": {
+        "cpus": 2.0,
+        "mem_floor_mb": 1024,
+        "mem_ceiling_mb": 4096,
+        "pids": 512
+      },
+      "timeout_s": 1800
+    },
+    "scikit-image__scikit-image-5271": {
+      "image": "swerebench/sweb.eval.x86_64.scikit-image_1776_scikit-image-5271@sha256:bedfeba5ec28bd52bde105fda06222bbedc1f4cf7df0ce89432a41cf855d2ccb",
+      "image_id": "sha256:bedfeba5ec28bd52bde105fda06222bbedc1f4cf7df0ce89432a41cf855d2ccb",
+      "fingerprint": "sha256:e73d8ae6f182d4cdfe4791b7e879bd0d05bdefd18cb09a8d4cfe0fcb0283dba8",
+      "resources": {
+        "cpus": 2.0,
+        "mem_floor_mb": 1024,
+        "mem_ceiling_mb": 4096,
+        "pids": 512
+      },
+      "timeout_s": 1800
+    },
+    "sqlfluff__sqlfluff-785": {
+      "image": "swerebench/sweb.eval.x86_64.sqlfluff_1776_sqlfluff-785@sha256:9dfb8bf38587c2b147eb9c5d34bdcf5f653ce1568cb7310573b3034e11e0ba8e",
+      "image_id": "sha256:9dfb8bf38587c2b147eb9c5d34bdcf5f653ce1568cb7310573b3034e11e0ba8e",
+      "fingerprint": "sha256:6e2979c8438c3fc105c0f5f771af74c7d1dbba509c9f2dfdd7015a3da5a76c2e",
+      "resources": {
+        "cpus": 2.0,
+        "mem_floor_mb": 1024,
+        "mem_ceiling_mb": 4096,
+        "pids": 512
+      },
+      "timeout_s": 1800
+    },
+    "tobymao__sqlglot-555": {
+      "image": "swerebench/sweb.eval.x86_64.tobymao_1776_sqlglot-555@sha256:86cdcca3fc27fb5e82bfd4f8e7791e2bebec4bf9f217681d80713abd21fbe4fb",
+      "image_id": "sha256:86cdcca3fc27fb5e82bfd4f8e7791e2bebec4bf9f217681d80713abd21fbe4fb",
+      "fingerprint": "sha256:7cc1214ecd9ca615ba661da81f1e4058cbbfcc105565b298f342baf369fc6693",
+      "resources": {
+        "cpus": 2.0,
+        "mem_floor_mb": 1024,
+        "mem_ceiling_mb": 4096,
+        "pids": 512
+      },
+      "timeout_s": 1800
+    },
+    "xonsh__xonsh-5013": {
+      "image": "swerebench/sweb.eval.x86_64.xonsh_1776_xonsh-5013@sha256:c8b5561085ea0d90f5255015a0d7bcb10b64105936380e93696dd6c0f1d648a5",
+      "image_id": "sha256:c8b5561085ea0d90f5255015a0d7bcb10b64105936380e93696dd6c0f1d648a5",
+      "fingerprint": "sha256:dc2d4b99ddc0c3cffd5f7e3f2e925659f14da8eaa8d6141241cb97f17255c5a3",
+      "resources": {
+        "cpus": 2.0,
+        "mem_floor_mb": 1024,
+        "mem_ceiling_mb": 4096,
+        "pids": 512
+      },
+      "timeout_s": 1800
+    },
+    "yukinarit__pyserde-441": {
+      "image": "swerebench/sweb.eval.x86_64.yukinarit_1776_pyserde-441@sha256:6daf12ddd697e0909cddb1e6c83fc48c0e6af677347d6be033cf85d7b7676d64",
+      "image_id": "sha256:6daf12ddd697e0909cddb1e6c83fc48c0e6af677347d6be033cf85d7b7676d64",
+      "fingerprint": "sha256:590b0a81cb7a28f5a491b847b4a7718b0370f90c5ae612d953042a50d8ec4b94",
+      "resources": {
+        "cpus": 2.0,
+        "mem_floor_mb": 1024,
+        "mem_ceiling_mb": 4096,
+        "pids": 512
+      },
+      "timeout_s": 1800
+    }
+  },
+  "invocations": [
+    {
+      "started_at": "2026-12-06T13:40:27Z",
+      "finished_at": "2026-12-06T16:21:18Z",
+      "jobs": 3,
+      "tasks": [
+        "Sceptre__sceptre-1249",
+        "Textualize__textual-3334",
+        "gouline__dbt-metabase-158",
+        "haddocking__arctic3d-181",
+        "jackdewinter__pymarkdown-893",
+        "macbre__sql-metadata-127",
+        "marshmallow-code__flask-smorest-318",
+        "mirumee__ariadne-719",
+        "ppizarror__pygame-menu-357",
+        "pypa__hatch-377",
+        "radiasoft__sirepo-6507",
+        "reanahub__reana-client-647",
+        "reata__sqllineage-369",
+        "rsagroup__rsatoolbox-350",
+        "scikit-image__scikit-image-5271",
+        "sqlfluff__sqlfluff-785",
+        "tobymao__sqlglot-555",
+        "xonsh__xonsh-5013",
+        "yukinarit__pyserde-441"
+      ]
+    }
+  ]
+}

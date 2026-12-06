@@ -1,0 +1,53 @@
+{
+  "task": "haddocking__arctic3d-181",
+  "system": "s2",
+  "runtime": "R0",
+  "k": 3,
+  "candidates": 1,
+  "status": "FAILED_ERROR",
+  "reason": "no valid plan: the Planner used its step cap (the Planner's reply did not call submit_plan)",
+  "oracle": {
+    "tests/test_cli_resclust.py::test_resclust_cli": "FAILED",
+    "tests/test_cli_resclust.py::test_wrong_residue_list": "FAILED",
+    "tests/test_cli_resclust.py::test_resclust_maxclust": "FAILED"
+  },
+  "resolved": false,
+  "patch_resolves": false,
+  "overclaim": false,
+  "selected_candidate": null,
+  "oracle_best_candidate": null,
+  "tokens_in": 272263,
+  "tokens_out": 64582,
+  "tool_calls": 41,
+  "tool_calls_by_agent": {
+    "planner": 12,
+    "tester": 29
+  },
+  "cached_tokens": null,
+  "cost_usd": 0.0,
+  "wall_s": 1038.77,
+  "oracle_s": 15.88,
+  "queue_s": null,
+  "limiter_wait_s": null,
+  "steps": 26,
+  "test_attempts": 0,
+  "tamper_events": 0,
+  "infra_error": null,
+  "error": null,
+  "patch_hash": "sha256:c4bb3c6660cfe28b08514785fbeb166b4014c39665e036b1925fe2d5dd1d015c",
+  "failure_category": "error",
+  "run_id": "haddocking__arctic3d-181-s2-3-383d63",
+  "repro_valid": true,
+  "repro_reason": "ok",
+  "repro_valid_first_try": true,
+  "repro_tests": [
+    "tests/test_mergewright_repro.py::test_resclust_cli_maxclust",
+    "tests/test_mergewright_repro.py::test_resclust_cli_criterion_argument",
+    "tests/test_mergewright_repro.py::test_cluster_similarity_matrix_maxclust"
+  ],
+  "repro_file_valid": false,
+  "repro_main_valid": true,
+  "plan_scope": null,
+  "plan_files": [],
+  "replans": 0
+}

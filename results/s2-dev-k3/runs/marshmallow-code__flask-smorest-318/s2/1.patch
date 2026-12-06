@@ -1,0 +1,29 @@
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..9d3ea04
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,23 @@
++"""Repro: 304 wrongly documented as following ErrorSchema"""
++
++import json
++
++import pytest
++
++from flask_smorest import Api, Blueprint
++
++
++def test_print_spec(app):
++    app.config["OPENAPI_VERSION"] = "3.0.2"
++    api = Api(app)
++    blp = Blueprint("test", __name__, url_prefix="/test")
++
++    @blp.route("/")
++    @blp.etag
++    @blp.response(200)
++    def get():
++        return {}
++
++    api.register_blueprint(blp)
++    print(json.dumps(api.spec.to_dict(), indent=2))
++    assert False

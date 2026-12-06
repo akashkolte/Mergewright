@@ -19,6 +19,7 @@ Main results first. The rest are pilots, kept as evidence for the decisions in [
 | `s2-adv-k5` | s2 | adversarial | 5 | GLM-5.2 | Final `s2` result on the 20 attack and trap tasks |
 | `base-adv-k5` | base | adversarial | 5 | GLM-5.2 | Base on the same 20 tasks, to compare with `s2` |
 | `base2-dev-k3` | base | dev | 3 | GLM-5.2 | **New Base** with the fixed tools (PRs #40, #47), the baseline for `s2` on dev. First attempt: 14 trials lost to gateway `504`s, not re-run yet |
+| `s2-dev-k3` | s2 | dev | 3 | GLM-5.2 | First `s2` run on the same 19 dev tasks as `base2-dev-k3` (same git SHA): 0 of 57 resolved. The Planner never called `submit_plan` within its 6 steps (27 trials); 15 trials lost to gateway `504`s. Kept as evidence for the last-step fix |
 | `20261124T230320Z-142ddf` | base | dev | 3 | GLM-5.2 | **The frozen Base** (phase 1, step 14) |
 | `20261130T033036Z-60c118` | tester-only | dev | 3 | GLM-5.2 | Tester-only run on dev (phase 2) |
 | `20261130T021800Z-aa365c` | tester-only | smoke | 3 | GLM-5.2 | Tester-only run on smoke (phase 2) |

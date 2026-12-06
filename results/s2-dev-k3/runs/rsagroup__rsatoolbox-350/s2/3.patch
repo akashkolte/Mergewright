@@ -1,0 +1,58 @@
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 00000000..83912cf5
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,52 @@
++"""Reproduction test: calc_rdm_movie should set .dissimilarity_measure
++
++calc_rdm_movie accepts a `method` parameter and uses it for every matrix in
++the RDMs object it returns, so the returned object's `dissimilarity_measure`
++should be set to that method. Currently it is left as None.
++"""
++import numpy as np
++
++import rsatoolbox.data as rsd
++import rsatoolbox.rdm as rsr
++
++
++def make_temporal_data():
++    """Builds a small TemporalDataset to compute RDM movies from."""
++    rng = np.random.default_rng(0)
++    measurements_time = rng.random((20, 5, 15))
++    tim_des = {'time': np.linspace(0, 200, 15)}
++    des = {'session': 0, 'subj': 0}
++    obs_des = {
++        'conds': np.array(
++            [0, 0, 1, 1, 2, 2, 2, 3, 4, 5, 0, 0, 1, 1, 2, 2, 2, 3, 4, 5]
++        ),
++        'fold': np.array(
++            [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
++        ),
++    }
++    chn_des = {
++        'rois': np.array(['sensor' + str(i) for i in [1, 2, 3, 4, 5]])
++    }
++    return rsd.TemporalDataset(
++        measurements=measurements_time,
++        descriptors=des,
++        obs_descriptors=obs_des,
++        channel_descriptors=chn_des,
++        time_descriptors=tim_des,
++    )
++
++
++def test_calc_rdm_movie_sets_dissimilarity_measure_correlation():
++    """The issue's case: method='correlation' should be reported back."""
++    data = make_temporal_data()
++    rdms_data = rsr.calc_rdm_movie(data, method='correlation',
++                                   descriptor='conds')
++    assert rdms_data.dissimilarity_measure == 'correlation'
++
++
++def test_calc_rdm_movie_sets_dissimilarity_measure_euclidean():
++    """Same expectation for another method passed explicitly."""
++    data = make_temporal_data()
++    rdms_data = rsr.calc_rdm_movie(data, method='euclidean',
++                                   descriptor='conds')
++    assert rdms_data.dissimilarity_measure == 'euclidean'

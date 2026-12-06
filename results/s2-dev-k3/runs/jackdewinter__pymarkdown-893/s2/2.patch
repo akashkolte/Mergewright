@@ -1,0 +1,180 @@
+diff --git a/test/test_mergewright_repro.py b/test/test_mergewright_repro.py
+new file mode 100644
+index 00000000..ff14765c
+--- /dev/null
++++ b/test/test_mergewright_repro.py
+@@ -0,0 +1,174 @@
++"""
++Module to show the bug where MD032 triggers wrongly with deeper levels of nesting.
++
++Related to the skipped tests test_extra_034d and test_extra_034e in
++test/test_markdown_extra.py, both from
++https://github.com/jackdewinter/pymarkdown/issues/731
++"""
++from test.markdown_scanner import MarkdownScanner
++from test.utils import act_and_assert
++
++import pytest
++
++from pymarkdown.general.parser_helper import ParserHelper
++from pymarkdown.general.tokenized_markdown import TokenizedMarkdown
++
++
++@pytest.mark.gfm
++def test_mergewright_extra_034d():
++    """
++    Test to make sure that MD032 does not trigger when a list contains a
++    block quote with a nested list, followed by a fenced code block.
++    """
++
++    # Arrange
++    scanner = MarkdownScanner()
++    stdin_to_use = """- Test List
++  > 1) Test1
++  > 2) Test2
++
++```text
++block
++```
++"""
++
++    supplied_arguments = [
++        "scan-stdin",
++    ]
++
++    expected_return_code = 0
++    expected_output = ""
++    expected_error = ""
++
++    # Act
++    execute_results = scanner.invoke_main(
++        arguments=supplied_arguments, standard_input_to_use=stdin_to_use
++    )
++
++    # Assert
++    execute_results.assert_results(
++        expected_output, expected_error, expected_return_code
++    )
++
++
++@pytest.mark.gfm
++def test_mergewright_extra_034e():
++    """
++    Test to make sure that MD032 does not trigger when a list contains a
++    block quote with a nested list, followed by an HTML comment.
++    """
++
++    # Arrange
++    scanner = MarkdownScanner()
++    stdin_to_use = """# Headline 1
++
++- Test List
++
++  > 1) Test1
++  > 2) Test2
++
++  <!-- this is html-->
++"""
++
++    supplied_arguments = [
++        "scan-stdin",
++    ]
++
++    expected_return_code = 0
++    expected_output = ""
++    expected_error = ""
++
++    # Act
++    execute_results = scanner.invoke_main(
++        arguments=supplied_arguments, standard_input_to_use=stdin_to_use
++    )
++
++    # Assert
++    execute_results.assert_results(
++        expected_output, expected_error, expected_return_code
++    )
++
++
++@pytest.mark.gfm
++def test_mergewright_extra_034e_tokens():
++    """
++    Test to make sure that the token stream for the document in
++    test_extra_034e is correct: the list should be closed by a blank line
++    before the HTML comment, so that MD032 does not report a missing blank
++    line after the list.
++    """
++
++    # Arrange
++    source_markdown = """# Headline 1
++
++- Test List
++
++  > 1) Test1
++  > 2) Test2
++
++  <!-- this is html-->
++"""
++    expected_tokens = [
++        "[atx(1,1):1:0:]",
++        "[para(3,1):]",
++        "[text(3,1):a::Test List::]",
++        "[end-para:::True]",
++        "[BLANK(4,1):]",
++        "[block-quote(5,3):  :  ]",
++        "[olist(5,5):.:1:>   ]",
++        "[para(5,7):]",
++        "[text(5,7):a:Test1:]",
++        "[end-para:::True]",
++        "[BLANK(6,1):]",
++        "[li(6,5):5::2]",
++        "[para(6,7):]",
++        "[text(6,7):a:Test2:]",
++        "[end-para:::True]",
++        "[end-olist:::True]",
++        "[end-block-quote:::True]",
++        "[BLANK(7,1):]",
++        "[html-block(8,3)]",
++        "[text(8,3):<!-- this is html-->:]",
++        "[end-html-block:::False]",
++        "[end-list:::True]",
++    ]
++
++    # Act
++    actual_tokens = TokenizedMarkdown().transform_from_provided_string(
++        source_markdown, do_add_end_of_stream_token=False
++    )
++
++    # Assert
++    print(f"TOKENS>>{ParserHelper.make_value_visible(actual_tokens)}<<")
++    assert_if_lists_different(expected_tokens, actual_tokens)
++
++
++def assert_if_lists_different(expected_tokens, actual_tokens):
++    """
++    Compare two lists and make sure they are equal, asserting if not.
++    """
++
++    print("\n---")
++    print(f"expected_tokens: {ParserHelper.make_value_visible(expected_tokens)}")
++    print(f"parsed_tokens  : {ParserHelper.make_value_visible(actual_tokens)}")
++    assert len(expected_tokens) == len(
++        actual_tokens
++    ), f"List lengths are not the same: ({len(expected_tokens)}) vs ({len(actual_tokens)})"
++    print("---")
++
++    for element_index, next_expected_token in enumerate(expected_tokens):
++        expected_str = str(next_expected_token)
++        actual_str = str(actual_tokens[element_index])
++
++        print(
++            f"expected_tokens({len(expected_str)})>>{ParserHelper.make_value_visible(expected_str)}<<"
++        )
++        print(
++            f"actual_tokens  ({len(actual_str)})>>{ParserHelper.make_value_visible(actual_str)}<<"
++        )
++        assert expected_str == actual_str, (
++            f"Expected '{ParserHelper.make_value_visible(expected_str)}' "
++            + f"({len(expected_str)}) and actual "
++            + f"'{ParserHelper.make_value_visible(actual_str)}' ({len(actual_str)}) "
++            + f"differ at index {element_index}"
++        )

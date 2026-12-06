@@ -1,0 +1,28 @@
+diff --git a/tests/dialects/test_mergewright_repro.py b/tests/dialects/test_mergewright_repro.py
+new file mode 100644
+index 00000000..2dd73843
+--- /dev/null
++++ b/tests/dialects/test_mergewright_repro.py
+@@ -0,0 +1,22 @@
++from sqlglot import parse_one, transpile
++from tests.dialects.test_dialect import Validator
++
++
++class TestClickhouseRepro(Validator):
++    dialect = "clickhouse"
++
++    def test_in_unparenthesized_function(self):
++        # ClickHouse allows `x IN func(...)` without wrapping parens:
++        #   select 'a' in mapKeys(map('a', 1, 'b', 2));
++        # This should parse into an exp.In whose expression is the function call.
++        expression = parse_one("'a' IN mapKeys(map('a', 1, 'b', 2))", read="clickhouse")
++        self.assertEqual(expression.sql(dialect="clickhouse"), "'a' IN mapKeys(map('a', 1, 'b', 2))")
++
++    def test_in_unparenthesized_function_identity(self):
++        sql = "SELECT 'a' IN mapKeys(map('a', 1, 'b', 2))"
++        self.assertEqual(transpile(sql, read="clickhouse", write="clickhouse")[0], sql)
++
++    def test_in_unparenthesized_column(self):
++        # Same shape, but with a plain column on the right-hand side
++        expression = parse_one("a IN b", read="clickhouse")
++        self.assertEqual(expression.sql(dialect="clickhouse"), "a IN b")
