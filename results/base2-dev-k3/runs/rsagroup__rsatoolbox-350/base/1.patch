@@ -1,0 +1,14 @@
+diff --git a/src/rsatoolbox/rdm/rdms.py b/src/rsatoolbox/rdm/rdms.py
+index 655ad3d7..232e0bc6 100644
+--- a/src/rsatoolbox/rdm/rdms.py
++++ b/src/rsatoolbox/rdm/rdms.py
+@@ -573,7 +573,8 @@ def concat(*rdms):
+         dissimilarities=dissimilarities,
+         rdm_descriptors=rdm_descriptors,
+         descriptors=rdms_list[0].descriptors,
+-        pattern_descriptors=rdms_list[0].pattern_descriptors
++        pattern_descriptors=rdms_list[0].pattern_descriptors,
++        dissimilarity_measure=rdms_list[0].dissimilarity_measure
+     )
+     return rdm
+ 

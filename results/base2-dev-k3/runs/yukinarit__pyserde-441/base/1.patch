@@ -1,0 +1,23 @@
+diff --git a/serde/core.py b/serde/core.py
+index 63449e2..b9fe8f0 100644
+--- a/serde/core.py
++++ b/serde/core.py
+@@ -38,6 +38,7 @@ from .compat import (
+     is_bare_list,
+     is_bare_set,
+     is_bare_tuple,
++    is_any,
+     is_class_var,
+     is_dict,
+     is_generic,
+@@ -360,6 +361,10 @@ def is_instance(obj: Any, typ: Any) -> bool:
+             except Exception:
+                 return False
+         return isinstance(obj, typ)
++    elif is_any(typ):
++        # `typing.Any` can not be used with `isinstance`. Any value is
++        # considered an instance of `typing.Any`.
++        return True
+     elif is_opt(typ):
+         return is_opt_instance(obj, typ)
+     elif is_union(typ):

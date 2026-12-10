@@ -1,0 +1,36 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 478164c..74f20e4 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -8,6 +8,7 @@
+ - Made `Query` type optional in federated schemas.
+ - Updated default resolvers to test for `Mapping` instead of `dict`.
+ - Removed `ariadne.contrib.django`. (Use [ariadne_django](https://github.com/reset-button/ariadne_django) instead).
++- Fixed `TypeError` in `validation.cost_validator` raised when a query omits an argument used as a cost multiplier. Missing and negative values are now excluded from the calculation.
+ 
+ 
+ ## 0.13.0 (2021-03-17)
+diff --git a/ariadne/validation/query_cost.py b/ariadne/validation/query_cost.py
+index 4e74c74..1cb9e66 100644
+--- a/ariadne/validation/query_cost.py
++++ b/ariadne/validation/query_cost.py
+@@ -280,13 +280,17 @@ class CostValidator(ValidationRule):
+         for accessor in accessors:
+             val = field_args
+             for key in accessor:
+-                val = val.get(key)
++                val = val.get(key) if val else 0
+             multipliers.append(val)
+         multipliers = [
+             len(multiplier) if isinstance(multiplier, (list, tuple)) else multiplier
+             for multiplier in multipliers
+         ]
+-        return [m for m in multipliers if m != 0]
++        return [
++            m
++            for m in multipliers
++            if m is not None and (not isinstance(m, (int, float)) or m > 0)
++        ]
+ 
+     def get_cost_exceeded_error(self) -> GraphQLError:
+         return GraphQLError(

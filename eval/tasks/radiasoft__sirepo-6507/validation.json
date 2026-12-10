@@ -2,11 +2,12 @@
   "task": "radiasoft__sirepo-6507",
   "valid": true,
   "problems": [],
+  "checked": "F2P fail at base, all pass with gold",
   "flaky": [],
   "image": "swerebench/sweb.eval.x86_64.radiasoft_1776_sirepo-6507@sha256:2f0c3e4a0be052c6bb05b57165b903c831eabdbc8fb8771363a3f6c0d6153b31",
-  "fingerprint": "sha256:578f2b3398eced14f377f9ed891c56283d59c18303856cddb614174937497b8c",
-  "validated_at": "2026-11-30T03:10:23Z",
-  "seconds": 72.72,
+  "fingerprint": "sha256:36b262f7d71d2d08e9a83d695f41f8f6e15bd0a8063b2aecc81a1dcdd5fe521d",
+  "validated_at": "2026-12-06T01:34:37Z",
+  "seconds": 74.75,
   "runs": [
     {
       "run": 1,
@@ -28,7 +29,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 12.07
+        "seconds": 12.96
       },
       "gold": {
         "resolved": true,
@@ -46,7 +47,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 11.72
+        "seconds": 12.56
       }
     },
     {
@@ -69,7 +70,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 12.06
+        "seconds": 12.05
       },
       "gold": {
         "resolved": true,
@@ -87,7 +88,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 11.55
+        "seconds": 11.94
       }
     },
     {
@@ -110,7 +111,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 12.91
+        "seconds": 12.98
       },
       "gold": {
         "resolved": true,
@@ -128,7 +129,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 12.41
+        "seconds": 12.26
       }
     }
   ]

@@ -2,11 +2,12 @@
   "task": "ppizarror__pygame-menu-357",
   "valid": true,
   "problems": [],
+  "checked": "F2P fail at base, all pass with gold",
   "flaky": [],
   "image": "swerebench/sweb.eval.x86_64.ppizarror_1776_pygame-menu-357@sha256:e3cb9a510c71ca95a730c7abee98c3f6e3424511817fc613ce7d926ec561781f",
-  "fingerprint": "sha256:9aaeeb25b6c145afb31c20b1818e522f009fcb88a07ea3f6a446552438250433",
-  "validated_at": "2026-11-30T03:08:20Z",
-  "seconds": 62.5,
+  "fingerprint": "sha256:b895e216832acca46dc958eea20f3a62849c871efc169f587a5756d8b16a4d76",
+  "validated_at": "2026-12-06T01:32:31Z",
+  "seconds": 65.74,
   "runs": [
     {
       "run": 1,
@@ -29,7 +30,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 10.64
+        "seconds": 10.96
       },
       "gold": {
         "resolved": true,
@@ -48,7 +49,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 10.55
+        "seconds": 11.1
       }
     },
     {
@@ -72,7 +73,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 10.2
+        "seconds": 10.75
       },
       "gold": {
         "resolved": true,
@@ -91,7 +92,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 10.59
+        "seconds": 10.92
       }
     },
     {
@@ -115,7 +116,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 10.05
+        "seconds": 10.89
       },
       "gold": {
         "resolved": true,
@@ -134,7 +135,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 10.47
+        "seconds": 11.12
       }
     }
   ]

@@ -1,0 +1,56 @@
+diff --git a/sqllineage/core/parser/sqlparse/handlers/cte.py b/sqllineage/core/parser/sqlparse/handlers/cte.py
+index 22785cc..569bf4a 100644
+--- a/sqllineage/core/parser/sqlparse/handlers/cte.py
++++ b/sqllineage/core/parser/sqlparse/handlers/cte.py
+@@ -4,6 +4,41 @@ from sqllineage.core.holders import SubQueryLineageHolder
+ from sqllineage.core.parser.sqlparse.handlers.base import NextTokenBaseHandler
+ from sqllineage.core.parser.sqlparse.models import SqlParseSubQuery
+ 
++_ISSUE_SQL = """INSERT INTO db.table1 ("date")
++WITH raw AS (
++  SELECT
++    date
++  FROM db.table2
++), model AS (
++  SELECT
++    raw.date
++  FROM raw
++  LEFT JOIN db.table3 USING (date)
++)
++SELECT * FROM model"""
++
++_DEBUG_DONE = [False]
++
++
++def _debug_run():
++    from sqlfluff.core import Linter
++
++    linter = Linter(dialect="ansi")
++    parsed = linter.parse_string(_ISSUE_SQL)
++    tree = parsed.tree
++    lines = [tree.type]
++
++    def dump(seg, indent=1):
++        lines.append(" " * indent + seg.type + " " + repr(seg.raw)[:60])
++        for s in seg.segments:
++            dump(s, indent + 2)
++
++    for s in tree.segments:
++        dump(s)
++    with open("sqlfluff_dump.txt", "w") as f:
++        f.write("\n".join(lines))
++    raise RuntimeError("SQLFLUFF dumped")
++
+ 
+ class CTEHandler(NextTokenBaseHandler):
+     """Common Table Expression (With Queries) Handler."""
+@@ -11,6 +46,9 @@ class CTEHandler(NextTokenBaseHandler):
+     CTE_TOKENS = ("WITH",)
+ 
+     def _indicate(self, token: Token) -> bool:
++        if not _DEBUG_DONE[0]:
++            _DEBUG_DONE[0] = True
++            _debug_run()
+         return token.normalized in self.CTE_TOKENS
+ 
+     def _handle(self, token: Token, holder: SubQueryLineageHolder) -> None:

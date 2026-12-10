@@ -1,0 +1,23 @@
+diff --git a/sceptre/resolvers/__init__.py b/sceptre/resolvers/__init__.py
+index 5dde952..b103d5f 100644
+--- a/sceptre/resolvers/__init__.py
++++ b/sceptre/resolvers/__init__.py
+@@ -238,8 +238,17 @@ class ResolvableContainerProperty(ResolvableProperty):
+             resolve, container, Resolver
+         )
+         # Remove keys and indexes from their containers that had resolvers resolve to None.
++        list_items_to_delete = []
+         for attr, key in keys_to_delete:
+-            del attr[key]
++            if isinstance(attr, list):
++                list_items_to_delete.append((attr, key))
++            else:
++                del attr[key]
++
++        # Remove list items in reverse order of index, so that removing one item doesn't shift
++        # the indexes of the other items that still need to be removed.
++        for attr, index in sorted(list_items_to_delete, key=lambda pair: pair[1], reverse=True):
++            del attr[index]
+ 
+         return container
+ 

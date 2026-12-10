@@ -2,11 +2,12 @@
   "task": "yukinarit__pyserde-441",
   "valid": true,
   "problems": [],
+  "checked": "F2P fail at base, all pass with gold",
   "flaky": [],
   "image": "swerebench/sweb.eval.x86_64.yukinarit_1776_pyserde-441@sha256:6daf12ddd697e0909cddb1e6c83fc48c0e6af677347d6be033cf85d7b7676d64",
-  "fingerprint": "sha256:aa4bf6133c42414ac69cdcf96e6dd525447fed28e4609c99c67eea26f68e0d60",
-  "validated_at": "2026-11-30T03:30:08Z",
-  "seconds": 99.88,
+  "fingerprint": "sha256:590b0a81cb7a28f5a491b847b4a7718b0370f90c5ae612d953042a50d8ec4b94",
+  "validated_at": "2026-12-06T01:54:40Z",
+  "seconds": 102.09,
   "runs": [
     {
       "run": 1,
@@ -46,7 +47,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 16.9
+        "seconds": 17.35
       },
       "gold": {
         "resolved": true,
@@ -82,7 +83,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 16.48
+        "seconds": 16.94
       }
     },
     {
@@ -123,7 +124,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 16.62
+        "seconds": 16.94
       },
       "gold": {
         "resolved": true,
@@ -159,7 +160,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 16.52
+        "seconds": 16.98
       }
     },
     {
@@ -200,7 +201,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 16.48
+        "seconds": 16.88
       },
       "gold": {
         "resolved": true,
@@ -236,7 +237,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 16.88
+        "seconds": 17.0
       }
     }
   ]

@@ -2,11 +2,12 @@
   "task": "xonsh__xonsh-5013",
   "valid": true,
   "problems": [],
+  "checked": "F2P fail at base, all pass with gold",
   "flaky": [],
   "image": "swerebench/sweb.eval.x86_64.xonsh_1776_xonsh-5013@sha256:c8b5561085ea0d90f5255015a0d7bcb10b64105936380e93696dd6c0f1d648a5",
-  "fingerprint": "sha256:10abe1c5bb151d1d0fa5ef212c8d3bfb285010050c468c10d4eb5b7a6aea216e",
-  "validated_at": "2026-11-30T03:28:28Z",
-  "seconds": 73.4,
+  "fingerprint": "sha256:dc2d4b99ddc0c3cffd5f7e3f2e925659f14da8eaa8d6141241cb97f17255c5a3",
+  "validated_at": "2026-12-06T01:52:58Z",
+  "seconds": 74.67,
   "runs": [
     {
       "run": 1,
@@ -111,7 +112,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 12.7
+        "seconds": 13.04
       },
       "gold": {
         "resolved": true,
@@ -209,7 +210,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 12.7
+        "seconds": 12.05
       }
     },
     {
@@ -315,7 +316,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 11.39
+        "seconds": 12.98
       },
       "gold": {
         "resolved": true,
@@ -413,7 +414,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 12.51
+        "seconds": 12.07
       }
     },
     {
@@ -519,7 +520,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 11.36
+        "seconds": 11.81
       },
       "gold": {
         "resolved": true,
@@ -617,7 +618,7 @@
         "patch_applies": true,
         "timed_out": false,
         "infra_error": "",
-        "seconds": 12.74
+        "seconds": 12.72
       }
     }
   ]
