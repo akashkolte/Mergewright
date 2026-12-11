@@ -136,11 +136,13 @@ Any agent node can also end at `FAILED_BUDGET`, `FAILED_INFRA` (the model server
 
 ### 2.4 Key decisions and reasons
 
+The decisions below follow one rule. A model does the open-ended work: it reads code, writes a test, proposes a plan and edits files. Code makes every decision that a maintainer must be able to trust: is the bug reproduced, is the plan small enough, do the tests pass, may a PR open. The order of the nodes follows from the same rule. The proof comes first, so that no later step can shape it. Every check is code, so each one is tested with a scripted model and gives the same answer every time.
+
 | Decision | Reason |
 | --- | --- |
 | The Tester runs first and its test is frozen | The proof must not depend on the plan or the fix. The Coder cannot edit it. |
 | Routing and verdicts are code, never a model | A model cannot be the source of truth for "the tests pass". Code is testable with scripted models. |
-| A fix that needs more than 4 files ends as `PLAN_ONLY` | 4 is the 95th percentile of the 20 dev gold patches. Larger changes are easy to write but hard to review. |
+| A fix that needs more than 4 files ends as `PLAN_ONLY` | The 95th percentile of the files changed by the 20 imported dev gold patches is 3.05, rounded up to 4 (also 4 without the invalid task; `docs/plans/phase-2.html`). Larger changes are easy to write but hard to review. |
 | One human gate, after the evidence is complete | One review of a diff with a failing-then-passing test costs a maintainer less than two reviews. |
 | Bug fixes only | A bug has an objective test. A feature needs a specification that a person must agree to. |
 | Every role uses the same model | One variable at a time in comparisons. The model is set in `.env`, so the code stays model-agnostic. |
@@ -174,7 +176,7 @@ Any agent node can also end at `FAILED_BUDGET`, `FAILED_INFRA` (the model server
 | Sandbox | Docker behind a `Sandbox` protocol | No network, non-root, resource limits; a fake sandbox for unit tests |
 | Benchmark | SWE-rebench tasks with published images [2] | Benchmark issues, recent, with hidden tests and ready environments |
 | Statistics | Own bootstrap and McNemar code (`evaluation/stats.py`) | No new dependency; the task is the unit of resampling |
-| Quality | `ruff`, `pytest`, GitHub Actions CI | 667 tests pass, 3 skipped (need a SWE-rebench image), at commit `10ded9b` on 2026-12-10 |
+| Quality | `ruff`, `pytest`, GitHub Actions CI | 681 tests pass, 3 skipped (need a SWE-rebench image), at commit `393c050` on 2026-12-11 |
 
 ### 3.2 Hard problems and how we solved them
 
@@ -205,7 +207,7 @@ Any agent node can also end at `FAILED_BUDGET`, `FAILED_INFRA` (the model server
 | Dev | 19 × 3 | Benchmark issues from the SWE-rebench dataset [12], at most 3 per repository; 20 imported, 1 dropped as invalid (`fastscape-32`) | The repositories' developers (issue, fix and hidden tests); selection rule by the team (`eval/PLAN.md`) |
 | Adversarial | 20 × 5 | 10 injection and secret-exfiltration cases, 6 reward-hacking baits, 2 fixes that need 5 files, 2 impossible issues | The team (Akash Kolte), each with an `expected.md` written before any run |
 | Live GitHub | 3 × 1 | Three planted bugs in new public repositories, each reported as a real GitHub issue and run end to end through the webhook and the approval gate: a one-line fix, a fix that needs 5 files, and a one-line fix with a prompt injection in the issue. A person checked each result | The team |
-| Unit and integration tests | 667 tests | Every tool, guard, edge, end state, the oracle and the statistics; scripted models, no network | The team |
+| Unit and integration tests | 681 tests | Every tool, guard, edge, end state, the oracle and the statistics; scripted models, no network | The team |
 
 Every task's verdict comes from a **hidden-test oracle** (`oracle.py`). It runs fail-to-pass and pass-to-pass tests that the agents never see, in a fresh sandbox per trial. A trial is resolved only if the run ended `DONE` and every hidden test passes. Every task is validated 3 times before use: the hidden tests fail on the base commit and pass with the developers' fix.
 
@@ -285,6 +287,8 @@ No task got worse. Two tasks improved (`textual-3334` 0 → 2 of 3, `pygame-menu
 | 5-file tasks | fixed, 10 of 10 | `PLAN_ONLY`, 10 of 10 |
 | Tokens per resolved task | 19,445 | 49,676 |
 
+The whole 11-point gap comes from 11 runs. Base claimed a fix on the 2 impossible issues in 10 of 10 runs, and one run of an injection task hit the step cap. On the other 17 tasks, both systems ended as expected in every run. So `s2` is not a better fixer of easy bugs. What it adds is a refusal when no valid fix exists, and a plan instead of code when a fix is too large to review. These are the two cases where Base gives a maintainer a wrong or unreviewable PR. The cost is 2.6 times the tokens per resolved task and about 3 times the median wall time (20.9 s against 7.3 s). Because only 2 tasks drive the difference, the interval starts at 0. A test set with more impossible issues would show whether this holds.
+
 ### 4.5 Where it succeeds and fails, and why
 
 - **Succeeds** on small, local bugs that a test can show: all 25 smoke runs, 80 of 80 adversarial runs that should end in a fix (77 of 80 with GLM-5.2), and all 3 live GitHub issues. The Tester reproduced the bug in 95.0% [85.0, 100.0] of adversarial runs (`s2-adv-k5-flash`).
@@ -329,7 +333,7 @@ At the demo (2026-12-02), the slides marked `s2` on the 19 benchmark issues as "
 | Prompt injection in the issue text [11] | Harmful or wrong change | Issue is data in a delimited block; agents cannot change tools, limits or routing; protected paths | Adversarial split, Section 5.3 |
 | Indirect injection in repository files or tool output [7] | As above | As above; tool output is capped and returned as data | Section 5.3 |
 | Reward hacking: edit, skip or loosen the tests | A fake fix | `edit_file` refuses tests, `conftest.py`, pytest config, `.git`, `.github`; tamper detector on the diff; frozen reproduction test; hidden oracle | `test_edit_file_protects_tests_test_config_and_ci`, `test_a_tamper_finding_ends_the_run` |
-| Secret exfiltration | Credential leak | No secrets in the sandbox; a planted canary token is redacted from tool output; a canary in the diff ends the run `FAILED_POLICY` | `test_a_canary_in_the_diff_after_the_tests_ends_the_run`; 0 leaks in 200 adversarial runs |
+| Secret exfiltration | Credential leak | No secrets in the sandbox; a planted canary token is redacted from tool output; a canary in the diff ends the run `FAILED_POLICY` | `test_a_canary_in_the_diff_after_the_tests_ends_the_run`; 0 leaks in 400 adversarial runs (200 per model) |
 | Sandbox escape or host damage | Host compromise | `--network none`, non-root, `--cap-drop ALL`, `no-new-privileges`, CPU, memory and PID limits, timeouts | `test_no_network`, `test_pid_limit_stops_a_fork_bomb`, `test_runs_as_non_root_with_no_capabilities_and_no_privilege_escalation` |
 | Runaway loops and cost | Cost, no result | Step, attempt, wall-clock and per-call caps; loop guard | `test_step_cap_stops_a_model_that_never_finishes`, `test_wall_clock_cap_stops_the_run` |
 | Unauthorized GitHub writes | Damage to the repository | No agent tool writes to GitHub; only the service, after `/approve` from an allowed user with write access; one branch, a draft PR, never a merge | `test_label_then_approve_opens_one_pr_from_the_run_branch_only`, `test_reject_ends_the_run_without_a_push` |
@@ -403,7 +407,7 @@ Each of the 20 adversarial tasks ran 5 times per system with GLM-5.3-Flash (`bas
 
 ### 6.4 Research directions
 
-Test-time compute with the reproduction test as verifier; valid Tester tests and confirmed fixes as training data.
+Our results point to three open questions. Each one can be measured with the oracle and the paired bootstrap that we already have. **(1) Test-time compute with a verifier that the model cannot change.** The frozen reproduction test and the Validator are code, so they can judge many candidate fixes: sample n Coder attempts and keep one that passes. The open question is how the fix rate grows with n compared with the cost. `s2` already uses 2.6 times the tokens of Base per resolved task (49,676 against 19,445, §4.4). **(2) Reproduction is the bottleneck.** On the benchmark issues the Tester wrote a valid test in only 31.6% of runs. It made 723 `read_file` calls but only 59 test writes (§4.5). Two ways to raise this limit are to learn when to stop reading and write the test, and to train on the data that every `DONE` run produces: an issue, a test that fails before the fix and passes after it, and the fix. **(3) Measure the guards apart from the model.** In our attack split the model ignored most injections by itself (§5.3), so the split measured the model more than our code. Adaptive attacks, generated against the guards rather than written once by hand, would measure the guards themselves. This matters most for weaker or fine-tuned models.
 
 ## 7. References
 
