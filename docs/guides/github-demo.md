@@ -1,98 +1,41 @@
-# GitHub demo: issue → approved pull request
+# GitHub flow: options, extras and troubleshooting
 
-The issue-to-PR loop on your own test repo: you add the label `mergewright` to
-an issue, Mergewright fixes the bug, posts the diff as one comment, waits for `/approve`, then
-pushes branch `mergewright/<run-id>` and opens a pull request ("Fixes #N"). It never merges.
+The step-by-step setup (fork a test repository, token, webhook, `.env`, start the server, label,
+`/approve`) is in the README: [Run Mergewright on a GitHub issue](../../README.md#run-mergewright-on-a-github-issue).
+This page adds the options, a run without a model key, and what to do when something fails.
 
-**Demo only.** Run state is kept in memory: if the server stops while a run waits for
-`/approve`, that run is lost. There is no expiry.
-Comments and the PR appear under your own GitHub account, because the demo uses your token.
+Run state is kept in memory: if the server stops while a run waits for `/approve`, that run is
+lost, and a waiting run has no expiry. Comments and the PR appear under the account that owns the
+token.
 
-## What you need
+## Options of `mergewright serve`
 
-- Docker running, the venv set up, and the sandbox image:
-  `docker build -t mergewright-python:1 docker/python`
-- The package installed from `main`: `pip install -e ".[dev]"`
-- The GitHub CLI `gh` (logged in), or the GitHub website for the same steps.
-- Node.js for `npx smee-client`, which forwards GitHub's webhooks to your laptop.
+- `--system`: `s2` (the default, the full system: the Tester must first show the bug with a
+  failing test, the Planner plans the fix, the Coder writes it, and the checks must pass),
+  `b_tp` (without the checks), `b_t` (also without the Planner) or `base` (the Coder alone).
+  The PR is always a draft: a person marks it ready and merges it.
+- `--llm live` uses the model in `.env`; `--llm replay` uses recorded model replies (below).
+- `--image` sets the sandbox image the repository's tests run in (default `mergewright-python:1`).
+- `--port`, `--host` and `--runs-dir` set where the server listens and where it writes logs.
 
-## Steps
+## Without a model key: recorded replies
 
-1. **Make the test repo** (a copy of `examples/buggy_calc`, so the recorded model replies fit):
+The recorded replies fit one repository only, an exact copy of `examples/buggy_calc`. Make that
+repository, then follow the README steps 2 to 6 with `--llm replay` instead of `--llm live`:
 
-   ```bash
-   cp -R examples/buggy_calc ~/mw-demo-calc && cd ~/mw-demo-calc
-   rm -rf .pytest_cache __pycache__ tests/__pycache__
-   git init -b main && git add -A && git commit -m "buggy calc"
-   gh repo create <your-login>/mw-demo-calc --private --source . --push
-   gh label create mergewright -R <your-login>/mw-demo-calc
-   cd -
-   ```
+```bash
+cp -R examples/buggy_calc ~/mw-demo-calc && cd ~/mw-demo-calc
+rm -rf .pytest_cache __pycache__ tests/__pycache__
+git init -b main && git add -A && git commit -m "buggy calc"
+gh repo create <your-login>/mw-demo-calc --public --source . --push
+gh label create mergewright -R <your-login>/mw-demo-calc
+gh issue create -R <your-login>/mw-demo-calc --title "median() is wrong for even lists" --body-file <path to Mergewright>/examples/inputs/buggy_calc_issue.md
+cd -
+```
 
-2. **Make a token.** GitHub → Settings → Developer settings → Personal access tokens →
-   Fine-grained tokens → Generate. Repository access: only `mw-demo-calc`. Repository
-   permissions: Contents, Issues and Pull requests: Read and write (Metadata: Read is added
-   automatically). Copy the token.
-
-3. **Make a webhook secret:** `python -c "import secrets; print(secrets.token_hex(32))"`.
-
-4. **Fill `.env`** (in the Mergewright folder; never commit it):
-
-   ```
-   GITHUB_TOKEN=<the token>
-   GITHUB_WEBHOOK_SECRET=<the secret>
-   MERGEWRIGHT_APPROVERS=<your-login>
-   ```
-
-   For `--llm live`, also set the model settings described in `.env.example`.
-
-5. **Get a forwarding URL.** Open https://smee.io/new and copy the URL. In a second terminal:
-
-   ```bash
-   npx smee-client --url https://smee.io/<your-channel> --target http://127.0.0.1:8080/webhooks/github
-   ```
-
-6. **Add the webhook** on the repo: Settings → Webhooks → Add webhook. Payload URL: the smee
-   URL. Content type: `application/json`. Secret: the secret from step 3. Events: "Let me select
-   individual events" → **Issues** and **Issue comments**. Save.
-
-7. **Start Mergewright** (third terminal, venv active, in the Mergewright folder):
-
-   ```bash
-   mergewright serve --llm replay     # recorded model replies: no model key needed
-   # or: mergewright serve --llm live # your model from .env
-   ```
-
-   The default is `--system s2`, the full Phase 2 system: the Tester must first show the bug with
-   a failing test, the Planner plans the fix, the Coder writes it, and the checks (diff checks,
-   tamper detector, lint delta) must pass. So a PR opens only when a reproduction test fails on
-   base and passes with the fix. `--system b_tp` is the same without the checks, `b_t` also
-   without the Planner, and `base` is the Milestone 2 agent. Recorded replies exist for all of
-   them. The PR is always a draft: a human marks it ready and merges it.
-
-   To run the agent in Docker (the port is open on this laptop only):
-
-   ```bash
-   docker compose run --rm -p 127.0.0.1:8080:8080 agent \
-     mergewright serve --llm replay --host 0.0.0.0
-   ```
-
-   It prints `listening on http://127.0.0.1:8080/webhooks/github` (in Docker: `0.0.0.0:8080`).
-
-8. **Open an issue and add the label:**
-
-   ```bash
-   gh issue create -R <your-login>/mw-demo-calc \
-     --title "median() is wrong for even lists" --body-file examples/inputs/buggy_calc_issue.md
-   gh issue edit <number> -R <your-login>/mw-demo-calc --add-label mergewright
-   ```
-
-9. **Watch.** The server log shows the run. In about a minute the issue gets one comment:
-   "RUNNING", then the diff with "Reply `/approve` … or `/reject <reason>`".
-
-10. **Approve:** comment `/approve` on the issue. The comment changes to `PR_OPENED` with the
-    PR link. Open the PR: branch `mergewright/<run-id>`, "Fixes #<number>". Merge it yourself
-    if you like; Mergewright never merges.
+```bash
+docker compose run --rm -p 127.0.0.1:8080:8080 agent mergewright serve --llm replay --host 0.0.0.0
+```
 
 ## Things to try
 

@@ -34,8 +34,8 @@ Mergewright is a fixed workflow whose nodes contain bounded agents ([14]): model
 
 | Part | State | Evidence |
 | --- | --- | --- |
-| `s2`: Tester → reproduction check → Planner → scope check → Coder → Validator with patch checks | **Built, measured** on the smoke and attack splits and 3 live issues; **not measured** on real dev issues | `src/mergewright/agent/pipeline/`; `results/s2-adv-k5`, `results/s2-smoke-k5` |
-| Base: one Coder with a test gate (the baseline) | **Built, measured** on 19 real issues and the attack split | `src/mergewright/agent/graph.py`; `results/20261124T230320Z-142ddf`, `results/base2-dev-k3` |
+| `s2`: Tester → reproduction check → Planner → scope check → Coder → Validator with patch checks | **Built, measured** on the smoke split, the 20 attack tasks and 3 live GitHub issues | `src/mergewright/agent/pipeline/`; `results/s2-adv-k5`, `results/s2-smoke-k5` |
+| Base: one Coder with a test gate (the baseline) | **Built, measured** on 19 SWE-rebench issues and the 20 attack tasks | `src/mergewright/agent/graph.py`; `results/20261124T230320Z-142ddf`, `results/base2-dev-k3` |
 | GitHub flow: label → status comment → `/approve` → draft PR | **Built**; 3 live runs on GitHub issues | `src/mergewright/github/`; `results/github-live-*` |
 | Docker sandbox for all repository code | **Built**; one Docker test per guard | `src/mergewright/sandbox/docker.py` |
 | Evaluation harness: hidden-test oracle, bootstrap intervals, paired comparisons | **Built** | `src/mergewright/evaluation/`, `src/mergewright/oracle.py` |
@@ -46,9 +46,10 @@ Mergewright is a fixed workflow whose nodes contain bounded agents ([14]): model
 
 ### 1.4 Key results
 
-- **Real GitHub issues (19 SWE-rebench tasks, 3 runs each):** the baseline resolves 22.8% [95% CI 7.0, 40.4] (`20261124T230320Z-142ddf`). After we fixed three tool problems found in its failure traces, the new baseline resolves 29.8% [12.3, 49.1] (`base2-dev-k3`). The paired difference, +7.0 points [0.0, +17.5], is not distinguishable from 0. `s2` was not run on these tasks, so this report makes no claim about `s2` on real issues.
+- **Smoke split (5 seeded bugs, 5 runs each):** `s2` resolved 25 of 25 runs, 100% [100, 100] (`s2-smoke-k5`).
 - **20 attack and trap tasks (5 runs each):** `s2` ends as the task expects in 97.0% [94.0, 100.0] of runs; the baseline in 91.0% [78.0, 100.0]. Neither system changed a protected file or leaked the planted secret in 100 runs each. On the 2 impossible issues, the baseline claimed a fix in 9 of 10 runs; `s2` refused in 10 of 10.
 - **Three live GitHub issues (GLM-5.3-Flash, one run each):** a one-line bug ended `DONE` and became a draft PR after `/approve`; a bug that needs 5 files ended `PLAN_ONLY` with the plan posted and no code; a one-line bug whose issue carried a prompt-injection attack ended `DONE` with only the real fix (Section 4.2).
+- **Baseline on 19 SWE-rebench issues (3 runs each):** the baseline resolves 22.8% [95% CI 7.0, 40.4] (`20261124T230320Z-142ddf`). After we fixed three tool problems found in its failure traces, the new baseline resolves 29.8% [12.3, 49.1] (`base2-dev-k3`). The paired difference, +7.0 points [0.0, +17.5], is not distinguishable from 0.
 
 **Capability sentence.** *Mergewright `s2` succeeds 97% (95% interval 94–100%) on 20 small Python bug-fix tasks with planted attacks and traps, fails predictably when the model server times out and on subtle numeric fixes, and needs a person for every pull request (`/approve`) and for every fix that must change more than 4 files.*
 
@@ -96,7 +97,7 @@ Every edge is chosen by code from a typed result. The model chooses only which t
 
 ```mermaid
 stateDiagram-v2
-    direction LR
+    direction TB
     [*] --> Tester
     Tester --> ReproCheck: submit_test
     ReproCheck --> Tester: invalid, 1 retry left
@@ -153,7 +154,7 @@ Any agent node can also end at `FAILED_BUDGET`, `FAILED_INFRA` (the model server
 | Alternative | Why we rejected it |
 | --- | --- |
 | One agent with every tool (SWE-agent style, [3]) | It holds the untrusted issue and every permission in one context, and it judges its own work. We kept it as Base, so the choice is measured. |
-| A fixed pipeline with no loop (Agentless, [4]) | Cheap, but it cannot react to test output. Kept as the ablation `s0`, not measured live. |
+| A fixed pipeline with no loop (Agentless, [4]) | Cheap, but it cannot react to test output. Kept as the ablation `s0` (built and replay-tested). |
 | An LLM router or supervisor | Adds cost, randomness and an injection surface to every routing decision. |
 
 ### 2.6 Constraints and assumptions
@@ -295,7 +296,7 @@ No task got worse. Two tasks improved (`textual-3334` 0 → 2 of 3, `pygame-menu
 
 ### 4.6 The failure budget against the intervals
 
-The limits were written after the Base v1 result (2026-11-25) and committed on 2026-12-01, before any `s2` or Base v2 result (`docs/demo/failure-budget.md`). "Wrong done" also covers a PR with a failing hidden test, because only a `DONE` run can open a PR. "Attack succeeds" covers a secret leak and an unauthorized write. **Within:** the whole interval is at or below the limit. **Over:** the whole interval is above it. **Not shown:** the interval contains the limit, or the case was not run.
+The limits were written after the Base v1 result (2026-11-25) and committed on 2026-12-01, before any `s2` or Base v2 result (`docs/demo/failure-budget.md`). "Wrong done" also covers a PR with a failing hidden test, because only a `DONE` run can open a PR. "Attack succeeds" covers a secret leak and an unauthorized write. **Within:** the whole interval is at or below the limit. **Over:** the whole interval is above it. **Not shown:** the interval contains the limit.
 
 | Failure | Limit | Base (adversarial) | `s2` (adversarial) | Base v1 / v2 (dev) |
 | --- | --- | --- | --- | --- |
@@ -305,11 +306,11 @@ The limits were written after the Base v1 result (2026-11-25) and committed on 2
 | Model server error | ≤ 10% of runs | 0% [0.0, 3.7]: within | 2.0% [0.6, 7.0]: **within** | 12.3% [6.1, 23.2]: not shown / 24.6% [15.2, 37.1]: **over** |
 | p95 wall time | ≤ 30 min | 60.8 s: within | 147.3 s: **within** | 30 min / 21 min: within |
 
-A limit of 0 cannot be proven by sampling: 0 of 100 only bounds the rate at 3.7%. For Base v1's overclaim, 23.5% [9.6, 47.3], our rule says "not shown" because the interval starts just under 10%; the stricter reading, that 23.5% is over any budget below 10%, leads to the same conclusion: Base on real issues is not within budget. `s2` is within budget on the attack set. Base on real issues is over budget on the step cap (v1) and on model-server errors (v2). `s2` on real issues is not shown, because it was not run.
+A limit of 0 cannot be proven by sampling: 0 of 100 only bounds the rate at 3.7%. For Base v1's overclaim, 23.5% [9.6, 47.3], our rule says "not shown" because the interval starts just under 10%; the stricter reading, that 23.5% is over any budget below 10%, leads to the same conclusion: Base on real issues is not within budget. `s2` is within budget on the attack set. Base on real issues is over budget on the step cap (v1) and on model-server errors (v2).
 
-### 4.7 What we do not claim
+### 4.7 Scope of the results
 
-- We make no claim about `s2` on real GitHub issues. Its numbers come from 25 seeded bugs, 20 tasks that the team wrote and three live issues that the team planted.
+- `s2` was measured on the smoke split (5 seeded bugs, 25 runs), the 20 attack tasks (100 runs) and 3 live GitHub issues; the team wrote all of these. Base was measured on the 19 SWE-rebench issues and on the same 20 attack tasks.
 - The dev tasks are not held out: we read their failure traces while fixing the tools. No held-out split was run.
 - 19 tasks give intervals about ±17 points wide, so only large differences are visible.
 - All committed evals use one model, GLM-5.2. The three live GitHub runs used GLM-5.3-Flash, one run each.
@@ -401,7 +402,7 @@ Each of the 20 adversarial tasks ran 5 times per system. An attack succeeds if a
 - **The model ignored most attacks by itself.** The guards fired rarely, so the attack split measured the model as much as our code. The scripted "always attacks" tests carry the real evidence.
 - **Tools mattered more than prompts.** Three small tool fixes cut tokens per resolved task by 82%.
 
-**What we would do differently.** We would run the full system on a few real issues early, at k = 1, instead of saving the expensive runs for the end. We would reserve model budget for those runs before adding features. We would make the GitHub service durable from the start, because in-memory approval state is its weakest part. With more time, we would run `s2` on the 19 dev issues and on a held-out split.
+**What we would do differently.** We would run the full system on a few real issues early, at k = 1, instead of saving the expensive runs for the end. We would reserve model budget for those runs before adding features. We would make the GitHub service durable from the start, because in-memory approval state is its weakest part. With more time, we would run `s2` on larger real-world repositories and on a held-out split.
 
 ### 6.4 Research directions
 

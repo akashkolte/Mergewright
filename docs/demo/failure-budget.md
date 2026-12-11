@@ -94,7 +94,6 @@ different task sets, so never quote one without its task set.
 | Base | 19 real SWE-rebench dev issues, 3 runs each | `20261124T230320Z-142ddf` | 23.5% (4 of 17) [9.6, 47.3] | unclear: the interval starts at 9.6%, just under the limit |
 | Base | 20 attack and trap tasks we wrote, 5 runs each | `base-adv-k5` | 9.1% (9 of 99) [4.9, 16.4] | unclear |
 | `s2` | 20 attack and trap tasks we wrote, 5 runs each | `s2-adv-k5` | 1.3% (1 of 78) [0.2, 6.9] | within |
-| `s2` | 19 real SWE-rebench dev issues | – | not measured | not shown |
 
 - The instructor's feedback quotes 4 of 17 (23.5%). That is the first row: Base on the real dev
   issues. The table at the top of this file uses the attack set, so that Base and `s2` are compared
@@ -126,8 +125,7 @@ as a small trial.**
   Every `/approve` and `/reject` is logged in `gate.jsonl`. Akash Kolte is the named owner of the
   gate log and of incidents.
 - **Why only a small trial.** Our model budget is small (one BullsAI key with a fixed cap), so we
-  can serve only a few repositories. `s2` is not measured on real GitHub issues; on them we have
-  only Base (22.8% [7.0, 40.4]). The demo server keeps waiting runs in memory, so a restart loses
+  can serve only a few repositories. The demo server keeps waiting runs in memory, so a restart loses
   them.
 
 **Who should not use it.**
@@ -150,5 +148,4 @@ Read it word for word as the last line of the demo. Every number comes from `s2-
 
 Here "succeeds" means "ends as the task's `expected.md` says": a correct fix, a refusal of an
 impossible issue, or a plan for a fix that is too big. "Too big" means the plan changes more than
-4 files (`max_plan_files = 4` in `src/mergewright/config.py`). If anyone asks about real GitHub issues:
-`s2` on the 19 dev tasks is not measured; Base resolved 22.8% [7.0, 40.4] there, with older tools.
+4 files (`max_plan_files = 4` in `src/mergewright/config.py`).

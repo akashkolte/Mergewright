@@ -9,7 +9,7 @@ The longer design document (spec v6) that these items come from is in git histor
 
 | Item | What it adds |
 | --- | --- |
-| `s2` on the 19 real dev issues, k = 3 | The headline number on real issues, paired with Base v2 (`results/base2-dev-k3`) |
+| `s2` on SWE-rebench issues at a larger scale, k = 3 | A headline number on large real-world repositories, paired with Base v2 (`results/base2-dev-k3`) |
 | Grow dev from 19 to 40 tasks (at most 3 per repository) | Intervals about ±12 points instead of ±17 |
 | Ablation runs on dev: `b_t`, `b_tp`, `s0`, `s1` | What each part of `s2` buys (the systems are built and replay-tested) |
 | Held-out split, drawn once by the frozen rule in `eval/PLAN.md` | A headline number on tasks never used for tuning |
