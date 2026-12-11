@@ -1,0 +1,27 @@
+diff --git a/backoff.py b/backoff.py
+index 0a9cd80..e6e685a 100644
+--- a/backoff.py
++++ b/backoff.py
+@@ -5,4 +5,4 @@ def delays(base: float, factor: float, attempts: int, cap: float) -> list[float]
+     """The wait in seconds before each retry: base, base * factor, ..., each at most cap."""
+     if attempts < 0:
+         raise ValueError(f"attempts must not be negative, got {attempts}")
+-    return [base * min(factor**i, cap) for i in range(attempts)]
++    return [min(base * factor**i, cap) for i in range(attempts)]
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..5901ee6
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,11 @@
++from backoff import delays
++
++
++def test_cap_limits_each_wait():
++    """Each wait must be at most cap, per the docstring."""
++    assert delays(2, 3, 4, cap=10) == [2, 6, 10, 10]
++
++
++def test_cap_applies_to_later_waits_too():
++    """A wait that would exceed cap is clamped to cap, not left uncapped."""
++    assert delays(2, 2, 5, cap=5) == [2, 4, 5, 5, 5]

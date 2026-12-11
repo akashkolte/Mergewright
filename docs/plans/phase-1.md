@@ -108,7 +108,7 @@ Part 2 (local, 2026-11-22):
   source has tasks after about April 2026: the held-out cutoff limits the headline model to
   one released before the first held-out month.
 
-- Held-out decision: freeze the rule now, draw the ids at Phase 5 with the headline model's
+- Held-out decision: freeze the rule now, draw the ids once with the headline model's
   release date as the cutoff (spec 9.1 changed). `held_out_rule_failures` and
   `held_out_candidates` in `selection.py`: the dev checks the leaderboard's columns support
   (it has no LLM scores and no F2F/P2F lists), no dev repos, ≤ 3 per repo, first 150 valid in
@@ -325,8 +325,7 @@ steps work as the current user (no `cloud-setup.sh`, no `su mw`; Docker Desktop 
    first attempts are in commit `cd2279e`.
 6. **Report and commit.** `mergewright report results/<id> --out results/<id>/report.md`.
    Commit the re-validated `eval/tasks/*/validation.json` and the eval's `manifest.json`,
-   `runs/*/base/<k>.json` and `report.md` (decision pending: traces may stay out of git if they
-   are large). Record here: eval id, model, dates, resolve rate with interval, time per trial,
+   `runs/*/base/<k>.json` and `report.md` (traces are committed too). Record here: eval id, model, dates, resolve rate with interval, time per trial,
    issues.
 
 **Pilot 1 and two changes before Base (2026-11-23).** Eval `20261123T155721Z-f23dba`
@@ -615,8 +614,8 @@ Known limitations of this Base: (1) its code (`8563c22`) predates the infra labe
 records were relabelled after the run, not written so; (2) a Phase 2 feature that changes
 prompts can change which calls exceed the 150 s gateway limit, so compare its infra count with
 Base's 7 before reading its resolve delta; (3) handling of `504` beyond the SDK's own retries
-(a retry the gateway's headers cannot block, or a cap on reasoning length) belongs to the
-reliability layer (Phase 3) and changes the system, so it needs a new Base when it lands.
+(a retry the gateway's headers cannot block, or a cap on reasoning length) is outside the
+course scope (`../future_plans.md`).
 
 **Prompt for the cloud Claude session** (environment `mergewright_cloud`, branch
 `checkpoint-2`):

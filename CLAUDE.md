@@ -10,11 +10,18 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Current state
 
-Mergewright is a CSE 510 (Agentic AI Engineering, Fall 2026) final project. `docs/design/spec.md` is the source of truth for the full system's scope, priorities, milestones and evaluation plan; read it before proposing structure or implementation. `docs/plans/agenda.md` is the step-by-step build order: eval core and a frozen baseline (Phase 1), agent features measured against it (Phase 2), then the reliability layer on Temporal (Phase 3), throughput (Phase 4), test-time compute and the held-out run (Phase 5). The earlier proposal, architecture review and checkpoint plan were removed in commit `b9f0ad9`; read them with `git show ff9bb5d:docs/<file>.md` only for history.
+Mergewright is a CSE 510 (Agentic AI Engineering, Fall 2026) final project, complete for the course. `docs/architecture.md` describes the system as built (graph, tools, limits, memory, security); read it before proposing structure or implementation. `docs/plans/agenda.md` is the build log (Phases 0–2, all done), with one record per phase in `docs/plans/`. The final report is `docs/course/report.md`. The earlier proposal, architecture review and checkpoint plan were removed in commit `b9f0ad9`; the long-term design spec v6 was removed after the course (`git show 10ded9b:docs/design/spec.md`). Read those only for history.
 
-The code is at the Milestone 2 course checkpoint: a LangGraph Coder ⇄ Validator loop in `src/mergewright/` (Coder tools: `search_code`, `read_file`, `edit_file`, `run_tests(test_ids)`, `finish`; the `validator` node, code and not an agent, runs the full suite after `finish`), a CLI, live and replay modes, and pytest tests. Live mode is model-agnostic: `.env` sets the model and `MERGEWRIGHT_API_STYLE` picks the client (`openai` for any OpenAI-compatible server, `bedrock-converse` for Amazon Bedrock models, Anthropic's included). Step 14 (Base) is done: Base = eval `results/20261124T230320Z-142ddf` (GLM-5.2 on the VPN-only UB gateway, git `8563c22`), resolved 22.8% [7.0, 40.4]; record and limits at the end of the step 14 section of `docs/plans/phase-1.md`. Phase 0 is done (`docs/plans/phase-0-spikes.md`; spike code removed; read it with `git show f828614:spikes/<path>`). Phase 1 steps 7–8: `src/mergewright/sandbox/` (`Sandbox` protocol, Docker backend, canary) and `src/mergewright/environments.py` (`LocalRepo`, `ImageRepo`); steps 9–10: `src/mergewright/tasks.py` (`task.json` model, SWE-rebench importer) and `src/mergewright/oracle.py` (hidden-test oracle, 3× task validation), tasks in `eval/tasks/`; step 11: `src/mergewright/evaluation/selection.py` (dev rule), splits and frozen ids in `eval/PLAN.md` (smoke: 5 local tasks with `replay.json`; dev: 20 SWE-rebench tasks). Every run's tests execute in a Docker sandbox, so `mergewright run` requires Docker and the `mergewright-python:1` image. Unit tests use `tests/fakes.py` (`LocalSandbox`, `ScriptedSandbox`). Steps 12–13: `src/mergewright/evaluation/harness.py` (`mergewright eval`, validation fingerprints) and `src/mergewright/evaluation/report.py` + `stats.py` (`mergewright report`); step 15: CI in `.github/workflows/ci.yml` (lint, tests, smoke suite, record checks). No Temporal in `src/`, no FastAPI or Postgres yet. Phase 2 (agent features) is designed: decisions, diagrams and build steps in `docs/plans/phase-2.html`.
+What is built, in `src/mergewright/`:
 
-**Live dev runs wait until the end (owner decision, 2026-12-01).** There are no API tokens and no time for a dev run after each step. Build the steps in order without their live runs: the data work orders (Base-40 in step 16, P2-12, P2-17 and later runs) are deferred, and all of them run once, at the end of the project. A step's code is done when its PRs are merged and `pytest`, the smoke suite and replay runs pass; its "Measure" line stays open until the final runs. Do not block code on a missing run, and do not suggest running dev between steps.
+- **Systems.** `s2`, the full system: Tester → reproduction check → Planner → scope check → Coder → Validator with checks on the patch (`agent/pipeline/`, `agent/planner.py`, `agent/repro.py`, `agent/checks/`). Base, one Coder with a test gate (`agent/graph.py`). The ablations `b_t`, `b_tp`, `base_l`, `s0` and `s1`. Checks and routing are code; only the Tester, Planner and Coder use an LLM. There is no reviewer agent: the maintainer reviews the draft PR, helped by CodeRabbit.
+- **GitHub flow** (`github/`, `mergewright serve`): webhook with HMAC check, label trigger, one status comment per run, `/approve` gate with a gate log, draft PR from `mergewright/<run-id>`. Approval state is in memory.
+- **Sandbox** (`sandbox/`): the `Sandbox` protocol, the Docker backend (no network, non-root, limits) and the canary. Every run's tests execute in it, so `mergewright run` requires Docker and the `mergewright-python:1` image.
+- **Evaluation:** task model and SWE-rebench importer (`tasks.py`), hidden-test oracle with 3× validation (`oracle.py`), `mergewright eval` with validation fingerprints (`evaluation/harness.py`), `mergewright report` with bootstrap intervals and McNemar (`evaluation/report.py`, `stats.py`). Splits and frozen ids in `eval/PLAN.md`: smoke (5 local tasks with replay files), dev (19 valid SWE-rebench tasks), adversarial (20 attack and trap tasks).
+- **Model client** (`llm/`): `.env` sets the model and `MERGEWRIGHT_API_STYLE` picks the client (`openai` for any OpenAI-compatible server such as BullsAI, `bedrock-converse` for Amazon Bedrock).
+- **CI** (`.github/workflows/ci.yml`): lint, tests, replay smoke suite, record checks.
+
+Results (index: `results/README.md`): Base v1 on dev, eval `20261124T230320Z-142ddf`, 22.8% [7.0, 40.4]; Base v2 on dev, `base2-dev-k3`, 29.8% [12.3, 49.1]; `s2` and Base on the adversarial split, `s2-adv-k5` and `base-adv-k5`; `s2` on smoke, `s2-smoke-k5`; three live GitHub runs, `results/github-live-*`. Unit tests use `tests/fakes.py` (`LocalSandbox`, `ScriptedSandbox`).
 
 Commands (from the repo root, venv active):
 
@@ -26,7 +33,7 @@ Commands (from the repo root, venv active):
 - Report: `mergewright report results/<eval-id> [results/<other-id> ...] [--out report.md] [--seed 0] [--resamples 10000]` (Markdown tables: bootstrap intervals over tasks; paired deltas and McNemar for each pair, delta = later minus earlier argument)
 - Run: `mergewright run --llm replay` (no key) or `mergewright run --llm live` (needs `.env`, see `.env.example`); `mergewright graph` prints the workflow graph.
 
-Tests must stay deterministic: use `ScriptedLLM` or pass a fake SDK client to `OpenAIClient(client=...)`, never a real model. The full system keeps the `openai` package; LiteLLM is deferred (spec Section 14).
+Tests must stay deterministic: use `ScriptedLLM` or pass a fake SDK client to `OpenAIClient(client=...)`, never a real model. The model client uses the `openai` package; there is no LiteLLM.
 
 ## Working with subagents (keep the main context small)
 
@@ -41,31 +48,15 @@ The user has asked for this way of working (2026-11-22). The main agent keeps th
 - **Verify before reporting:** a subagent's report is a claim. The main agent checks the diff and re-runs the key check (tests, lint) before telling the user it is done.
 - **One task per subagent.** It ends when it returns. A follow-up on the same task may continue it; new work gets a new subagent with a new brief.
 
-## Planned system (summary of `docs/design/spec.md` v6)
+## Design rules that shape any change
 
-Mergewright turns a GitHub issue into a pull request on a `mergewright/<run-id>` branch (minimal diff, passing tests, rationale, run record) for Python repos with a pytest suite. It runs in service (issue → PR), eval (hidden-test verdict) and sweep (verified trajectories for training) modes. The contribution is the durability, bounded cost, throughput, measured model improvement, honest evaluation and safety of the system around the agent, not agent cleverness. The project is no longer bound to the course deadline.
-
-Each layer has a single responsibility, and the boundaries matter:
-
-- **Temporal** owns the run lifecycle: retries, timeouts, failover, cancellation, budgets. Workflow code and LangGraph edge functions stay deterministic; every LLM, sandbox, GitHub, clock and random call is an activity.
-- **LangGraph** defines the agent graph (nodes, typed state, conditional edges). It runs on Temporal's LangGraph plugin (`temporalio-langgraph`, Public Preview): each I/O node is an activity, LLM nodes on the `llm` queue and sandbox nodes on the `sandbox` queue. No LangGraph checkpointer in the core; LangGraph + `PostgresSaver` exists only as a durability baseline. All plugin code lives in one runtime module; node functions have no Temporal imports. Versions are pinned. If the Phase 0 spike gate fails, the fallback is a hand-written Temporal-native loop with the same node functions.
-- **Message store** (Postgres, keyed by content hash) holds message bodies; graph state and activity payloads carry hashes only.
-- **Docker sandbox** (behind a `Sandbox` interface) runs all repo code and tests: no network, non-root, resource limits, no secrets except a planted canary.
-- **`post_comment`** (one status comment per run, with the diff) and **`open_pr`** are the only GitHub writers. Both are idempotent (run marker, look up before write). Repos opt in by installing the GitHub App; the `mergewright` label triggers a run (spec Section 7.1).
-- **Rate limiter** (token-aware, RPM and TPM per provider:model, reservations, AIMD on 429) admits every LLM call. Separate task queues per resource and for service vs sweep work keep batch load from starving interactive runs.
-- **Model improvement** is measured, never assumed: scaffold and context changes, then best-of-N with a staged verifier. Fine-tuning is conditional and decided after Phase 5.
-- **No custom UI:** Temporal UI, Grafana, the CLI, generated Markdown reports, and GitHub PR review (the draft PR is the only human gate).
-
-Constraints that shape any implementation:
-
-- Least privilege per agent, enforced in code: only the Coder edits files; tests, pytest config, `.git` and `.github` are protected; a tamper detector blocks reward hacking.
-- Bug fixes only. A run is Tester → reproduction check → Planner → scope check → Coder → Validator; the Reviewer (comments only) is not built (owner decision, 2026-12-01); checks and routing are code (`docs/plans/phase-2.html`, decided 2026-11-29).
-- Mergewright opens a draft PR from `mergewright/<run-id>` on its own fork only when a reproduction test fails on base and passes with the fix; a human reviews and merges. The agent never merges and never pushes outside that branch on the fork. No diff gate on the issue.
+- Least privilege per agent, enforced in code: only the Coder edits source files; tests, pytest config, `.git` and `.github` are protected; a tamper detector blocks reward hacking.
+- Bug fixes only. Checks and every routing choice are code, never a model (`docs/plans/phase-2.html`, decided 2026-11-29).
+- Mergewright opens a draft PR from `mergewright/<run-id>` only after a maintainer's `/approve`, and only for a run that ended `DONE`: the reproduction test fails on base and passes with the fix. A human reviews and merges; the agent never merges.
 - Issue text, repo files and tool output are untrusted data.
-- Runs are bounded by per-run caps on tokens, dollars, steps and wall-clock, and the caps must hold across crashes.
-- Evaluation uses a hidden-test oracle (fail-to-pass and pass-to-pass), post-release tasks, k repeated runs with confidence intervals, generated tables, and recorded LLM fixtures in CI.
-
-Work is prioritized P0/P1/P2 in spec Section 10 and ordered in phases in Section 13; a phase starts only after the previous one has its numbers. Never cut the oracle, the durability table, the statistics or the held-out freeze. New dependencies need approval when first added. Workflow changes must pass the workflow-history replay tests.
+- Runs are bounded by per-run caps on model calls, test attempts and wall clock (`config.Limits`).
+- Evaluation uses a hidden-test oracle (fail-to-pass and pass-to-pass), k repeated runs with confidence intervals, generated tables, and recorded LLM fixtures in CI.
+- Never cut the oracle, the statistics or the held-out freeze. New dependencies need approval when first added.
 
 ## Naming
 

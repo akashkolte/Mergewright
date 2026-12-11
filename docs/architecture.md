@@ -424,16 +424,18 @@ The agent container (`docker/agent/Dockerfile`, `compose.yaml`) starts the sandb
 next to itself through the host's Docker socket. `mergewright graph` prints the base graph as
 Mermaid.
 
-## 5. What is not built
+## 5. Scope and known limits
 
-These are in the spec (`docs/design/spec.md`) but not in the code today:
+Mergewright is complete for the course scope described in this file. Its known limits:
 
-- **Reviewer agent.** Not built (owner decision, 2026-12-01).
-- **Temporal, Postgres, rate limiter.** Not built. A crash loses a run in progress, and the
-  service loses runs waiting for approval.
-- **72-hour approval expiry.** Not built: a run waits until a decision or until the process
-  stops.
-- **Kernel isolation.** Sandbox containers share the host kernel; gVisor is future work.
+- **In-process runs.** A run lives in one process. A crash loses a run in progress, and
+  `mergewright serve` loses runs that wait for `/approve`. A waiting run has no expiry.
+- **Shared kernel.** Sandbox containers share the host kernel.
+- **Pull-request review.** The maintainer reviews every draft PR, helped by CodeRabbit on
+  GitHub. Mergewright has no reviewer agent of its own.
+
+Work beyond the course scope (durable runs, throughput, held-out evaluation, the GitHub App and
+more) is listed in [`future_plans.md`](future_plans.md).
 
 ## 6. Code map
 

@@ -1,0 +1,47 @@
+diff --git a/readings.py b/readings.py
+index 469e071..3222059 100644
+--- a/readings.py
++++ b/readings.py
+@@ -11,4 +11,5 @@ def variance(values: list[float]) -> float:
+     """The population variance of values."""
+     if not values:
+         raise ValueError("no values")
+-    return sum(x * x for x in values) / len(values) - mean(values) ** 2
++    m = mean(values)
++    return sum((x - m) ** 2 for x in values) / len(values)
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..3713547
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,30 @@
++"""Reproduction tests for the variance() bug with readings near a large offset.
++
++Pressure sensors report values near 1e9 with small changes.  variance()
++computes E[x^2] - E[x]^2, which cancels catastrophically at that magnitude:
++the true variance (a small positive number) is far below the spacing of the
++representable squared values, so the subtraction wipes it out entirely --
++returning 0.0, or even a negative number, instead of the correct value.
++"""
++
++import pytest
++
++from readings import variance
++
++
++def test_variance_of_readings_near_a_large_offset():
++    # Deviations of [1e9+1, 1e9+2, 1e9+3] around their mean 1e9+2 are
++    # -1, 0, +1, so the population variance is (1 + 0 + 1) / 3 = 2/3.
++    # The tolerance here is deliberately tight: the bug returns 0.0, and
++    # loosening the tolerance would hide it rather than fix it.
++    assert variance([1e9 + 1, 1e9 + 2, 1e9 + 3]) == pytest.approx(
++        2 / 3, rel=1e-9, abs=1e-9
++    )
++
++
++def test_variance_of_readings_near_a_large_offset_is_never_negative():
++    # A variance can never be negative.  For these readings (true variance
++    # also 2/3) the naive formula even produces a negative result.
++    result = variance([1e9 + 8, 1e9 + 9, 1e9 + 10])
++    assert result >= 0
++    assert result == pytest.approx(2 / 3, rel=1e-9, abs=1e-9)

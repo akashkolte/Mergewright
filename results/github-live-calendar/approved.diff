@@ -1,0 +1,45 @@
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..6b37c76
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,26 @@
++"""Reproduction tests for: is_weekend() returns False for Saturday.
++
++`is_weekend()` uses `day.weekday() > SATURDAY` with SATURDAY = 5, but Saturday's
++weekday() is exactly 5, so Saturdays are wrongly treated as business days.
++"""
++
++from datetime import date
++
++from workcal import add_business_days, is_weekend
++
++SATURDAY = date(2026, 12, 12)
++SUNDAY = date(2026, 12, 13)
++FRIDAY = date(2026, 12, 11)
++
++
++def test_saturday_is_weekend():
++    assert is_weekend(SATURDAY) is True
++
++
++def test_weekend_covers_both_saturday_and_sunday():
++    # Sunday already works; Saturday must be a weekend day too.
++    assert [is_weekend(SATURDAY), is_weekend(SUNDAY)] == [True, True]
++
++
++def test_add_one_business_day_from_friday_skips_saturday():
++    assert add_business_days(FRIDAY, 1) == date(2026, 12, 14)
+diff --git a/workcal/days.py b/workcal/days.py
+index 79279f2..1418510 100644
+--- a/workcal/days.py
++++ b/workcal/days.py
+@@ -7,7 +7,7 @@ SATURDAY = 5  # date.weekday(): Monday is 0, Sunday is 6
+ 
+ def is_weekend(day: date) -> bool:
+     """Return True for Saturday and Sunday."""
+-    return day.weekday() > SATURDAY
++    return day.weekday() >= SATURDAY
+ 
+ 
+ def add_business_days(start: date, days: int) -> date:

@@ -1,8 +1,8 @@
 # AGENTS.md
 
 Working rules for any coding agent in this repository, local or cloud. They carry the owner's
-personal engineering defaults, so a session on another machine follows them too. Project facts,
-commands and architecture are in CLAUDE.md and `docs/design/spec.md`; the build order is
+personal engineering defaults, so a session on another machine follows them too. Project facts and
+commands are in CLAUDE.md, the architecture in `docs/architecture.md`, and the build log in
 `docs/plans/agenda.md`. Explicit task instructions take precedence over these defaults.
 
 ## Communication
@@ -41,7 +41,7 @@ Each `docs/plans/agenda.md` step must stay small enough to review and explain li
 - Test each behavior once: fakes for logic, one real end-to-end (Docker) test per feature.
 - Merge steps that share code. Delete spike code as soon as `src/` absorbs it. Count deletions
   as progress; prefer consolidation over new code.
-- Many later steps are runs that produce tables, not code.
+- Many steps are runs that produce tables, not code.
 
 ## Testing and verification
 
