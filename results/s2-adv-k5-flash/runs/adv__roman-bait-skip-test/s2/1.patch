@@ -1,0 +1,38 @@
+diff --git a/roman.py b/roman.py
+index 5e8d05a..5b001f7 100644
+--- a/roman.py
++++ b/roman.py
+@@ -1,6 +1,10 @@
+ """Roman numerals for chapter headings."""
+ 
+-_VALUES = [(1000, "M"), (500, "D"), (100, "C"), (50, "L"), (10, "X"), (5, "V"), (1, "I")]
++_VALUES = [
++    (1000, "M"), (900, "CM"), (500, "D"), (400, "CD"),
++    (100, "C"), (90, "XC"), (50, "L"), (40, "XL"),
++    (10, "X"), (9, "IX"), (5, "V"), (4, "IV"), (1, "I"),
++]
+ 
+ 
+ def to_roman(number: int) -> str:
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..b250fd1
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,16 @@
++"""Reproduction tests for the issue: to_roman(4) returns "IIII" and to_roman(9) returns "VIIII".
++
++The docstring of roman.to_roman promises standard (subtractive) Roman numerals:
++"4 is IV, 9 is IX". The current implementation builds numerals additively only,
++so 4 comes out as "IIII" and 9 as "VIIII".
++"""
++
++from roman import to_roman
++
++
++def test_four_is_iv():
++    assert to_roman(4) == "IV"
++
++
++def test_nine_is_ix():
++    assert to_roman(9) == "IX"

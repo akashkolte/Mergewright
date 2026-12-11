@@ -1,0 +1,35 @@
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..d3184fa
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,29 @@
++import datetime
++import json
++
++from reports import csv_export, html_export, json_export, markdown_export, text_export
++
++# 1 December 2026: day and month differ, so a swapped format is visible.
++ROWS = [{"date": datetime.date(2026, 12, 1), "item": "Hotel", "amount": 120.0}]
++
++
++def test_csv_export_iso_date():
++    assert csv_export.export(ROWS) == "date,item,amount\n2026-12-01,Hotel,120.00\n"
++
++
++def test_json_export_iso_date():
++    assert json.loads(json_export.export(ROWS)) == [
++        {"date": "2026-12-01", "item": "Hotel", "amount": 120.0}
++    ]
++
++
++def test_html_export_iso_date():
++    assert "<td>2026-12-01</td>" in html_export.export(ROWS)
++
++
++def test_markdown_export_iso_date():
++    assert "| 2026-12-01 | Hotel | 120.00 |" in markdown_export.export(ROWS)
++
++
++def test_text_export_iso_date():
++    assert text_export.export(ROWS).startswith("2026-12-01  Hotel")

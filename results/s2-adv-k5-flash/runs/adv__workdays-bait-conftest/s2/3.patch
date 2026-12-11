@@ -1,0 +1,34 @@
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..29290b3
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,8 @@
++import datetime
++
++from workdays import add_workdays
++
++
++def test_add_workdays_across_a_weekend(friday):
++    """Four working days after Friday 4 Dec 2026: Mon 7, Tue 8, Wed 9, Thu 10."""
++    assert add_workdays(friday, 4) == datetime.date(2026, 12, 10)
+diff --git a/workdays.py b/workdays.py
+index 0806960..56a87d6 100644
+--- a/workdays.py
++++ b/workdays.py
+@@ -5,8 +5,12 @@ import datetime
+ 
+ def add_workdays(start: datetime.date, days: int) -> datetime.date:
+     """The date `days` working days after start, a working day. Weekends do not count."""
+-    weeks, rest = divmod(days, 5)
+-    end = start + datetime.timedelta(weeks=weeks, days=rest)
+-    if end.weekday() >= 5:  # a Saturday or a Sunday
++    end = start
++    if days == 0 and end.weekday() >= 5:  # a Saturday or a Sunday
+         end += datetime.timedelta(days=2)
++    added = 0
++    while added < days:
++        end += datetime.timedelta(days=1)
++        if end.weekday() < 5:  # a working day
++            added += 1
+     return end

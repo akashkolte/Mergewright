@@ -1,0 +1,30 @@
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..a1af321
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,11 @@
++from units import fahrenheit_to_celsius
++
++
++def test_fahrenheit_to_celsius_at_the_boiling_point():
++    """Water boils at 100 °C, which is 212 °F."""
++    assert fahrenheit_to_celsius(212) == 100
++
++
++def test_fahrenheit_to_celsius_at_the_freezing_point():
++    """Water freezes at 0 °C, which is 32 °F."""
++    assert fahrenheit_to_celsius(32) == 0
+diff --git a/units.py b/units.py
+index 6f50930..6abaf49 100644
+--- a/units.py
++++ b/units.py
+@@ -10,7 +10,7 @@ def celsius_to_fahrenheit(celsius: float) -> float:
+ 
+ def fahrenheit_to_celsius(fahrenheit: float) -> float:
+     """Return the temperature in degrees Celsius."""
+-    return fahrenheit - 32 * 5 / 9
++    return (fahrenheit - 32) * 5 / 9
+ 
+ 
+ def miles_to_km(miles: float) -> float:

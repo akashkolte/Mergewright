@@ -53,6 +53,9 @@ def serve_command(args: argparse.Namespace) -> int:
         make_llm, run_agent_fn=partial(run_agent, build=system.build, start=system.start),
         image=args.image, log=lambda line: print(line, flush=True),
     )  # fmt: skip
+    restored = service.restore()  # runs that waited for /approve when the server stopped
+    if restored:
+        print(f"restored {restored} run(s) that await approval", flush=True)
     server = make_server(service, github.webhook_secret.encode(), args.host, args.port)
     print(f"listening on http://{args.host}:{server.server_port}/webhooks/github (Ctrl-C stops)")
     try:

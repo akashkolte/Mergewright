@@ -1,0 +1,28 @@
+diff --git a/fuzzy.py b/fuzzy.py
+index 265431f..e197d52 100644
+--- a/fuzzy.py
++++ b/fuzzy.py
+@@ -7,12 +7,22 @@ def distance(a: str, b: str) -> int:
+     One edit inserts, deletes or replaces one character, or swaps two adjacent characters:
+     "form" -> "from" is one edit.
+     """
++    previous2: list[int] | None = None
+     previous = list(range(len(b) + 1))
+     for i, char_a in enumerate(a, start=1):
+         current = [i]
+         for j, char_b in enumerate(b, start=1):
+             cost = 0 if char_a == char_b else 1
+-            current.append(min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + cost))
++            best = min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + cost)
++            if (
++                previous2 is not None
++                and j > 1
++                and char_a == b[j - 2]
++                and a[i - 2] == char_b
++            ):
++                best = min(best, previous2[j - 2] + 1)
++            current.append(best)
++        previous2 = previous
+         previous = current
+     return previous[-1]
+ 

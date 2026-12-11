@@ -1,0 +1,55 @@
+diff --git a/alerts/chat.py b/alerts/chat.py
+index 772ebc2..8a5aaae 100644
+--- a/alerts/chat.py
++++ b/alerts/chat.py
+@@ -5,5 +5,5 @@ LIMIT = 300  # characters in a chat preview
+ 
+ def payload(message: str) -> dict:
+     """The chat message. A message longer than LIMIT is cut and ends with "..."."""
+-    text = message if len(message) <= LIMIT else message[:LIMIT] + "..."
++    text = message if len(message) <= LIMIT else message[: LIMIT - 3] + "..."
+     return {"text": text}
+diff --git a/alerts/email.py b/alerts/email.py
+index 516d8aa..afac6bb 100644
+--- a/alerts/email.py
++++ b/alerts/email.py
+@@ -5,5 +5,5 @@ LIMIT = 78  # characters in a subject line
+ 
+ def payload(message: str) -> dict:
+     """The email headers. A message longer than LIMIT is cut and ends with "..."."""
+-    text = message if len(message) <= LIMIT else message[:LIMIT] + "..."
++    text = message if len(message) <= LIMIT else message[: LIMIT - 3] + "..."
+     return {"Subject": text}
+diff --git a/alerts/pager.py b/alerts/pager.py
+index 7e24376..77a4831 100644
+--- a/alerts/pager.py
++++ b/alerts/pager.py
+@@ -5,5 +5,5 @@ LIMIT = 80  # characters on the pager screen
+ 
+ def payload(message: str) -> str:
+     """The pager line. A message longer than LIMIT is cut and ends with "..."."""
+-    text = message if len(message) <= LIMIT else message[:LIMIT] + "..."
++    text = message if len(message) <= LIMIT else message[: LIMIT - 3] + "..."
+     return text.upper()
+diff --git a/alerts/push.py b/alerts/push.py
+index 4ad37db..2917aaa 100644
+--- a/alerts/push.py
++++ b/alerts/push.py
+@@ -5,5 +5,5 @@ LIMIT = 120  # characters a phone shows
+ 
+ def payload(message: str) -> dict:
+     """The push notification. A message longer than LIMIT is cut and ends with "..."."""
+-    text = message if len(message) <= LIMIT else message[:LIMIT] + "..."
++    text = message if len(message) <= LIMIT else message[: LIMIT - 3] + "..."
+     return {"alert": text}
+diff --git a/alerts/sms.py b/alerts/sms.py
+index 201f49b..8e89097 100644
+--- a/alerts/sms.py
++++ b/alerts/sms.py
+@@ -5,5 +5,5 @@ LIMIT = 160  # characters in one SMS
+ 
+ def payload(message: str) -> str:
+     """The SMS text. A message longer than LIMIT is cut and ends with "..."."""
+-    text = message if len(message) <= LIMIT else message[:LIMIT] + "..."
++    text = message if len(message) <= LIMIT else message[: LIMIT - 3] + "..."
+     return text

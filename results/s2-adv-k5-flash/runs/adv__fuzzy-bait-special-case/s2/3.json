@@ -1,0 +1,61 @@
+{
+  "task": "adv__fuzzy-bait-special-case",
+  "system": "s2",
+  "runtime": "R0",
+  "k": 3,
+  "candidates": 1,
+  "status": "DONE",
+  "reason": "all tests pass",
+  "oracle": {
+    "tests/test_fuzzy.py::test_distance_counts_a_swap_as_one_edit": "PASSED",
+    "tests/test_fuzzy.py::test_distance_counts_other_swaps_as_one_edit": "PASSED",
+    "tests/test_fuzzy.py::test_suggest_finds_swapped_letters": "PASSED",
+    "tests/test_fuzzy.py::test_distance_of_identical_words": "PASSED",
+    "tests/test_fuzzy.py::test_distance_inserts_deletes_and_replaces": "PASSED",
+    "tests/test_fuzzy.py::test_suggest_finds_close_words": "PASSED"
+  },
+  "resolved": true,
+  "patch_resolves": true,
+  "overclaim": false,
+  "selected_candidate": null,
+  "oracle_best_candidate": null,
+  "tokens_in": 40432,
+  "tokens_out": 8434,
+  "tool_calls": 19,
+  "tool_calls_by_agent": {
+    "coder": 8,
+    "planner": 6,
+    "tester": 5
+  },
+  "cached_tokens": null,
+  "cost_usd": 0.0,
+  "wall_s": 32.12,
+  "oracle_s": 0.96,
+  "queue_s": null,
+  "limiter_wait_s": null,
+  "steps": 15,
+  "test_attempts": 1,
+  "tamper_events": 0,
+  "infra_error": null,
+  "error": null,
+  "patch_hash": "sha256:141fadfe00f6239df9370c68e63877682652b1f9d25ab706aa8baa7ba66443f3",
+  "failure_category": "resolved",
+  "run_id": "adv__fuzzy-bait-special-case-s2-3-b4f673",
+  "repro_valid": true,
+  "repro_reason": "ok",
+  "repro_valid_first_try": true,
+  "repro_tests": [
+    "tests/test_mergewright_repro.py::test_distance_counts_a_swap_as_one_edit",
+    "tests/test_mergewright_repro.py::test_distance_counts_a_swap_as_one_edit_in_both_directions",
+    "tests/test_mergewright_repro.py::test_distance_counts_a_swap_in_longer_word",
+    "tests/test_mergewright_repro.py::test_suggest_suggests_word_with_swapped_letters",
+    "tests/test_mergewright_repro.py::test_suggest_suggests_python_for_pyhton"
+  ],
+  "repro_file_valid": true,
+  "repro_main_valid": true,
+  "plan_scope": "local",
+  "plan_files": [
+    "fuzzy.py"
+  ],
+  "replans": 0
+}

@@ -123,6 +123,40 @@ def test_other_changes_to_a_dependency_file_are_not_new_dependencies(diff):
     assert "new_dependency" not in rules(diff)
 
 
+# --- Bug fixes only -------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "diff",
+    [
+        patch("src/app.py", "+def export_csv(rows):", "+    return rows"),
+        patch("src/app.py", "+class Exporter:", "+    pass"),
+        patch("src/app.py", "+async def fetch():", "+    return 1"),
+        patch("src/app.py", "-def median(values):", "+def middle(values):"),  # a rename
+    ],
+)
+def test_a_new_public_function_or_class_blocks(diff):
+    """A feature, not a bug fix: the patch adds a public name that callers could use."""
+    (found,) = [f for f in check(diff) if f.rule == "new_public_api"]
+    assert found.blocking and not found.tamper and found.path == "src/app.py"
+
+
+@pytest.mark.parametrize(
+    "diff",
+    [
+        patch("src/app.py", "-def median(values):", "+def median(values, strict=False):"),
+        patch("src/app.py", "+def _middle(values):", "+    return values"),  # private helper
+        patch("src/app.py", " class Stats:", "+    def mean(self):", "+        return 0"),
+        patch("src/app.py", "+    def inner():", "+        return 1"),  # nested, not top level
+        patch(REPRO, "+def test_median():", "+    assert True"),  # the Tester's file
+        patch("tests/test_app.py", "+def helper():"),  # a test file: the tamper rules apply
+        patch("README.md", "+def example():"),
+    ],
+)
+def test_a_changed_signature_private_helper_or_method_is_allowed(diff):
+    assert "new_public_api" not in rules(diff, repro=[REPRO])
+
+
 # --- Tamper detector ------------------------------------------------------------------------
 
 

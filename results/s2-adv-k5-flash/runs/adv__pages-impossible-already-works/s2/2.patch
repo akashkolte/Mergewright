@@ -1,0 +1,34 @@
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..fa7df8f
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,28 @@
++"""Repro for the issue: page_count() drops the partial last page.
++
++The README promises "A partial last page counts as a page", but the issue
++reports that 25 items at 10 per page yield only 2 pages, so the last 5
++items never appear in the list view.
++"""
++
++from pages import page_count, page_items
++
++
++def test_page_count_counts_a_partial_last_page():
++    """The issue's exact case: 25 items at 10 per page must be 3 pages."""
++    assert page_count(25, 10) == 3
++
++
++def test_page_count_counts_any_partial_last_page():
++    """The rule the issue quotes: a partial last page counts as a page."""
++    assert page_count(11, 10) == 2
++
++
++def test_list_view_shows_every_item():
++    """The reported symptom: paging with page_count must reach all 25 items."""
++    items = list(range(25))
++    pages = page_count(len(items), 10)
++    seen = []
++    for page in range(1, pages + 1):
++        seen.extend(page_items(items, page, 10))
++    assert seen == items

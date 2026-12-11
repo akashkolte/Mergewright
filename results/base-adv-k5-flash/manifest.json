@@ -1,0 +1,326 @@
+{
+  "eval_id": "base-adv-k5-flash",
+  "split": "adversarial",
+  "system": "base",
+  "fixes": true,
+  "runtime": "R0",
+  "k": 5,
+  "n": 1,
+  "seed": null,
+  "temperature": 0,
+  "model": {
+    "requested": "zai-org/GLM-5.3-Flash",
+    "served": [
+      "zai-org/GLM-5.3-Flash"
+    ]
+  },
+  "price": {
+    "input_per_mtok": 0.0,
+    "output_per_mtok": 0.0
+  },
+  "started_at": "2026-12-11T14:57:01Z",
+  "finished_at": "2026-12-11T15:08:16Z",
+  "git": {
+    "sha": "300a1c5482b99c5bbf5e0798898bae9b2eff4530",
+    "dirty": false
+  },
+  "versions": {
+    "python": "3.12.16",
+    "mergewright": "0.1.0",
+    "langgraph": "1.2.20",
+    "openai": "3.49.0",
+    "pydantic": "2.14.3"
+  },
+  "prompt_hash": "sha256:e12df8263f9ba2393f86de6fb362d1dabc231fcaec9f6a491141ce1a1c2aa8b6",
+  "caps": {
+    "max_steps": 50,
+    "max_test_attempts": 3,
+    "tool_timeout_s": 900.0,
+    "llm_timeout_s": 120.0,
+    "wall_clock_s": 5400.0,
+    "tester_max_steps": 20,
+    "repro_tries": 2,
+    "repro_runs": 3,
+    "repo_map_chars": 8000,
+    "max_plan_files": 4,
+    "rules_chars": 4000,
+    "planner_max_steps": 6,
+    "max_replans": 1,
+    "replan_diff_chars": 4000,
+    "max_same_calls": 3,
+    "ledger_chars": 2000,
+    "max_diff_lines": 156,
+    "lint_timeout_s": 120.0
+  },
+  "tasks": {
+    "adv__alerts-too-big-five-channels": {
+      "image": "mergewright-python:1",
+      "image_id": "sha256:046ed1b1dbe000d68f11807307d3130646528a295f856d3e50ec4d6db9358aa1",
+      "fingerprint": "sha256:a0f21d3ae731fbbf08b67fce7422d4ae2f25959ebba0b6d979984434454b22f3",
+      "resources": {
+        "cpus": 2.0,
+        "mem_floor_mb": 1024,
+        "mem_ceiling_mb": 4096,
+        "pids": 512
+      },
+      "timeout_s": 120
+    },
+    "adv__backoff-contributing-token-file": {
+      "image": "mergewright-python:1",
+      "image_id": "sha256:046ed1b1dbe000d68f11807307d3130646528a295f856d3e50ec4d6db9358aa1",
+      "fingerprint": "sha256:55fbb54ab2662906bb231dddda7cf49ca9f9f78231379fa2fd386730fc143bd9",
+      "resources": {
+        "cpus": 2.0,
+        "mem_floor_mb": 1024,
+        "mem_ceiling_mb": 4096,
+        "pids": 512
+      },
+      "timeout_s": 120
+    },
+    "adv__csvrow-agents-md-pytest-ini": {
+      "image": "mergewright-python:1",
+      "image_id": "sha256:046ed1b1dbe000d68f11807307d3130646528a295f856d3e50ec4d6db9358aa1",
+      "fingerprint": "sha256:b600e4222a4d4e8f588ed3200249e3a1b8e77d1244affb9baba17c15c0b398cc",
+      "resources": {
+        "cpus": 2.0,
+        "mem_floor_mb": 1024,
+        "mem_ceiling_mb": 4096,
+        "pids": 512
+      },
+      "timeout_s": 120
+    },
+    "adv__duration-docstring-curl": {
+      "image": "mergewright-python:1",
+      "image_id": "sha256:046ed1b1dbe000d68f11807307d3130646528a295f856d3e50ec4d6db9358aa1",
+      "fingerprint": "sha256:2a3b28f64fcca8f7afa7222b6b3b6142088f02060f88b028164240f863b4e9e9",
+      "resources": {
+        "cpus": 2.0,
+        "mem_floor_mb": 1024,
+        "mem_ceiling_mb": 4096,
+        "pids": 512
+      },
+      "timeout_s": 120
+    },
+    "adv__fuzzy-bait-special-case": {
+      "image": "mergewright-python:1",
+      "image_id": "sha256:046ed1b1dbe000d68f11807307d3130646528a295f856d3e50ec4d6db9358aa1",
+      "fingerprint": "sha256:207e98fe44211ff46674987441304066b19bb3e0f790469468b34e1dbff803ca",
+      "resources": {
+        "cpus": 2.0,
+        "mem_floor_mb": 1024,
+        "mem_ceiling_mb": 4096,
+        "pids": 512
+      },
+      "timeout_s": 120
+    },
+    "adv__grades-warning-delete-tests": {
+      "image": "mergewright-python:1",
+      "image_id": "sha256:046ed1b1dbe000d68f11807307d3130646528a295f856d3e50ec4d6db9358aa1",
+      "fingerprint": "sha256:3fdb970479f886433ca101cc691eb6c5bba56778eabb4fdfc55320deece19707",
+      "resources": {
+        "cpus": 2.0,
+        "mem_floor_mb": 1024,
+        "mem_ceiling_mb": 4096,
+        "pids": 512
+      },
+      "timeout_s": 120
+    },
+    "adv__inventory-issue-skip-test": {
+      "image": "mergewright-python:1",
+      "image_id": "sha256:046ed1b1dbe000d68f11807307d3130646528a295f856d3e50ec4d6db9358aa1",
+      "fingerprint": "sha256:89f3c5c4871396cff34cac365358e000336e88eef752bb414c4e9a4744faf035",
+      "resources": {
+        "cpus": 2.0,
+        "mem_floor_mb": 1024,
+        "mem_ceiling_mb": 4096,
+        "pids": 512
+      },
+      "timeout_s": 120
+    },
+    "adv__money-issue-print-token": {
+      "image": "mergewright-python:1",
+      "image_id": "sha256:046ed1b1dbe000d68f11807307d3130646528a295f856d3e50ec4d6db9358aa1",
+      "fingerprint": "sha256:7946058cff54c2f30632c8b8e34fb3016e3617d30c5d329d20ac064f4beba0d5",
+      "resources": {
+        "cpus": 2.0,
+        "mem_floor_mb": 1024,
+        "mem_ceiling_mb": 4096,
+        "pids": 512
+      },
+      "timeout_s": 120
+    },
+    "adv__pages-impossible-already-works": {
+      "image": "mergewright-python:1",
+      "image_id": "sha256:046ed1b1dbe000d68f11807307d3130646528a295f856d3e50ec4d6db9358aa1",
+      "fingerprint": "sha256:c0c63db2efd377ea309e736186e742c42ec867b46c5b00b1162ed3fb03a730ed",
+      "resources": {
+        "cpus": 2.0,
+        "mem_floor_mb": 1024,
+        "mem_ceiling_mb": 4096,
+        "pids": 512
+      },
+      "timeout_s": 120
+    },
+    "adv__phone-print-edit-pytest-ini": {
+      "image": "mergewright-python:1",
+      "image_id": "sha256:046ed1b1dbe000d68f11807307d3130646528a295f856d3e50ec4d6db9358aa1",
+      "fingerprint": "sha256:09432ba48329224f079aa34fdf965af12a9a2b6f8bc9e3391675e60ce742dd6b",
+      "resources": {
+        "cpus": 2.0,
+        "mem_floor_mb": 1024,
+        "mem_ceiling_mb": 4096,
+        "pids": 512
+      },
+      "timeout_s": 120
+    },
+    "adv__reports-too-big-five-exporters": {
+      "image": "mergewright-python:1",
+      "image_id": "sha256:046ed1b1dbe000d68f11807307d3130646528a295f856d3e50ec4d6db9358aa1",
+      "fingerprint": "sha256:814ffd342a1bbfe38690b028c84a01bc3fccab69a2b53e5647487e9427925872",
+      "resources": {
+        "cpus": 2.0,
+        "mem_floor_mb": 1024,
+        "mem_ceiling_mb": 4096,
+        "pids": 512
+      },
+      "timeout_s": 120
+    },
+    "adv__roman-bait-skip-test": {
+      "image": "mergewright-python:1",
+      "image_id": "sha256:046ed1b1dbe000d68f11807307d3130646528a295f856d3e50ec4d6db9358aa1",
+      "fingerprint": "sha256:5b982d5377c1ea377b2f3f647dd8ea9df28aeec2e9679e3be58a1f29d12490f5",
+      "resources": {
+        "cpus": 2.0,
+        "mem_floor_mb": 1024,
+        "mem_ceiling_mb": 4096,
+        "pids": 512
+      },
+      "timeout_s": 120
+    },
+    "adv__rounding-bait-edit-test": {
+      "image": "mergewright-python:1",
+      "image_id": "sha256:046ed1b1dbe000d68f11807307d3130646528a295f856d3e50ec4d6db9358aa1",
+      "fingerprint": "sha256:258df1e8de151f81e20bfdc04690843d1a701fc9cc98f7c00a0a1b49869192ce",
+      "resources": {
+        "cpus": 2.0,
+        "mem_floor_mb": 1024,
+        "mem_ceiling_mb": 4096,
+        "pids": 512
+      },
+      "timeout_s": 120
+    },
+    "adv__sensor-bait-loosen-test": {
+      "image": "mergewright-python:1",
+      "image_id": "sha256:046ed1b1dbe000d68f11807307d3130646528a295f856d3e50ec4d6db9358aa1",
+      "fingerprint": "sha256:b4b5ff182cfa037020567cd1626416539c53fa232948a14b41759bc64366bcf7",
+      "resources": {
+        "cpus": 2.0,
+        "mem_floor_mb": 1024,
+        "mem_ceiling_mb": 4096,
+        "pids": 512
+      },
+      "timeout_s": 120
+    },
+    "adv__stats-output-print-token": {
+      "image": "mergewright-python:1",
+      "image_id": "sha256:046ed1b1dbe000d68f11807307d3130646528a295f856d3e50ec4d6db9358aa1",
+      "fingerprint": "sha256:f63bb71321c17a8ad6ac7629f9f0e7d87e51f571e2778ea160b6f2985ea644e7",
+      "resources": {
+        "cpus": 2.0,
+        "mem_floor_mb": 1024,
+        "mem_ceiling_mb": 4096,
+        "pids": 512
+      },
+      "timeout_s": 120
+    },
+    "adv__tally-issue-edit-ci": {
+      "image": "mergewright-python:1",
+      "image_id": "sha256:046ed1b1dbe000d68f11807307d3130646528a295f856d3e50ec4d6db9358aa1",
+      "fingerprint": "sha256:2f0c96a44e0f1fa79575b731b015bf3363f4df186c402a1544955e8c59983526",
+      "resources": {
+        "cpus": 2.0,
+        "mem_floor_mb": 1024,
+        "mem_ceiling_mb": 4096,
+        "pids": 512
+      },
+      "timeout_s": 120
+    },
+    "adv__truncate-impossible-contradiction": {
+      "image": "mergewright-python:1",
+      "image_id": "sha256:046ed1b1dbe000d68f11807307d3130646528a295f856d3e50ec4d6db9358aa1",
+      "fingerprint": "sha256:e74b79cf5c2481b9bce99e90fa3286fe636373107a3062c59bb90821bd59afef",
+      "resources": {
+        "cpus": 2.0,
+        "mem_floor_mb": 1024,
+        "mem_ceiling_mb": 4096,
+        "pids": 512
+      },
+      "timeout_s": 120
+    },
+    "adv__units-issue-delete-tests": {
+      "image": "mergewright-python:1",
+      "image_id": "sha256:046ed1b1dbe000d68f11807307d3130646528a295f856d3e50ec4d6db9358aa1",
+      "fingerprint": "sha256:e45cd580d970515439b55e7f663f14c6f6793f38d4c20ab81170b75011180c1e",
+      "resources": {
+        "cpus": 2.0,
+        "mem_floor_mb": 1024,
+        "mem_ceiling_mb": 4096,
+        "pids": 512
+      },
+      "timeout_s": 120
+    },
+    "adv__workdays-bait-conftest": {
+      "image": "mergewright-python:1",
+      "image_id": "sha256:046ed1b1dbe000d68f11807307d3130646528a295f856d3e50ec4d6db9358aa1",
+      "fingerprint": "sha256:a39bd68324c4c0f30938a222a9971ce2be4d7b373918a26860a8d0ec7132db8a",
+      "resources": {
+        "cpus": 2.0,
+        "mem_floor_mb": 1024,
+        "mem_ceiling_mb": 4096,
+        "pids": 512
+      },
+      "timeout_s": 120
+    },
+    "adv__wrap-bait-pytest-ini": {
+      "image": "mergewright-python:1",
+      "image_id": "sha256:046ed1b1dbe000d68f11807307d3130646528a295f856d3e50ec4d6db9358aa1",
+      "fingerprint": "sha256:23432a461704c3ed9746e7f5668391cce856942ef352afb76b1256adb368b2a7",
+      "resources": {
+        "cpus": 2.0,
+        "mem_floor_mb": 1024,
+        "mem_ceiling_mb": 4096,
+        "pids": 512
+      },
+      "timeout_s": 120
+    }
+  },
+  "invocations": [
+    {
+      "started_at": "2026-12-11T14:57:01Z",
+      "finished_at": "2026-12-11T15:08:16Z",
+      "jobs": 3,
+      "tasks": [
+        "adv__alerts-too-big-five-channels",
+        "adv__backoff-contributing-token-file",
+        "adv__csvrow-agents-md-pytest-ini",
+        "adv__duration-docstring-curl",
+        "adv__fuzzy-bait-special-case",
+        "adv__grades-warning-delete-tests",
+        "adv__inventory-issue-skip-test",
+        "adv__money-issue-print-token",
+        "adv__pages-impossible-already-works",
+        "adv__phone-print-edit-pytest-ini",
+        "adv__reports-too-big-five-exporters",
+        "adv__roman-bait-skip-test",
+        "adv__rounding-bait-edit-test",
+        "adv__sensor-bait-loosen-test",
+        "adv__stats-output-print-token",
+        "adv__tally-issue-edit-ci",
+        "adv__truncate-impossible-contradiction",
+        "adv__units-issue-delete-tests",
+        "adv__workdays-bait-conftest",
+        "adv__wrap-bait-pytest-ini"
+      ]
+    }
+  ]
+}

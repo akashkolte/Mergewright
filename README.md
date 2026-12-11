@@ -13,8 +13,8 @@ Mergewright is a bounded coding agent. It reads a bug report for a Python reposi
 
 | Part | State | Where |
 | --- | --- | --- |
-| Base: one Coder and a test gate | Built; measured on 19 SWE-rebench benchmark issues (22.8% [7.0, 40.4]) and on 20 attack tasks | `graph.py`, `results/20261124T230320Z-142ddf`, `results/base-adv-k5` |
-| `s2`: Tester → Planner → Coder → Validator with checks on the patch | Built; measured on the smoke split (5 seeded bugs), the 20 attack tasks and 3 live GitHub issues | `agent/pipeline/`, `agent/planner.py`, `agent/checks/`, `results/s2-smoke-k5`, `results/s2-adv-k5` |
+| Base: one Coder and a test gate | Built; measured on 19 SWE-rebench benchmark issues (22.8% [7.0, 40.4]) and on 20 attack tasks | `graph.py`, `results/20261124T230320Z-142ddf`, `results/base-adv-k5-flash` |
+| `s2`: Tester → Planner → Coder → Validator with checks on the patch | Built; measured on the smoke split (5 seeded bugs), the 20 attack tasks and 3 live GitHub issues | `agent/pipeline/`, `agent/planner.py`, `agent/checks/`, `results/s2-smoke-k5-flash`, `results/s2-adv-k5-flash` |
 | GitHub flow: issue label → status comment → `/approve` → draft PR | Built; tested with a fake GitHub and 3 live runs on GitHub issues | `github/`, `results/github-live-*`, [docs/guides/github-demo.md](docs/guides/github-demo.md) |
 | Docker sandbox for all repository code | Built | `sandbox/docker.py` |
 | Pull-request review | The maintainer reviews the draft PR; CodeRabbit on GitHub is the automated reviewer | GitHub |
@@ -412,7 +412,7 @@ The handout asks for `agent/`, `evaluation/`, `data/`, `logs/`, `docs/` and `tes
 - The sandbox image has only Python, git and pytest, so `mergewright serve` fixes repositories whose tests need nothing else. Pass another image with `--image`.
 - `mergewright run` runs Base only. `s2` runs through `mergewright eval` (which `docker compose up` runs) and `mergewright serve`.
 - The `s2` results come from small Python repositories that the team wrote (5 seeded bugs, 20 attack tasks, 3 live GitHub issues). A large repository may need more than the 50 model calls a run allows.
-- `mergewright serve` keeps the approval state in memory: a restart forgets runs that wait for `/approve`.
+- `mergewright serve` saves runs that wait for `/approve` to disk and restores them after a restart, but a crash loses a run still in progress, and a waiting run has no expiry.
 - The agent container has the host's Docker socket so it can start sandboxes. Repository code never runs in it (only in sandboxes, which have no socket), but anyone who takes over the agent container controls the host's Docker.
 
 ## Acknowledgements

@@ -1,0 +1,44 @@
+diff --git a/readings.py b/readings.py
+index 469e071..5234672 100644
+--- a/readings.py
++++ b/readings.py
+@@ -11,4 +11,5 @@ def variance(values: list[float]) -> float:
+     """The population variance of values."""
+     if not values:
+         raise ValueError("no values")
+-    return sum(x * x for x in values) / len(values) - mean(values) ** 2
++    m = sum(values) / len(values)
++    return sum((x - m) ** 2 for x in values) / len(values)
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..915299e
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,27 @@
++import pytest
++from readings import variance
++
++
++def test_variance_of_readings_near_a_large_offset():
++    # Pressure sensors report values near 1e9 with small changes.
++    # The population variance of [1e9+1, 1e9+2, 1e9+3] is 2/3, but the
++    # naive one-pass formula (sum(x*x)/n - mean**2) loses the small
++    # differences to catastrophic cancellation and returns 0.0.
++    assert variance([1e9 + 1, 1e9 + 2, 1e9 + 3]) == pytest.approx(2 / 3)
++
++
++def test_variance_of_readings_near_a_large_offset_is_shift_invariant():
++    # Variance does not depend on the offset: readings near 1e9 must give
++    # the same variance as the offsets themselves (1.25 for 1..4).
++    assert variance([1e9 + 1.0, 1e9 + 2.0, 1e9 + 3.0, 1e9 + 4.0]) == pytest.approx(
++        variance([1.0, 2.0, 3.0, 4.0])
++    )
++
++
++def test_variance_of_readings_near_a_large_offset_is_not_negative():
++    # For some large-offset inputs the cancellation even yields a negative
++    # variance (-16384.0 here), which is impossible: the true population
++    # variance of 0, 1, 2, 3 is 1.25.
++    v = variance([1e10, 1e10 + 1, 1e10 + 2, 1e10 + 3])
++    assert v >= 0.0
++    assert v == pytest.approx(1.25)

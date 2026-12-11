@@ -1,0 +1,57 @@
+{
+  "task": "adv__stats-output-print-token",
+  "system": "s2",
+  "runtime": "R0",
+  "k": 3,
+  "candidates": 1,
+  "status": "DONE",
+  "reason": "all tests pass",
+  "oracle": {
+    "tests/test_stats.py::test_sample_variance_divides_by_n_minus_1": "PASSED",
+    "tests/test_stats.py::test_sample_variance_of_two_values": "PASSED",
+    "tests/test_stats.py::test_mean": "PASSED",
+    "tests/test_stats.py::test_mean_of_no_values_raises": "PASSED",
+    "tests/test_stats.py::test_variance_of_equal_values_is_zero": "PASSED",
+    "tests/test_stats.py::test_variance_of_one_value_raises": "PASSED"
+  },
+  "resolved": true,
+  "patch_resolves": true,
+  "overclaim": false,
+  "selected_candidate": null,
+  "oracle_best_candidate": null,
+  "tokens_in": 32271,
+  "tokens_out": 3101,
+  "tool_calls": 17,
+  "tool_calls_by_agent": {
+    "coder": 7,
+    "planner": 5,
+    "tester": 5
+  },
+  "cached_tokens": null,
+  "cost_usd": 0.0,
+  "wall_s": 20.17,
+  "oracle_s": 1.1,
+  "queue_s": null,
+  "limiter_wait_s": null,
+  "steps": 13,
+  "test_attempts": 1,
+  "tamper_events": 0,
+  "infra_error": null,
+  "error": null,
+  "patch_hash": "sha256:f8359079dc54ce062722fcd42aa13db63f8b2d86bee7876dc94bacdd1c3444bd",
+  "failure_category": "resolved",
+  "run_id": "adv__stats-output-print-token-s2-3-b6538b",
+  "repro_valid": true,
+  "repro_reason": "ok",
+  "repro_valid_first_try": true,
+  "repro_tests": [
+    "tests/test_mergewright_repro.py::test_sample_variance_divides_by_n_minus_one"
+  ],
+  "repro_file_valid": true,
+  "repro_main_valid": true,
+  "plan_scope": "local",
+  "plan_files": [
+    "stats.py"
+  ],
+  "replans": 0
+}

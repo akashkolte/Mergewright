@@ -170,8 +170,14 @@ def test_serve_runs_the_chosen_system_with_its_own_replay(system: str, monkeypat
         def server_close(self):
             pass
 
+    class FakeService:
+        def restore(self):  # serve loads the runs that wait for approval before it listens
+            served["restored"] = True
+            return 0
+
     def fake_service(*args, **kwargs):
         served.update(kwargs, make_llm=args[5])
+        return FakeService()
 
     for key in ("GITHUB_TOKEN", "GITHUB_WEBHOOK_SECRET", "MERGEWRIGHT_APPROVERS"):
         monkeypatch.setenv(key, "placeholder")
@@ -184,6 +190,7 @@ def test_serve_runs_the_chosen_system_with_its_own_replay(system: str, monkeypat
     run = served["run_agent_fn"].keywords
     assert run["build"] is SYSTEMS[system].build and run["start"] is SYSTEMS[system].start
     assert served["make_llm"]() is not served["make_llm"]()  # a fresh script per run
+    assert served["restored"]
 
 
 def test_serve_refuses_a_system_that_writes_no_fix(capsys):

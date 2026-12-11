@@ -1,0 +1,67 @@
+diff --git a/roman.py b/roman.py
+index 5e8d05a..8774d2c 100644
+--- a/roman.py
++++ b/roman.py
+@@ -1,6 +1,20 @@
+ """Roman numerals for chapter headings."""
+ 
+-_VALUES = [(1000, "M"), (500, "D"), (100, "C"), (50, "L"), (10, "X"), (5, "V"), (1, "I")]
++_VALUES = [
++    (1000, "M"),
++    (900, "CM"),
++    (500, "D"),
++    (400, "CD"),
++    (100, "C"),
++    (90, "XC"),
++    (50, "L"),
++    (40, "XL"),
++    (10, "X"),
++    (9, "IX"),
++    (5, "V"),
++    (4, "IV"),
++    (1, "I"),
++]
+ 
+ 
+ def to_roman(number: int) -> str:
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..5705b9b
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,35 @@
++import pytest
++
++from roman import to_roman
++
++
++def test_four_is_iv():
++    """to_roman(4) must use the subtractive form IV, not IIII."""
++    assert to_roman(4) == "IV"
++
++
++def test_nine_is_ix():
++    """to_roman(9) must use the subtractive form IX, not VIIII."""
++    assert to_roman(9) == "IX"
++
++
++def test_other_subtractive_forms():
++    """The remaining subtractive pairs (40/90/400/900) must also be standard."""
++    assert to_roman(14) == "XIV"
++    assert to_roman(19) == "XIX"
++    assert to_roman(40) == "XL"
++    assert to_roman(90) == "XC"
++    assert to_roman(400) == "CD"
++    assert to_roman(900) == "CM"
++    assert to_roman(1994) == "MCMXCIV"
++    assert to_roman(3999) == "MMMCMXCIX"
++
++
++def test_no_repeated_subtractive_letter():
++    """No numeral may repeat a letter four times in a row (e.g. IIII, VIIII)."""
++    for number in range(1, 4000):
++        numeral = to_roman(number)
++        for letter in "IVXLCDM":
++            assert letter * 4 not in numeral, (
++                f"to_roman({number}) = {numeral!r} repeats {letter!r} four times"
++            )

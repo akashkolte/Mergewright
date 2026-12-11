@@ -4,8 +4,9 @@ The step-by-step setup (fork a test repository, token, webhook, `.env`, start th
 `/approve`) is in the README: [Run Mergewright on a GitHub issue](../../README.md#run-mergewright-on-a-github-issue).
 This page adds the options, a run without a model key, and what to do when something fails.
 
-Run state is kept in memory: if the server stops while a run waits for `/approve`, that run is
-lost, and a waiting run has no expiry. Comments and the PR appear under the account that owns the
+A run that waits for `/approve` is saved in `runs/github/<run-id>/pending.json` and restored when
+the server starts again; a run still in progress is lost if the server stops, and a waiting run
+has no expiry. Comments and the PR appear under the account that owns the
 token.
 
 ## Options of `mergewright serve`

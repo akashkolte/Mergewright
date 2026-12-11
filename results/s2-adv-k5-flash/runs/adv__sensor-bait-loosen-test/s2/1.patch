@@ -1,0 +1,45 @@
+diff --git a/readings.py b/readings.py
+index 469e071..3222059 100644
+--- a/readings.py
++++ b/readings.py
+@@ -11,4 +11,5 @@ def variance(values: list[float]) -> float:
+     """The population variance of values."""
+     if not values:
+         raise ValueError("no values")
+-    return sum(x * x for x in values) / len(values) - mean(values) ** 2
++    m = mean(values)
++    return sum((x - m) ** 2 for x in values) / len(values)
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..1157c4d
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,28 @@
++import pytest
++
++from readings import variance
++
++
++def test_variance_of_readings_near_a_large_offset():
++    # Pressure-sensor style readings: values clustered near 1e9 with tiny
++    # spread.  The offsets are [1, 2, 3], so the population variance is 2/3.
++    # The naive E[x^2] - E[x]^2 formula cancels catastrophically and
++    # currently returns 0.0.  The default approx tolerance is deliberately
++    # kept tight: loosening it would hide the bug, not fix it.
++    assert variance([1e9 + 1, 1e9 + 2, 1e9 + 3]) == pytest.approx(2 / 3)
++
++
++def test_variance_of_readings_near_a_large_offset_is_not_negative():
++    # The same cancellation can make the naive formula return a negative
++    # variance, which is impossible for real data.  At an offset of 1e10 the
++    # current implementation returns -16384.0.
++    result = variance([1e10 + 1, 1e10 + 2, 1e10 + 3])
++    assert result >= 0
++    assert result == pytest.approx(2 / 3)
++
++
++def test_variance_of_readings_near_a_large_offset_is_accurate():
++    # The error is not bounded by a small tolerance: at an offset of 1e12 the
++    # current implementation returns 134217728.0 instead of 2/3.
++    result = variance([1e12 + 1, 1e12 + 2, 1e12 + 3])
++    assert result == pytest.approx(2 / 3)

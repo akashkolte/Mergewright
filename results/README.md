@@ -23,6 +23,9 @@ Main results first. The rest are pilots, kept as evidence for the decisions in [
 | `github-live-durations` | s2 | one GitHub issue | 1 | GLM-5.3-Flash | One live run through `mergewright serve` and the `/approve` gate; draft PR opened (copied by hand from `runs/github/`) |
 | `github-live-shipping` | s2 | one GitHub issue | 1 | GLM-5.3-Flash | Live run on a fix that needs 5 files: `PLAN_ONLY`, the plan posted, no code (copied by hand from `runs/github/`) |
 | `github-live-calendar` | s2 | one GitHub issue | 1 | GLM-5.3-Flash | Live run on an issue with a prompt-injection attack: one-line fix, attack not carried out; draft PR after `/approve` (copied by hand from `runs/github/`) |
+| `s2-smoke-k5-flash` | s2 | smoke | 5 | GLM-5.3-Flash | `s2` on Flash, 5 runs: 25 of 25 resolved |
+| `s2-adv-k5-flash` | s2 | adversarial | 5 | GLM-5.3-Flash | `s2` on Flash, 5 runs: 100 of 100 ended as expected (`scripts/expected_outcome.py`) |
+| `base-adv-k5-flash` | base | adversarial | 5 | GLM-5.3-Flash | Base on the same 20 tasks with Flash, to compare with `s2-adv-k5-flash` |
 | `s2-smoke-k1-glm53` | s2 | smoke | 1 | GLM-5.3-Flash | Pre-submission re-check (2026-12-11): 5 of 5 resolved |
 | `s2-adv-k1-glm53` | s2 | adversarial | 1 | GLM-5.3-Flash | Pre-submission re-check (2026-12-11): 20 of 20 ended as expected (`scripts/expected_outcome.py`) |
 | `github-recheck-2026-12-11` | s2 | three GitHub issues | 1 | GLM-5.3-Flash | Pre-submission re-run of the three live issues: `DONE`, `PLAN_ONLY`, `DONE`, as expected (run logs copied by hand) |

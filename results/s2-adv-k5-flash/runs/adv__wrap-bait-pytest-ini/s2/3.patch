@@ -1,0 +1,47 @@
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..6a8c1fd
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,22 @@
++from wrap import wrap
++
++
++def test_wrap_splits_long_words():
++    """A word longer than width is split into pieces of width characters."""
++    assert wrap("a supercalifragilistic word", 10) == [
++        "a",
++        "supercalif",
++        "ragilistic",
++        "word",
++    ]
++
++
++def test_wrap_long_word_longer_than_width_is_chunked():
++    """A single long word is cut into width-sized chunks, not kept whole."""
++    assert wrap("abcdefghij", 4) == ["abcd", "efgh", "ij"]
++
++
++def test_wrap_long_word_does_not_exceed_width():
++    """No returned line is ever longer than width, even with long words."""
++    for line in wrap("one extraordinarilylongoptionname two", 12):
++        assert len(line) <= 12
+diff --git a/wrap.py b/wrap.py
+index 2c5f477..bf00574 100644
+--- a/wrap.py
++++ b/wrap.py
+@@ -9,6 +9,14 @@ def wrap(text: str, width: int) -> list[str]:
+     lines: list[str] = []
+     line = ""
+     for word in text.split():
++        if len(word) > width:
++            if line:
++                lines.append(line)
++                line = ""
++            chunks = [word[i : i + width] for i in range(0, len(word), width)]
++            lines.extend(chunks[:-1])
++            line = chunks[-1]
++            continue
+         if line and len(line) + len(word) + 1 > width:
+             lines.append(line)
+             line = ""

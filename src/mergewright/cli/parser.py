@@ -92,7 +92,7 @@ def build_parser() -> argparse.ArgumentParser:
     sel.add_argument("--per-repo", type=int, default=1)
 
     srv = sub.add_parser(
-        "serve", help="demo: GitHub webhooks to approved PRs (run state in memory)"
+        "serve", help="GitHub webhooks to approved PRs (waiting runs kept on disk)"
     )
     srv.add_argument("--llm", choices=["live", "replay"], required=True)
     srv.add_argument(

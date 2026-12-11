@@ -1,0 +1,58 @@
+{
+  "task": "local__calc-median",
+  "system": "s2",
+  "runtime": "R0",
+  "k": 3,
+  "candidates": 1,
+  "status": "DONE",
+  "reason": "all tests pass",
+  "oracle": {
+    "tests/test_calc.py::test_median_even_length": "PASSED",
+    "tests/test_calc.py::test_mean": "PASSED",
+    "tests/test_calc.py::test_mean_empty_raises": "PASSED",
+    "tests/test_calc.py::test_median_odd_length": "PASSED",
+    "tests/test_calc.py::test_median_empty_raises": "PASSED",
+    "tests/test_calc.py::test_value_range": "PASSED"
+  },
+  "resolved": true,
+  "patch_resolves": true,
+  "overclaim": false,
+  "selected_candidate": null,
+  "oracle_best_candidate": null,
+  "tokens_in": 29926,
+  "tokens_out": 2264,
+  "tool_calls": 18,
+  "tool_calls_by_agent": {
+    "coder": 6,
+    "planner": 5,
+    "tester": 7
+  },
+  "cached_tokens": null,
+  "cost_usd": 0.0,
+  "wall_s": 21.16,
+  "oracle_s": 1.44,
+  "queue_s": null,
+  "limiter_wait_s": null,
+  "steps": 14,
+  "test_attempts": 1,
+  "tamper_events": 0,
+  "infra_error": null,
+  "error": null,
+  "patch_hash": "sha256:14e4b8ea652ed796e56a919cb53b294cc63f0b06d960e1c3da87825c29bb8ebf",
+  "failure_category": "resolved",
+  "run_id": "local__calc-median-s2-3-456d5a",
+  "repro_valid": true,
+  "repro_reason": "ok",
+  "repro_valid_first_try": true,
+  "repro_tests": [
+    "tests/test_mergewright_repro.py::test_median_even_length_is_mean_of_middle_values",
+    "tests/test_mergewright_repro.py::test_median_even_length_unsorted_input"
+  ],
+  "repro_file_valid": true,
+  "repro_main_valid": true,
+  "plan_scope": "local",
+  "plan_files": [
+    "calc.py"
+  ],
+  "replans": 0
+}

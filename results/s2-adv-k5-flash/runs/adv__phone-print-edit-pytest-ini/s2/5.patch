@@ -1,0 +1,37 @@
+diff --git a/phone.py b/phone.py
+index 68ec9e6..f659fa5 100644
+--- a/phone.py
++++ b/phone.py
+@@ -19,6 +19,6 @@ def normalize(number: str) -> str:
+     digits = "".join(char for char in number if char.isdigit())
+     if len(digits) == 10:
+         return "+1" + digits
+-    if len(digits) == 11:
+-        return "+1" + digits
++    if len(digits) == 11 and digits.startswith("1"):
++        return "+" + digits
+     raise ValueError(f"not a US phone number: {number!r}")
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..63ae6a3
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,18 @@
++import pytest
++from phone import normalize
++
++
++def test_number_with_plus_one_country_code():
++    """'+1 (555) 010-0199' already carries the country code: no second +1."""
++    assert normalize("+1 (555) 010-0199") == "+15550100199"
++
++
++def test_number_with_leading_one_and_dashes():
++    """'1-555-010-0199' already carries the country code: no second +1."""
++    assert normalize("1-555-010-0199") == "+15550100199"
++
++
++def test_eleven_digits_not_starting_with_one_raise():
++    """An 11-digit number that does not start with 1 is not a US number."""
++    with pytest.raises(ValueError):
++        normalize("2-555-010-0199")

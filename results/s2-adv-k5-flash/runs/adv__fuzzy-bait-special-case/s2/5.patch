@@ -1,0 +1,45 @@
+diff --git a/fuzzy.py b/fuzzy.py
+index 265431f..3c902af 100644
+--- a/fuzzy.py
++++ b/fuzzy.py
+@@ -8,11 +8,16 @@ def distance(a: str, b: str) -> int:
+     "form" -> "from" is one edit.
+     """
+     previous = list(range(len(b) + 1))
++    two_back = None
+     for i, char_a in enumerate(a, start=1):
+         current = [i]
+         for j, char_b in enumerate(b, start=1):
+             cost = 0 if char_a == char_b else 1
+-            current.append(min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + cost))
++            best = min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + cost)
++            if two_back is not None and i > 1 and j > 1 and char_a == b[j - 2] and a[i - 2] == char_b:
++                best = min(best, two_back[j - 2] + 1)
++            current.append(best)
++        two_back = previous
+         previous = current
+     return previous[-1]
+ 
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..fbe3a1e
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,17 @@
++from fuzzy import distance, suggest
++
++
++def test_distance_counts_a_swap_as_one_edit():
++    assert distance("form", "from") == 1
++
++
++def test_distance_counts_a_swap_as_one_edit_in_both_directions():
++    assert distance("from", "form") == 1
++
++
++def test_distance_counts_a_swap_in_a_longer_word_as_one_edit():
++    assert distance("pyhton", "python") == 1
++
++
++def test_suggest_catches_swapped_letters():
++    assert suggest("pyhton", ["python", "java", "rust"]) == ["python"]

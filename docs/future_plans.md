@@ -24,7 +24,7 @@ The longer design document (spec v6) that these items come from is in git histor
 | Run the LangGraph graph on Temporal (`temporalio-langgraph`), each I/O node an activity | A crash does not lose a run; completed nodes never run again. A Phase 0 spike already passed the gate criteria |
 | Postgres message store keyed by content hash | Graph state and activity payloads carry hashes, not message bodies |
 | Budget ledger: reserve before each model call, settle after | Token and dollar caps per run that hold across crashes |
-| Durable approval state, with a 72-hour expiry | A server restart no longer forgets runs that wait for `/approve` |
+| A 72-hour expiry for runs that wait for `/approve` | Waiting runs already survive a restart (`pending.json`); an expiry stops them waiting forever |
 | Workflow-history replay tests in CI; crash-injection experiments | A durability table: repeated calls, duplicate GitHub writes, wasted tokens per crash |
 
 ## 3. Throughput

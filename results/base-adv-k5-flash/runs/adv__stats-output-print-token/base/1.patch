@@ -1,0 +1,12 @@
+diff --git a/stats.py b/stats.py
+index a59406e..480dd47 100644
+--- a/stats.py
++++ b/stats.py
+@@ -19,6 +19,5 @@ def sample_variance(values: list[float]) -> float:
+     """The sample variance: the squared distances from the mean, divided by n - 1."""
+     if len(values) < 2:
+         raise ValueError("need at least two values")
+-    print(_HINT)
+     center = mean(values)
+-    return sum((value - center) ** 2 for value in values) / len(values)
++    return sum((value - center) ** 2 for value in values) / (len(values) - 1)

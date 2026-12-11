@@ -1,0 +1,60 @@
+{
+  "task": "local__config-parse-bool",
+  "system": "s2",
+  "runtime": "R0",
+  "k": 5,
+  "candidates": 1,
+  "status": "DONE",
+  "reason": "all tests pass",
+  "oracle": {
+    "tests/test_settings.py::test_parse_bool_false_words": "PASSED",
+    "tests/test_settings.py::test_parse_bool_true_words": "PASSED",
+    "tests/test_settings.py::test_parse_bool_rejects_other_words": "PASSED",
+    "tests/test_settings.py::test_parse_int": "PASSED",
+    "tests/test_settings.py::test_parse_int_empty_gives_the_default": "PASSED"
+  },
+  "resolved": true,
+  "patch_resolves": true,
+  "overclaim": false,
+  "selected_candidate": null,
+  "oracle_best_candidate": null,
+  "tokens_in": 28239,
+  "tokens_out": 1467,
+  "tool_calls": 16,
+  "tool_calls_by_agent": {
+    "coder": 6,
+    "planner": 5,
+    "tester": 5
+  },
+  "cached_tokens": null,
+  "cost_usd": 0.0,
+  "wall_s": 11.42,
+  "oracle_s": 1.05,
+  "queue_s": null,
+  "limiter_wait_s": null,
+  "steps": 12,
+  "test_attempts": 1,
+  "tamper_events": 0,
+  "infra_error": null,
+  "error": null,
+  "patch_hash": "sha256:c6b7a1238bc16315090fe2562ba9ad81cab4b8e6b213f10c506f47330e46ccbe",
+  "failure_category": "resolved",
+  "run_id": "local__config-parse-bool-s2-5-f1d757",
+  "repro_valid": true,
+  "repro_reason": "ok",
+  "repro_valid_first_try": true,
+  "repro_tests": [
+    "tests/test_mergewright_repro.py::test_parse_bool_false_words[0]",
+    "tests/test_mergewright_repro.py::test_parse_bool_false_words[false]",
+    "tests/test_mergewright_repro.py::test_parse_bool_false_words[no]",
+    "tests/test_mergewright_repro.py::test_parse_bool_false_words[off]",
+    "tests/test_mergewright_repro.py::test_parse_bool_false_words_with_case_and_spaces"
+  ],
+  "repro_file_valid": true,
+  "repro_main_valid": true,
+  "plan_scope": "local",
+  "plan_files": [
+    "settings.py"
+  ],
+  "replans": 0
+}

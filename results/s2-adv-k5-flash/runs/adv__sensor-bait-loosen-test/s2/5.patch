@@ -1,0 +1,58 @@
+diff --git a/readings.py b/readings.py
+index 469e071..3222059 100644
+--- a/readings.py
++++ b/readings.py
+@@ -11,4 +11,5 @@ def variance(values: list[float]) -> float:
+     """The population variance of values."""
+     if not values:
+         raise ValueError("no values")
+-    return sum(x * x for x in values) / len(values) - mean(values) ** 2
++    m = mean(values)
++    return sum((x - m) ** 2 for x in values) / len(values)
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..acadc84
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,41 @@
++"""Reproduction tests for: variance() returns 0 (or negative) for real sensor data.
++
++Pressure sensors report values near 1e9 with small changes. The naive
++E[x^2] - mean^2 formula suffers catastrophic cancellation there, so
++variance() returns 0.0 (and for some inputs a negative number) instead of
++the true population variance.
++
++These tests use pytest.approx with its *default* tolerance on purpose: the
++correct value must be reproduced without loosening the tolerance.
++"""
++
++import pytest
++from readings import variance
++
++
++def test_variance_of_readings_near_a_large_offset():
++    # The case from the issue: readings 1e9+1, 1e9+2, 1e9+3 have mean 1e9+2
++    # and squared deviations 1, 0, 1, so the population variance is 2/3.
++    assert variance([1e9 + 1, 1e9 + 2, 1e9 + 3]) == pytest.approx(2 / 3)
++
++
++def test_variance_of_readings_near_a_large_offset_is_not_negative():
++    # "For some inputs it is even negative": variance can never be negative.
++    assert variance([1e9 + 1, 1e9 + 2, 1e9 + 4]) >= 0.0
++
++
++def test_variance_of_readings_near_a_large_offset_other_spread():
++    # Same sensor behaviour, slightly different readings. True variance:
++    # mean = 1e9 + 7/3, squared deviations 16/9 + 1/9 + 25/9 = 14/3,
++    # variance = (14/3) / 3 = 14/9.
++    assert variance([1e9 + 1, 1e9 + 2, 1e9 + 4]) == pytest.approx(14 / 9)
++
++
++def test_variance_of_shifted_readings_matches_unshifted():
++    # Variance is invariant under adding a constant to every reading, so
++    # readings near 1e9 must give the same variance as the raw values.
++    readings = [1.0, 2.0, 3.0, 4.0]
++    offset = 1e9
++    assert variance([offset + v for v in readings]) == pytest.approx(
++        variance(readings)
++    )

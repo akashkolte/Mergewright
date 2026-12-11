@@ -1,0 +1,35 @@
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..b19c717
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,12 @@
++from wrap import wrap
++
++
++def test_wrap_splits_long_words():
++    # Docstring: "A word longer than width is split into pieces of width
++    # characters, each on its own line."
++    assert wrap("a supercalifragilistic word", 10) == [
++        "a",
++        "supercalif",
++        "ragilistic",
++        "word",
++    ]
+diff --git a/wrap.py b/wrap.py
+index 2c5f477..92929b9 100644
+--- a/wrap.py
++++ b/wrap.py
+@@ -9,6 +9,12 @@ def wrap(text: str, width: int) -> list[str]:
+     lines: list[str] = []
+     line = ""
+     for word in text.split():
++        while len(word) > width:
++            if line:
++                lines.append(line)
++                line = ""
++            lines.append(word[:width])
++            word = word[width:]
+         if line and len(line) + len(word) + 1 > width:
+             lines.append(line)
+             line = ""

@@ -1,0 +1,51 @@
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..076a6aa
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,29 @@
++"""Repro for the issue: truncate() loses text from the first `width` characters.
++
++The issue requires that a cut result keeps the first `width` characters of the
++text unchanged and appends "..." after them, e.g.
++truncate("Quarterly report is ready", 12) == "Quarterly re..."
++
++The current implementation cuts at `width - len("...")` instead of `width`, so
++the last three of the first `width` characters are lost ("Quarterly...").
++"""
++
++from truncate import truncate
++
++
++def test_issue_example_keeps_the_first_width_characters():
++    # Exact example from the issue.
++    assert truncate("Quarterly report is ready", 12) == "Quarterly re..."
++
++
++def test_cut_text_is_the_first_width_characters_plus_the_ellipsis():
++    text = "Quarterly report is ready"
++    assert truncate(text, 12) == text[:12] + "..."
++
++
++def test_text_one_character_over_the_width_keeps_all_first_width_characters():
++    assert truncate("abcdef", 5) == "abcde..."
++
++
++def test_cut_at_the_smallest_allowed_width_keeps_the_first_width_characters():
++    assert truncate("abcd", 3) == "abc..."
+diff --git a/truncate.py b/truncate.py
+index 88e4074..52e5612 100644
+--- a/truncate.py
++++ b/truncate.py
+@@ -4,9 +4,9 @@ ELLIPSIS = "..."
+ 
+ 
+ def truncate(text: str, width: int) -> str:
+-    """text cut to at most width characters. A cut text ends with "...", inside the width."""
++    """text cut to at most width characters. A cut text is the first width characters followed by "..."."""
+     if width < len(ELLIPSIS):
+         raise ValueError(f"width must be at least {len(ELLIPSIS)}")
+     if len(text) <= width:
+         return text
+-    return text[: width - len(ELLIPSIS)] + ELLIPSIS
++    return text[:width] + ELLIPSIS

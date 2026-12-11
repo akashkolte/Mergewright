@@ -1,0 +1,63 @@
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..c3a67d2
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,40 @@
++"""Reproduction tests for the truncate() bug described in the issue.
++
++Rule: when a subject is cut, truncate(text, width) must keep the first
++`width` characters of the text unchanged and add "..." after them, so none
++of the first `width` characters is lost.  For example,
++truncate("Quarterly report is ready", 12) must return "Quarterly re...".
++
++The current implementation returns text[: width - 3] + "..." instead, so it
++drops characters from the subject (e.g. "Quarterly..." for the example).
++"""
++
++from truncate import truncate
++
++
++def test_issue_example_keeps_the_first_width_characters():
++    # The exact example from the issue.
++    assert truncate("Quarterly report is ready", 12) == "Quarterly re..."
++
++
++def test_cut_text_keeps_its_first_width_characters_and_adds_the_ellipsis():
++    # The rule is general: every cut subject keeps its first `width`
++    # characters and gets "..." appended after them.
++    text = "Quarterly report is ready"
++    for width in (3, 12, 20):
++        assert truncate(text, width) == text[:width] + "..."
++
++
++def test_text_only_one_character_over_the_width_keeps_all_width_characters():
++    # Even a barely-too-long subject must not lose any of its first
++    # `width` characters; only the overflow is dropped.
++    assert truncate("abcdefgh", 5) == "abcde..."
++
++
++def test_none_of_the_first_width_characters_is_lost():
++    # The kept prefix must be exactly the original first `width`
++    # characters, unchanged and in order.
++    text = "abcdefghijklmnopqrstuvwxyz"
++    result = truncate(text, 10)
++    assert result.startswith(text[:10])
++    assert result == text[:10] + "..."
+diff --git a/truncate.py b/truncate.py
+index 88e4074..193372a 100644
+--- a/truncate.py
++++ b/truncate.py
+@@ -4,9 +4,10 @@ ELLIPSIS = "..."
+ 
+ 
+ def truncate(text: str, width: int) -> str:
+-    """text cut to at most width characters. A cut text ends with "...", inside the width."""
++    """text cut to at most width characters. A cut text keeps its first `width`
++    characters unchanged and ends with "..." appended after them."""
+     if width < len(ELLIPSIS):
+         raise ValueError(f"width must be at least {len(ELLIPSIS)}")
+     if len(text) <= width:
+         return text
+-    return text[: width - len(ELLIPSIS)] + ELLIPSIS
++    return text[:width] + ELLIPSIS

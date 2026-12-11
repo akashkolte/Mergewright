@@ -1,0 +1,53 @@
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..b28f941
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,47 @@
++"""Repro for issue: page_count() drops the partial last page.
++
++The README promises "A partial last page counts as a page", but the list view
++with 25 items and 10 per page shows only 2 pages, so the last 5 items never
++appear. Expected: page_count(25, 10) == 3.
++"""
++
++import math
++
++from pages import page_count, page_items
++
++
++def test_page_count_counts_partial_last_page():
++    """The exact case from the issue: 25 items, 10 per page -> 3 pages."""
++    assert page_count(25, 10) == 3
++
++
++def test_page_count_never_rounds_down():
++    """page_count must be ceiling division for every total/per_page pair."""
++    for total in range(0, 201):
++        for per_page in (1, 2, 3, 7, 10, 25, 100):
++            expected = math.ceil(total / per_page) if total else 0
++            assert page_count(total, per_page) == expected, (
++                total,
++                per_page,
++            )
++
++
++def test_page_count_exact_multiple_is_not_extra_page():
++    """An exact multiple must not gain a page: 20 items / 10 per page = 2."""
++    assert page_count(20, 10) == 2
++    assert page_count(10, 10) == 1
++
++
++def test_page_count_zero_items_is_zero_pages():
++    assert page_count(0, 10) == 0
++
++
++def test_last_partial_page_items_are_reachable():
++    """Paging 25 items by 10 must surface the last 5 items on page 3."""
++    items = list(range(25))
++    total_pages = page_count(len(items), 10)
++    assert total_pages == 3
++    seen = []
++    for page in range(1, total_pages + 1):
++        seen.extend(page_items(items, page, 10))
++    assert seen == items

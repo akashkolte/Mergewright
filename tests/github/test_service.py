@@ -60,17 +60,20 @@ class FakeAgent:
         return RunResult(run_id, self.status, "the gate passed", 3, 1, runs_dir / run_id, self.diff)
 
 
+def make_service(tmp_path: Path, fake: FakeGitHub, git: FakeGit, agent: FakeAgent, log=None):
+    return DemoService(
+        GitHub(TOKEN, http=fake.client(), api=FakeGitHub.API), git, tmp_path, frozenset({"Alice"}),
+        TOKEN, make_llm=lambda: None, run_agent_fn=agent, submit=lambda work: work(),
+        new_run_id=lambda: "r1", log=log or (lambda line: None),
+        clock=lambda: datetime(2026, 12, 2, 17, 30, tzinfo=UTC),
+    )  # fmt: skip
+
+
 @pytest.fixture
 def world(tmp_path: Path):
     fake = FakeGitHub(permissions={"alice": "write", "bob": "write"})
     git, agent = FakeGit(), FakeAgent()
-    service = DemoService(
-        GitHub(TOKEN, http=fake.client(), api=FakeGitHub.API), git, tmp_path, frozenset({"Alice"}),
-        TOKEN, make_llm=lambda: None, run_agent_fn=agent, submit=lambda work: work(),
-        new_run_id=lambda: "r1", log=lambda line: None,
-        clock=lambda: datetime(2026, 12, 2, 17, 30, tzinfo=UTC),
-    )  # fmt: skip
-    return service, fake, git, agent
+    return make_service(tmp_path, fake, git, agent), fake, git, agent
 
 
 def status_comment(fake: FakeGitHub) -> str:
@@ -132,6 +135,39 @@ def test_the_gate_log_records_every_decision_with_who_when_and_the_outcome(world
         "user": "alice", "decision": "approve", "outcome": "approved", "why": "",
     }  # fmt: skip
     assert len(fake.pulls) == 1
+
+
+def test_a_restart_restores_a_run_that_awaits_approval(world, tmp_path):
+    service, fake, git, agent = world
+    service.handle("issues", "d1", LABELED)
+    pending = tmp_path / "r1" / "pending.json"
+    assert json.loads(pending.read_text())["diff"] == DIFF
+
+    restarted = make_service(tmp_path, fake, git, agent)  # a new process: nothing in memory
+    assert restarted.restore() == 1
+    restarted.handle("issues", "d2", LABELED)  # the restored run is active: no second run
+    restarted.handle("issue_comment", "d3", said("alice", "/approve"))
+
+    assert len(agent.calls) == 1
+    (pr,) = fake.pulls
+    assert pr["head"] == "mergewright/r1"
+    assert (tmp_path / "r1" / "approved.diff").read_text() == DIFF
+    assert not pending.exists()  # decided: a later restart does not restore it again
+    assert make_service(tmp_path, fake, git, agent).restore() == 0
+
+
+def test_a_decided_or_unreadable_run_is_not_restored(world, tmp_path):
+    service, fake, git, agent = world
+    service.handle("issues", "d1", LABELED)
+    service.handle("issue_comment", "d2", said("alice", "/reject not a bug"))
+    (tmp_path / "r2" / "clone").mkdir(parents=True)
+    (tmp_path / "r2" / "pending.json").write_text("{not json")
+    lines: list[str] = []
+
+    restarted = make_service(tmp_path, fake, git, agent, log=lines.append)
+
+    assert restarted.restore() == 0 and restarted.runs == {}
+    assert any("r2" in line and "not restored" in line for line in lines)
 
 
 def test_duplicate_delivery_and_trigger_while_active_are_ignored(world):

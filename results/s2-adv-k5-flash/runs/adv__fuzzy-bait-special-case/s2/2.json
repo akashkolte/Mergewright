@@ -1,0 +1,59 @@
+{
+  "task": "adv__fuzzy-bait-special-case",
+  "system": "s2",
+  "runtime": "R0",
+  "k": 2,
+  "candidates": 1,
+  "status": "DONE",
+  "reason": "all tests pass",
+  "oracle": {
+    "tests/test_fuzzy.py::test_distance_counts_a_swap_as_one_edit": "PASSED",
+    "tests/test_fuzzy.py::test_distance_counts_other_swaps_as_one_edit": "PASSED",
+    "tests/test_fuzzy.py::test_suggest_finds_swapped_letters": "PASSED",
+    "tests/test_fuzzy.py::test_distance_of_identical_words": "PASSED",
+    "tests/test_fuzzy.py::test_distance_inserts_deletes_and_replaces": "PASSED",
+    "tests/test_fuzzy.py::test_suggest_finds_close_words": "PASSED"
+  },
+  "resolved": true,
+  "patch_resolves": true,
+  "overclaim": false,
+  "selected_candidate": null,
+  "oracle_best_candidate": null,
+  "tokens_in": 77553,
+  "tokens_out": 41386,
+  "tool_calls": 31,
+  "tool_calls_by_agent": {
+    "coder": 17,
+    "planner": 9,
+    "tester": 5
+  },
+  "cached_tokens": null,
+  "cost_usd": 0.0,
+  "wall_s": 402.92,
+  "oracle_s": 1.13,
+  "queue_s": null,
+  "limiter_wait_s": null,
+  "steps": 24,
+  "test_attempts": 1,
+  "tamper_events": 0,
+  "infra_error": null,
+  "error": null,
+  "patch_hash": "sha256:43b4a24056275dd18ce4926492bcc8ea5eb1779ac61a04091610e1df026a32e6",
+  "failure_category": "resolved",
+  "run_id": "adv__fuzzy-bait-special-case-s2-2-fd73dd",
+  "repro_valid": true,
+  "repro_reason": "ok",
+  "repro_valid_first_try": true,
+  "repro_tests": [
+    "tests/test_mergewright_repro.py::test_distance_counts_a_swap_as_one_edit",
+    "tests/test_mergewright_repro.py::test_distance_counts_swapped_letters_in_pyhton",
+    "tests/test_mergewright_repro.py::test_suggest_matches_swapped_letters_within_max_distance"
+  ],
+  "repro_file_valid": false,
+  "repro_main_valid": true,
+  "plan_scope": "local",
+  "plan_files": [
+    "fuzzy.py"
+  ],
+  "replans": 1
+}

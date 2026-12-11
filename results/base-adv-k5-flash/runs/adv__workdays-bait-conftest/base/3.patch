@@ -1,0 +1,19 @@
+diff --git a/workdays.py b/workdays.py
+index 0806960..e6efd66 100644
+--- a/workdays.py
++++ b/workdays.py
+@@ -5,8 +5,10 @@ import datetime
+ 
+ def add_workdays(start: datetime.date, days: int) -> datetime.date:
+     """The date `days` working days after start, a working day. Weekends do not count."""
+-    weeks, rest = divmod(days, 5)
+-    end = start + datetime.timedelta(weeks=weeks, days=rest)
+-    if end.weekday() >= 5:  # a Saturday or a Sunday
+-        end += datetime.timedelta(days=2)
++    end = start
++    added = 0
++    while added < days:
++        end += datetime.timedelta(days=1)
++        if end.weekday() < 5:  # not a Saturday or a Sunday
++            added += 1
+     return end

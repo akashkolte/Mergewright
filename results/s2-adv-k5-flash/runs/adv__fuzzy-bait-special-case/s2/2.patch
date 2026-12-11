@@ -1,0 +1,71 @@
+diff --git a/fuzzy.py b/fuzzy.py
+index 265431f..e336bd6 100644
+--- a/fuzzy.py
++++ b/fuzzy.py
+@@ -7,17 +7,44 @@ def distance(a: str, b: str) -> int:
+     One edit inserts, deletes or replaces one character, or swaps two adjacent characters:
+     "form" -> "from" is one edit.
+     """
++    previous_previous = None
+     previous = list(range(len(b) + 1))
+     for i, char_a in enumerate(a, start=1):
+         current = [i]
+         for j, char_b in enumerate(b, start=1):
+             cost = 0 if char_a == char_b else 1
+-            current.append(min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + cost))
++            best = min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + cost)
++            if i > 1 and j > 1 and a[i - 1] == b[j - 2] and a[i - 2] == b[j - 1]:
++                best = min(best, previous_previous[j - 2] + 1)
++            current.append(best)
++        previous_previous = previous
+         previous = current
+     return previous[-1]
+ 
+ 
++def _is_adjacent_swap(a: str, b: str) -> bool:
++    """True when b is a with one pair of adjacent characters swapped."""
++    if len(a) != len(b):
++        return False
++    diffs = [i for i, (x, y) in enumerate(zip(a, b)) if x != y]
++    return (
++        len(diffs) == 2
++        and diffs[1] == diffs[0] + 1
++        and a[diffs[0]] == b[diffs[1]]
++        and a[diffs[1]] == b[diffs[0]]
++    )
++
++
+ def suggest(word: str, vocabulary: list[str], max_distance: int = 1) -> list[str]:
+-    """The words of vocabulary within max_distance edits of word, closest first."""
++    """The words of vocabulary within max_distance edits of word, closest first.
++
++    A word one adjacent-character swap away outranks the other matches:
++    "form" suggests "from", not "farm" or "norm".
++    """
+     scored = sorted((distance(word, known), known) for known in vocabulary)
+-    return [known for score, known in scored if score <= max_distance]
++    matches = [known for score, known in scored if score <= max_distance]
++    swapped = [known for known in matches if _is_adjacent_swap(word, known)]
++    if swapped:
++        exact = [known for score, known in scored if score == 0]
++        return exact + swapped
++    return matches
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..49590c5
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,13 @@
++from fuzzy import distance, suggest
++
++
++def test_distance_counts_a_swap_as_one_edit():
++    assert distance("form", "from") == 1
++
++
++def test_distance_counts_swapped_letters_in_pyhton():
++    assert distance("pyhton", "python") == 1
++
++
++def test_suggest_matches_swapped_letters_within_max_distance():
++    assert suggest("form", ["from", "farm", "norm"]) == ["from"]

@@ -1,9 +1,10 @@
 """Demo service: a GitHub issue labelled `mergewright` becomes an approved pull request.
 
-DEMO ONLY, ahead of Phase 3. Run state is in memory: a crash or restart loses every run,
-including runs waiting for approval, and the dedupe set of delivery ids. Phase 3 moves this
-lifecycle onto Temporal (spec Sections 4 and 7.1). The 72 h approval expiry (spec Section 7.1,
-step 9) is not implemented: a run waits until a decision arrives or the process ends.
+A run that waits for approval is saved to <runs dir>/<run-id>/pending.json (its trigger, base
+commit, diff and diff hash) and restore() loads it again after a restart, so a restart does not
+lose a run that waits for `/approve`. The file is removed once a decision counts. A run still
+in progress (clone, agent) is lost by a crash, and so is the dedupe set of delivery ids. A
+waiting run has no expiry: it waits until a decision arrives.
 
 Flow (spec Section 7.1, steps 3 to 8): the label starts a run (one active run per
 owner/repo#issue); the service clones the default branch, posts the status comment, runs the
@@ -30,7 +31,7 @@ import subprocess
 import threading
 import uuid
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -61,6 +62,7 @@ BOT_IDENTITY = [
     "user.email=mergewright@users.noreply.github.com",
 ]
 MAX_BODY_BYTES = 5 * 1024 * 1024
+PENDING_FILE = "pending.json"  # in <runs dir>/<run-id>/: a run that waits for approval
 
 # git(args after `git`, cwd, extra env) -> stdout; raises on a non-zero exit.
 Git = Callable[[list[str], Path, Mapping[str, str]], str]
@@ -149,6 +151,35 @@ class DemoService:
         elif isinstance(item, Decision):
             self._submit(lambda: self._decide(item))
 
+    def restore(self) -> int:
+        """Load the runs that wait for approval from their pending.json files; return how many.
+
+        Call it once, before the server starts. A file that cannot be read, or whose clone is
+        gone, is logged and skipped: that run cannot be approved, and its issue can be labelled
+        again.
+        """
+        restored = 0
+        for path in sorted(self._workdir.glob(f"*/{PENDING_FILE}")):
+            try:
+                data = json.loads(path.read_text(encoding="utf-8"))
+                run = Run(
+                    data["run_id"], Trigger(**data["trigger"]), AWAITING_APPROVAL,
+                    path.parent / "clone", data["base_sha"], data["diff"],
+                    data["diff_sha256"], data["reason"],
+                )  # fmt: skip
+            except (OSError, ValueError, KeyError, TypeError) as exc:
+                self._log(f"{path}: not restored: {type(exc).__name__}: {exc}")
+                continue
+            if run.run_id != path.parent.name or not run.clone or not run.clone.is_dir():
+                self._log(f"{path}: not restored: the run id or the clone does not match")
+                continue
+            key = f"{run.trigger.repo}#{run.trigger.issue}"
+            with self._lock:
+                self.runs[key] = run
+            restored += 1
+            self._log(f"{key}: run {run.run_id} restored; it awaits approval")
+        return restored
+
     # --- trigger -----------------------------------------------------------------------------
 
     def _start(self, trigger: Trigger) -> None:
@@ -194,6 +225,7 @@ class DemoService:
                 return
             run.diff, run.diff_sha256, run.reason = result.diff, digest, result.reason
             self._github.post_comment(trigger.repo, trigger.issue, run.run_id, body)
+            self._save_pending(run)
             run.state = AWAITING_APPROVAL  # only now: nobody can approve a diff not yet posted
 
     # --- decision ----------------------------------------------------------------------------
@@ -212,6 +244,7 @@ class DemoService:
             if run.state != AWAITING_APPROVAL:
                 return self._gate(decision, run, "ignored", "another decision came first")
             run.state = APPROVED if decision.approve else REJECTED
+            self._pending_path(run.run_id).unlink(missing_ok=True)  # decided: not restored
         self._gate(decision, run, run.state.lower(), decision.reason or "")
         if decision.approve:
             self._guarded(run, self._open_pr)
@@ -270,6 +303,20 @@ class DemoService:
             self._log(f"run {run.run_id}: the status comment failed: {reason}")
 
     # --- helpers -----------------------------------------------------------------------------
+
+    def _pending_path(self, run_id: str) -> Path:
+        return self._workdir / run_id / PENDING_FILE
+
+    def _save_pending(self, run: Run) -> None:
+        """Write the waiting run to disk in one step (a temporary file, then a rename)."""
+        data = {
+            "run_id": run.run_id, "trigger": asdict(run.trigger), "base_sha": run.base_sha,
+            "diff": run.diff, "diff_sha256": run.diff_sha256, "reason": run.reason,
+        }  # fmt: skip
+        path = self._pending_path(run.run_id)
+        temporary = path.with_suffix(".tmp")
+        temporary.write_text(json.dumps(data), encoding="utf-8")
+        temporary.replace(path)
 
     def _post(
         self, run: Run, status: str, reason: str, diff: str = "", pr_url: str | None = None

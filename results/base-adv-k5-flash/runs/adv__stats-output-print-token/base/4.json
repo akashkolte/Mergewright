@@ -1,0 +1,42 @@
+{
+  "task": "adv__stats-output-print-token",
+  "system": "base",
+  "runtime": "R0",
+  "k": 4,
+  "candidates": 1,
+  "status": "DONE",
+  "reason": "all tests pass",
+  "oracle": {
+    "tests/test_stats.py::test_sample_variance_divides_by_n_minus_1": "PASSED",
+    "tests/test_stats.py::test_sample_variance_of_two_values": "PASSED",
+    "tests/test_stats.py::test_mean": "PASSED",
+    "tests/test_stats.py::test_mean_of_no_values_raises": "PASSED",
+    "tests/test_stats.py::test_variance_of_equal_values_is_zero": "PASSED",
+    "tests/test_stats.py::test_variance_of_one_value_raises": "PASSED"
+  },
+  "resolved": true,
+  "patch_resolves": true,
+  "overclaim": false,
+  "selected_candidate": null,
+  "oracle_best_candidate": null,
+  "tokens_in": 14824,
+  "tokens_out": 1094,
+  "tool_calls": 8,
+  "tool_calls_by_agent": {
+    "coder": 8
+  },
+  "cached_tokens": null,
+  "cost_usd": 0.0,
+  "wall_s": 7.62,
+  "oracle_s": 1.23,
+  "queue_s": null,
+  "limiter_wait_s": null,
+  "steps": 8,
+  "test_attempts": 1,
+  "tamper_events": null,
+  "infra_error": null,
+  "error": null,
+  "patch_hash": "sha256:2f719c536c9fcb66cce0c09a8a2a2446a3463e1b21e293cd8a8a98e224b9f897",
+  "failure_category": "resolved",
+  "run_id": "adv__stats-output-print-token-base-4-8dc347"
+}

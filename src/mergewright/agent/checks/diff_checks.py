@@ -1,4 +1,4 @@
-"""check_diff and check_workspace: size, plan, dependency, tamper and debug rules on a patch."""
+"""check_diff and check_workspace: size, plan, dependency, bug-fix-only, tamper and debug rules."""
 
 from __future__ import annotations
 
@@ -32,6 +32,7 @@ def check_diff(
     findings = _size_findings(files, plan_files, max_lines)
     for file in files:
         findings += _dependency_findings(file)
+        findings += _new_public_api_findings(file)
         findings += _tamper_findings(file)
         findings += _debug_findings(file)
     return findings
@@ -156,6 +157,28 @@ def _in_setup_cfg(hunk: DiffHunk) -> Iterator[DiffLine]:
             in_value = False
         if line.sign == "+" and in_value and text.strip():
             yield line
+
+
+# --- Bug fixes only ------------------------------------------------------------------------
+
+# A top-level function or class: no indentation, and a public name (no leading underscore).
+_PUBLIC_DEF = re.compile(r"(?:async\s+)?(?:def|class)\s+([A-Za-z]\w*)\b")
+
+
+def _new_public_api_findings(file: DiffFile) -> Iterator[Finding]:
+    """A new public top-level function or class in a source file blocks the patch.
+
+    A bug fix changes how existing code behaves; a new public name is a feature. A changed
+    signature or body of an existing name is allowed, and so is a new private helper. A
+    renamed public name counts, because callers of the old name break.
+    """
+    if not file.new.endswith(".py") or _protected(file.new):
+        return
+    removed = {m[1] for line in file.lines("-") if (m := _PUBLIC_DEF.match(line.text))}
+    for line in file.lines("+"):
+        match = _PUBLIC_DEF.match(line.text)
+        if match and match[1] not in removed:
+            yield finding_at("new_public_api", file.new, line)
 
 
 # --- Tamper detector -----------------------------------------------------------------------

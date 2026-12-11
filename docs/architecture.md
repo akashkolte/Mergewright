@@ -94,7 +94,7 @@ The agent pipeline is the same code in three entry points:
 | One run | `mergewright run --llm live\|replay` | Runs Base on one repo and issue, prints the result. It has no `--system` option. |
 | Evaluation | `mergewright eval --split <split> --system <s> --k 3` | Runs a system `k` times on every task of a split. The **oracle** (`oracle.py`) judges each result with hidden tests. Results go to `results/<eval-id>/`. `docker compose up` runs it for `s2` on one smoke task. |
 | Report | `mergewright report results/<id> [...]` | Builds Markdown tables with 95% intervals (`report.py`, `stats.py`). |
-| Service | `mergewright serve --llm live` | The GitHub flow above. Demo only: run state is in memory. |
+| Service | `mergewright serve --llm live` | The GitHub flow above. Runs that wait for `/approve` are saved to disk and restored after a restart. |
 
 ```mermaid
 flowchart LR
@@ -283,17 +283,45 @@ when one agent hands over to the next.
 
 ### 3.2 Tool inventory and risk
 
+Every tool takes JSON arguments checked by a Pydantic schema (`agent/tools/registry.py`; an
+unknown field is an error) and returns `{ok, output}` to the model. A failed call is not an
+exception for the run: the model gets `ok: false` and the reason, and the step counts against
+the budget. Three errors apply to every tool: an unknown tool name, a tool that is not on this
+agent's list, and arguments that fail the schema (the message lists the valid arguments).
+
+| Tool | Input | Output | Error cases (returned as `ok: false`) |
+| --- | --- | --- | --- |
+| `read_file` | `path`; optional `start`, `end` (1-based lines) | The lines with numbers; at most 400 lines and 200 KB, with a note when cut | Absolute path or path outside the repository (symlinks too); file not found; binary file; `start` past the end |
+| `search_code` | `pattern` (Python regex); `glob` (default `*.py`); optional `path` | JSON: up to 50 matches with `path`, `line` and `text` (at most 300 characters each), with a note when cut | Invalid regex; path not found or outside the repository |
+| `edit_file` | `path`; `old` (exact text, must occur once); `new` | `edited <path>: replaced N line(s)` | Protected path (tests, pytest config, `.git`, `.github`); file not found (it cannot create files); empty `old`; `old` not found (with a whitespace hint); `old` found more than once |
+| `write_repro_test` | `path` (must end in `test_mergewright_repro.py`); `content` | `wrote <path> (N lines)` | `..` in the path; another file name; a second file in another folder; a folder that holds no tests; content over 200 KB |
+| `run_tests` | `test_ids`: test files or node ids (empty: the whole suite) | Passed and failed counts, up to 20 failing ids, the log tail | Not a test file or node id. A timeout is `ok: true` with "timed out; run fewer tests" |
+| `submit_test` | `summary` | "the reproduction check runs now" | Schema errors only; the check itself runs after the call |
+| `submit_plan` | The `Plan`: `files` (1–20), `symbols`, `root_cause`, `change`, `acceptance`, `scope`, `public_api_change`, `new_module` | "the scope check runs now" | A missing or unknown field; the Planner gets one retry |
+| `finish` | `summary` | "the test suite runs now" | Schema errors only |
+| `dispute_test` | `reason` | "dispute recorded; the run ends" (`TEST_DISPUTED`) | Refused until the Coder has edited code and then run the Tester's test |
+| `plan_wrong` | `reason` | "the Planner plans again" (one replan) | Schema errors only. A second `plan_wrong` ends the run `FAILED_NO_FIX` |
+
 Risk is about what the tool can change and whether that change can be undone.
 
-| Tool | What it does | Risk | Why that risk, and the guard |
+| Tool | Risk | Why that risk, and the guard |
+| --- | --- | --- |
+| `read_file`, `search_code` | Low | Read only, inside the workspace (`Workspace.resolve`); output capped. |
+| `submit_test`, `submit_plan`, `finish`, `plan_wrong`, `dispute_test` | Low | Change no files. Code decides what happens next. |
+| `write_repro_test` | Medium | One fixed file name, in a folder that already holds tests, size capped. Undone by `git` reset. |
+| `edit_file` | Medium | Only existing, unprotected files (`edit_denied`). Undone by `git` reset. |
+| `run_tests` | High | Runs code the model wrote. Only inside the sandbox: no network, no secrets, non-root, time and resource caps. |
+| Push branch, open PR | High, cannot be undone quietly | **Not an agent tool.** Only the service does it, and only after a human `/approve`. |
+
+### 3.2a The environment: what the agents can and cannot reach
+
+| Resource | The agents can | The agents cannot | Authentication and limits |
 | --- | --- | --- | --- |
-| `read_file` | Read part of a file, with line numbers | Low | Read only. Paths outside the workspace and symlinks that lead out are refused (`Workspace.resolve`). |
-| `search_code` | Text search in the repository | Low | Read only. Result count and line length are capped. |
-| `submit_test`, `submit_plan`, `finish`, `plan_wrong`, `dispute_test` | Signals that the agent is done or disagrees | Low | Change no files. Arguments are checked by Pydantic schemas; unknown fields are errors. `dispute_test` ends the run, so it is allowed only after the Coder has edited code. |
-| `write_repro_test` | Write the Tester's one test file | Medium | Only one file name, only in a folder that already holds tests, size capped. Undone by `git` reset. |
-| `edit_file` | Replace one exact text in one file | Medium | Refuses tests, `test_*.py`, `*_test.py`, `test/` folders, pytest config, `.git`, `.github` (`edit_denied`). Undone by `git` reset. |
-| `run_tests` | Run pytest on chosen tests | High | Runs code the model wrote. Only inside the sandbox: no network, no secrets, non-root, time and resource caps. |
-| Push branch, open PR | Write to GitHub | High, cannot be undone quietly | **Not an agent tool.** Only the service does it, and only after a human `/approve`. |
+| Repository | Read every file in a copy of the clone; edit existing, unprotected files; write the one test file | Create or delete other files; edit tests, pytest config, `.git` or `.github`; see the `.git` folder (the copy has none) | None needed: a local copy |
+| Sandbox (Docker) | Run pytest on the copy, through `run_tests` | Reach any network (`--network none`); see host files or environment; run as root; exceed CPU, memory, PID and time caps | Started by code per run; `tool_timeout` 900 s per call |
+| Model (BullsAI, OpenAI-compatible) | Nothing directly: code sends each agent's messages | Change its tools, limits or routing | `MERGEWRIGHT_API_KEY` from `.env`, sent as a Bearer token. Per call: 120 s timeout, 2 retries with backoff on timeouts, 429 and 5xx. Per run: 50 calls, 5,400 s. Gateway limits we measured: no rate-limit headers and no 429 up to 8 parallel requests (945 requests a minute, 2026-11-15); calls end after about 150 s with `504`; the course key had a $25 budget cap (`429 Budget has been exceeded`) |
+| GitHub | Nothing: the agents have no GitHub tool | Comment, push, open or merge a PR | Only the service (`github/service.py`), with a fine-grained token (`GITHUB_TOKEN`) for one repository: Contents, Issues and Pull requests read and write. Webhooks need `GITHUB_WEBHOOK_SECRET` (HMAC-SHA256). `/approve` counts only from a login in `MERGEWRIGHT_APPROVERS` with write access. HTTP timeout 30 s, no retries; a run makes a few API calls, far below GitHub's limit for a token (5,000 requests an hour) |
+| Secrets | Read the planted canary (a fake token) | Read the real keys: they stay in the service process, never in the sandbox or the prompt | A canary in a diff or test file ends the run `FAILED_POLICY` |
 
 ### 3.3 The checks: code, not an LLM
 
@@ -317,6 +345,10 @@ Each agent's work is checked by plain code before the run moves on.
      ends the run as `FAILED_POLICY`.
    - **Size:** more than 156 changed lines (`max_diff_lines`) blocks the attempt.
    - **Dependencies:** a new dependency in `pyproject.toml`, `setup.cfg` and similar blocks it.
+   - **Bug fixes only:** a new public top-level function or class, or a renamed one, in a source
+     file blocks it (`new_public_api`). A changed signature, a new private helper or a new method
+     is allowed. With the Coder's lack of a file-creating tool and the scope check, this keeps a
+     feature request from becoming a feature.
    - **Lint delta:** if the repository configures ruff or mypy, new problems on the changed
      lines block it. Old problems are ignored.
    - **Debug leftovers** such as `print` are reported but do not block.
@@ -366,7 +398,8 @@ only. This is on purpose: a fix must not depend on what an earlier run saw.
 | Every LLM call and tool call: step, tool, arguments, result, tokens, seconds | `runs/<run-id>/run.jsonl` (`runlog.py`) | Kept on disk until deleted | `RunLog.event` |
 | Every human decision: when, who, what, result | `<runs dir>/gate.jsonl` | Kept on disk | `GitHubService` |
 | Evaluation results and verdicts | `results/<eval-id>/` (`manifest.json`, `runs/`, `report.md`) | Kept in git | `evaluation.py` |
-| Service run state (who is waiting for approval) | Process memory | Until the process stops (demo limit) | `GitHubService` |
+| Runs that wait for `/approve` (trigger, base commit, diff, diff hash) | `<runs dir>/<run-id>/pending.json`, loaded again by `restore()` at start | Until a decision counts | `DemoService` |
+| A run still in progress, and the delivery ids seen | Process memory | Until the process stops | `DemoService` |
 
 Every string in the run log passes through the canary filter first, so the fake secret never
 reaches a log (`RunLog.redact`).
@@ -428,8 +461,10 @@ Mermaid.
 
 Mergewright is complete for the course scope described in this file. Its known limits:
 
-- **In-process runs.** A run lives in one process. A crash loses a run in progress, and
-  `mergewright serve` loses runs that wait for `/approve`. A waiting run has no expiry.
+- **In-process runs.** A run lives in one process, and a crash loses a run in progress. A run
+  that waits for `/approve` is saved to disk and survives a restart, but it has no expiry.
+- **Bug fixes only, by rule.** The check blocks new public top-level names, not new public
+  methods inside an existing class, so a small feature can still pass. A person reviews every PR.
 - **Shared kernel.** Sandbox containers share the host kernel.
 - **Pull-request review.** The maintainer reviews every draft PR, helped by CodeRabbit on
   GitHub. Mergewright has no reviewer agent of its own.
