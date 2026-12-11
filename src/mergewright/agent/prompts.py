@@ -209,19 +209,34 @@ def _rules_block(rules: str) -> str:
 
 
 def planner_message(
-    issue: str, repro_path: str, test_ids: list[str], output: str, repo_map: str, rules: str
+    issue: str,
+    repro_path: str,
+    test_ids: list[str],
+    output: str,
+    repo_map: str,
+    rules: str,
+    max_steps: int,
 ) -> str:
     """The Planner's first message. repro_path is "" in s0, which has no Tester."""
     test = ""
     if repro_path:
         test = f"This test shows the bug: {repro_path}\n{_failing_tests(test_ids, output)}\n\n"
     return (
-        "Find the root cause of the bug described in this issue, and plan the fix.\n\n"
+        "Find the root cause of the bug described in this issue, and plan the fix. "
+        f"You have {max_steps} steps (replies) for this, the last one only for submit_plan: "
+        "read only what you need.\n\n"
         f"<issue>\n{issue.strip()}\n</issue>\n\n"
         f"{test}"
         "Repository map (files, and the classes and functions in them):\n"
         f"<repo_map>\n{repo_map}\n</repo_map>"
         f"{_rules_block(rules)}"
+    )
+
+
+def planner_last_step_message() -> str:
+    return (
+        "This is your last step. Call submit_plan now with the best plan you can make from what "
+        "you have read; you cannot read more files."
     )
 
 

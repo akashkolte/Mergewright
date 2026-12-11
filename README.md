@@ -338,7 +338,7 @@ stateDiagram-v2
 | Coder | LLM | Changes the code, runs tests, and calls `finish`; it can say the plan is wrong (one replan) or dispute the test |
 | Validator | Code | Runs the full test suite and the frozen reproduction test, then the patch checks: tamper detector, diff size, files outside the plan, new dependencies, new lint problems |
 
-Any agent node can also end at `FAILED_BUDGET`, `FAILED_INFRA` (the model server fails after retries) or `FAILED_ERROR`. In `mergewright serve`, only `DONE` goes on to the `/approve` gate and the draft pull request; every other end state posts one comment with the reason.
+Any agent node can also end at `FAILED_BUDGET`, `FAILED_INFRA` (the model server fails after retries) or `FAILED_ERROR`. In `mergewright serve`, only `DONE` goes on to the `/approve` gate and the draft pull request; every other end state posts one comment with the reason (`TEST_DISPUTED` also shows the Coder's change, for information only).
 
 Base, the baseline, is the Coder ⇄ Validator loop alone; `mergewright graph` prints it.
 
@@ -367,7 +367,7 @@ No agent tool writes to GitHub. Only the service pushes the branch and opens the
 
 ## Run limits
 
-Set in `Limits` in [src/mergewright/config.py](src/mergewright/config.py): 50 model calls per run (shared by all agents), 3 gate test runs, 15 minutes per test run, 120 s per model call attempt (a timeout, connection error, 429 or 5xx is retried up to 2 more times with backoff, so one call can wait more than 6 minutes), 90 minutes per run (a safety stop; the step limit should end a run first). In `s2` also: 20 Tester steps, 6 Planner steps per plan, 1 replan, and at most 4 files in a plan. A run that hits a limit ends with `FAILED_BUDGET`, `FAILED_NO_FIX` or `PLAN_ONLY`. Every limit and where the code enforces it: [docs/architecture.md](docs/architecture.md) §3.5. The exit code is 0 for `DONE`, 1 for a failed run and 2 for a configuration error.
+Set in `Limits` in [src/mergewright/config.py](src/mergewright/config.py): 50 model calls per run (shared by all agents), 3 gate test runs, 15 minutes per test run, 120 s per model call attempt (a timeout, connection error, 429 or 5xx is retried up to 2 more times with backoff, so one call can wait more than 6 minutes), 90 minutes per run (a safety stop; the step limit should end a run first). In `s2` also: 20 Tester steps, 10 Planner steps per plan (told to submit on the last), 1 replan, and at most 4 files in a plan. A run that hits a limit ends with `FAILED_BUDGET`, `FAILED_NO_FIX` or `PLAN_ONLY`. Every limit and where the code enforces it: [docs/architecture.md](docs/architecture.md) §3.5. The exit code is 0 for `DONE`, 1 for a failed run and 2 for a configuration error.
 
 ## Run log
 

@@ -40,7 +40,7 @@ class Limits:
     # (docs/plans/phase-2.html, step 19).
     max_plan_files: int = 4
     rules_chars: int = 4_000  # the rules files' size, about 1,000 tokens
-    planner_max_steps: int = 6  # the Planner's share of max_steps, for each plan
+    planner_max_steps: int = 10  # the Planner's share of max_steps, for each plan; was 6
     max_replans: int = 1  # P2-16: the Planner runs again at most this often in one run
     replan_diff_chars: int = 4_000  # the rejected change's size in the Planner's evidence
 

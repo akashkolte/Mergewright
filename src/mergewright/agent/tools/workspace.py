@@ -96,11 +96,12 @@ def read_file(ws: Workspace, path: str, start: int | None = None, end: int | Non
 def search_code(
     ws: Workspace, pattern: str, glob: str = "*.py", path: str | None = None
 ) -> list[dict[str, Any]]:
-    """Return up to MAX_SEARCH_HITS lines that match a regular expression.
+    """Return up to MAX_SEARCH_HITS matches of a regular expression, one per line.
 
-    path limits the search to one file or folder. A long line (generated code, data) is cut to
-    MAX_SEARCH_LINE_CHARS: the conversation is sent again at every step, so one hit must be small.
-    If there are more matches, a last entry says so.
+    path limits the search to one file or folder. A long line (generated code, minified data) is
+    cut to MAX_SEARCH_LINE_CHARS around each match, and each match gets its own hit: the
+    conversation is sent again at every step, so one hit must be small, but a one-line file must
+    still show all its matches. If there are more matches, a last entry says so.
     """
     try:
         regex = re.compile(pattern)
@@ -110,13 +111,11 @@ def search_code(
     for file in _files_to_search(ws, glob, path):
         text = file.read_text(encoding="utf-8", errors="replace")
         for number, line in enumerate(text.splitlines(), start=1):
-            match = regex.search(line)
-            if match is None:
-                continue
-            if len(hits) == MAX_SEARCH_HITS:
-                note = f"only the first {MAX_SEARCH_HITS} matches are shown; "
-                return [*hits, {"note": note + "narrow the search with path or glob"}]
-            hits.append({"path": ws.relative(file), "line": number, "text": _cut_line(match)})
+            for shown in _shown_matches(regex, line):
+                if len(hits) == MAX_SEARCH_HITS:
+                    note = f"only the first {MAX_SEARCH_HITS} matches are shown; "
+                    return [*hits, {"note": note + "narrow the search with path or glob"}]
+                hits.append({"path": ws.relative(file), "line": number, "text": shown})
     return hits
 
 
@@ -146,11 +145,24 @@ def _files_to_search(ws: Workspace, glob: str, path: str | None) -> Iterator[Pat
                 yield file
 
 
-def _cut_line(match: re.Match[str]) -> str:
-    """The stripped line of a match. A long line is cut to a window centered on the match."""
+def _shown_matches(regex: re.Pattern[str], line: str) -> Iterator[str]:
+    """The text to show for the matches in a line: the line once if it is short; in a long line,
+    a window for each match that an earlier window does not already show."""
+    if len(line.strip()) <= MAX_SEARCH_LINE_CHARS:
+        if regex.search(line):
+            yield line.strip()
+        return
+    shown_to = 0
+    for match in regex.finditer(line):
+        if match.start() < shown_to:
+            continue
+        text, shown_to = _cut_line(match)
+        yield text
+
+
+def _cut_line(match: re.Match[str]) -> tuple[str, int]:
+    """A window of a long line centered on the match, and where the window ends in the line."""
     line = match.string.strip()
-    if len(line) <= MAX_SEARCH_LINE_CHARS:
-        return line
     indent = len(match.string) - len(match.string.lstrip())
     margin = max(MAX_SEARCH_LINE_CHARS - (match.end() - match.start()), 0) // 2
     start = min(match.start() - indent - margin, len(line) - MAX_SEARCH_LINE_CHARS)
@@ -158,7 +170,7 @@ def _cut_line(match: re.Match[str]) -> str:
     end = start + MAX_SEARCH_LINE_CHARS
     before = "[truncated] " if start > 0 else ""
     after = " [truncated]" if end < len(line) else ""
-    return before + line[start:end] + after
+    return before + line[start:end] + after, indent + end
 
 
 def edit_file(ws: Workspace, path: str, old: str, new: str) -> str:

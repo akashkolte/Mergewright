@@ -1,0 +1,316 @@
+diff --git a/dbtmetabase/parsers/dbt_manifest.py b/dbtmetabase/parsers/dbt_manifest.py
+index 0a1ca00..815805b 100644
+--- a/dbtmetabase/parsers/dbt_manifest.py
++++ b/dbtmetabase/parsers/dbt_manifest.py
+@@ -202,6 +202,15 @@ class DbtManifestReader(DbtReader):
+                     )
+                     continue
+ 
++                # Skip the incoming relationship tests, in which the fk_target_table is the model currently being read.
++                # Otherwise, the primary key of the current model would be (incorrectly) determined to be a foreign key.
++                if len(depends_on_nodes) == 2 and depends_on_nodes[1] != unique_id:
++                    logger().debug(
++                        "Skip this incoming relationship test, concerning nodes %s.",
++                        depends_on_nodes,
++                    )
++                    continue
++
+                 # Remove the current model from the list. Note, remove() only removes the first occurrence. This ensures
+                 # the logic also works for self referencing models.
+                 if len(depends_on_nodes) == 2 and unique_id in depends_on_nodes:
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..e9a0974
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,290 @@
++"""Reproduction tests for incoming relationship tests being read incorrectly.
++
++A dbt relationship test defined on model A, referring to model B, shows up in
++the child map of *both* models:
++
++* for A it is an outgoing test -> A.<column> is a foreign key pointing to B,
++* for B it is an incoming test -> it says nothing about B's columns at all.
++
++The manifest reader currently processes every relationship test found in the
++child map of the model being read, including the incoming ones. Because the
++test's ``column_name`` is a column of the model the test is defined on, an
++incoming test marks a column of the model currently being read as a foreign
++key whenever a column with the same name exists in both tables -- typically
++the primary key of the model being read.
++"""
++
++import json
++import tempfile
++import unittest
++from pathlib import Path
++from typing import List, Sequence
++
++from dbtmetabase.models.interface import DbtInterface
++from dbtmetabase.models.metabase import MetabaseColumn, MetabaseModel
++
++FIXTURE_MANIFEST = (
++    Path(__file__).parent / "fixtures" / "sample_project" / "target" / "manifest.json"
++)
++
++
++def find_model(models: Sequence[MetabaseModel], name: str) -> MetabaseModel:
++    for model in models:
++        if model.name == name:
++            return model
++    raise AssertionError(f"Model {name} not found in {[m.name for m in models]}")
++
++
++def find_column(model: MetabaseModel, name: str) -> MetabaseColumn:
++    for column in model.columns:
++        if column.name == name:
++            return column
++    raise AssertionError(
++        f"Column {name} not found on model {model.name} "
++        f"({[c.name for c in model.columns]})"
++    )
++
++
++def assert_no_foreign_key(testcase, column: MetabaseColumn, context: str):
++    testcase.assertIsNone(
++        column.semantic_type,
++        f"{context}: {column.name} must not be marked as a foreign key",
++    )
++    testcase.assertIsNone(
++        column.fk_target_table,
++        f"{context}: {column.name} must not have a foreign key target table",
++    )
++    testcase.assertIsNone(
++        column.fk_target_field,
++        f"{context}: {column.name} must not have a foreign key target field",
++    )
++
++
++def assert_foreign_key(
++    testcase, column: MetabaseColumn, table: str, field: str, context: str
++):
++    testcase.assertEqual(
++        column.semantic_type, "type/FK", f"{context}: {column.name} semantic type"
++    )
++    testcase.assertEqual(
++        column.fk_target_table, table, f"{context}: {column.name} fk target table"
++    )
++    testcase.assertEqual(
++        column.fk_target_field, field, f"{context}: {column.name} fk target field"
++    )
++
++
++def model_node(name: str, columns: List[dict]) -> dict:
++    """Builds a dbt manifest model node."""
++    return {
++        "unique_id": f"model.test.{name}",
++        "name": name,
++        "alias": name,
++        "resource_type": "model",
++        "database": "test",
++        "schema": "public",
++        "config": {"materialized": "table"},
++        "tags": [],
++        "meta": {},
++        "description": f"The {name} model",
++        "columns": {
++            column["name"]: {
++                "name": column["name"],
++                "description": column.get("description", ""),
++                "meta": {},
++            }
++            for column in columns
++        },
++    }
++
++
++def relationship_test_node(
++    unique_id: str,
++    defined_on: str,
++    column_name: str,
++    to: str,
++    field: str,
++    depends_on: List[str],
++) -> dict:
++    """Builds a dbt manifest relationship test node.
++
++    ``depends_on`` lists the referenced (foreign key target) model first and
++    the model the test is defined on second, mirroring real dbt manifests.
++    """
++    return {
++        "unique_id": unique_id,
++        "name": unique_id.split(".")[-1],
++        "alias": unique_id.split(".")[-1],
++        "resource_type": "test",
++        "database": "test",
++        "schema": "public_dbt_test__audit",
++        "config": {"materialized": "table"},
++        "tags": ["schema"],
++        "meta": {},
++        "description": "",
++        "columns": {},
++        "column_name": column_name,
++        "test_metadata": {
++            "name": "relationships",
++            "kwargs": {
++                "to": to,
++                "field": field,
++                "column_name": column_name,
++                "model": f"{{{{ ref('{defined_on}') }}}}",
++            },
++        },
++        "depends_on": {"macros": [], "nodes": list(depends_on)},
++    }
++
++
++class TestIncomingRelationshipTestsAreSkipped(unittest.TestCase):
++    """Only outgoing relationship tests may mark foreign keys."""
++
++    def test_fixture_incoming_relationship_test_is_skipped(self):
++        """The customers primary key must not become a FK to orders.
++
++        The sample project has a single relationship test, defined on the
++        orders model: orders.customer_id -> customers.customer_id. Read from
++        the orders model it is outgoing (correct FK); read from the customers
++        model it is incoming and must be ignored.
++        """
++        interface = DbtInterface(
++            database="test",
++            schema="public",
++            manifest_path=str(FIXTURE_MANIFEST),
++        )
++        models = interface.parser.read_models()[0]
++
++        # Outgoing relationship test: orders.customer_id -> customers.customer_id
++        orders = find_model(models, "orders")
++        assert_foreign_key(
++            self,
++            find_column(orders, "CUSTOMER_ID"),
++            table="PUBLIC.CUSTOMERS",
++            field="CUSTOMER_ID",
++            context="outgoing test on orders",
++        )
++
++        # The very same test seen from the customers model is incoming and
++        # must be skipped: customers.customer_id is not a foreign key.
++        customers = find_model(models, "customers")
++        assert_no_foreign_key(
++            self,
++            find_column(customers, "CUSTOMER_ID"),
++            context="incoming test seen from customers",
++        )
++
++    def test_incoming_relationship_test_does_not_mark_column_as_foreign_key(self):
++        """Incoming tests must be skipped, outgoing ones must still be used."""
++        relationships_orders_user_id = (
++            "test.test.relationships_orders_user_id__user_id__ref_users_"
++        )
++        relationships_shipments_order_id = (
++            "test.test.relationships_shipments_order_id__order_id__ref_orders_"
++        )
++
++        manifest = {
++            "nodes": {
++                "model.test.users": model_node(
++                    "users",
++                    columns=[
++                        {"name": "user_id", "description": "Primary key"},
++                        {"name": "email", "description": "Email address"},
++                    ],
++                ),
++                "model.test.orders": model_node(
++                    "orders",
++                    columns=[
++                        {"name": "order_id", "description": "Primary key"},
++                        {"name": "user_id", "description": "Foreign key to users"},
++                    ],
++                ),
++                "model.test.shipments": model_node(
++                    "shipments",
++                    columns=[
++                        {"name": "shipment_id", "description": "Primary key"},
++                        {"name": "order_id", "description": "Foreign key to orders"},
++                    ],
++                ),
++                # Outgoing from orders: orders.user_id -> users.user_id
++                relationships_orders_user_id: relationship_test_node(
++                    unique_id=relationships_orders_user_id,
++                    defined_on="orders",
++                    column_name="user_id",
++                    to="ref('users')",
++                    field="user_id",
++                    depends_on=["model.test.users", "model.test.orders"],
++                ),
++                # Outgoing from shipments: shipments.order_id -> orders.order_id
++                relationships_shipments_order_id: relationship_test_node(
++                    unique_id=relationships_shipments_order_id,
++                    defined_on="shipments",
++                    column_name="order_id",
++                    to="ref('orders')",
++                    field="order_id",
++                    depends_on=["model.test.orders", "model.test.shipments"],
++                ),
++            },
++            "sources": {},
++            "child_map": {
++                "model.test.users": [relationships_orders_user_id],
++                "model.test.orders": [
++                    relationships_orders_user_id,
++                    relationships_shipments_order_id,
++                ],
++                "model.test.shipments": [relationships_shipments_order_id],
++                relationships_orders_user_id: [],
++                relationships_shipments_order_id: [],
++            },
++        }
++
++        with tempfile.TemporaryDirectory() as tmp:
++            manifest_path = Path(tmp) / "manifest.json"
++            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
++            interface = DbtInterface(
++                database="test",
++                schema="public",
++                manifest_path=str(manifest_path),
++            )
++            models = interface.parser.read_models()[0]
++
++        # Outgoing test on orders: orders.user_id -> users.user_id
++        orders = find_model(models, "orders")
++        assert_foreign_key(
++            self,
++            find_column(orders, "USER_ID"),
++            table="PUBLIC.USERS",
++            field="USER_ID",
++            context="outgoing test on orders",
++        )
++
++        # Incoming test (defined on shipments): orders.order_id is a primary
++        # key, not a foreign key pointing at shipments.
++        assert_no_foreign_key(
++            self,
++            find_column(orders, "ORDER_ID"),
++            context="incoming test from shipments seen from orders",
++        )
++
++        # Incoming test (defined on orders): users.user_id is a primary key,
++        # not a foreign key pointing at orders.
++        users = find_model(models, "users")
++        assert_no_foreign_key(
++            self,
++            find_column(users, "USER_ID"),
++            context="incoming test from orders seen from users",
++        )
++
++        # Outgoing test on shipments: shipments.order_id -> orders.order_id
++        shipments = find_model(models, "shipments")
++        assert_foreign_key(
++            self,
++            find_column(shipments, "ORDER_ID"),
++            table="PUBLIC.ORDERS",
++            field="ORDER_ID",
++            context="outgoing test on shipments",
++        )
++
++
++if __name__ == "__main__":
++    unittest.main()

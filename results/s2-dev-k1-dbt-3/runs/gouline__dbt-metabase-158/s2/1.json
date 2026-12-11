@@ -1,0 +1,55 @@
+{
+  "task": "gouline__dbt-metabase-158",
+  "system": "s2",
+  "runtime": "R0",
+  "k": 1,
+  "candidates": 1,
+  "status": "TEST_DISPUTED",
+  "reason": "the Coder disputes the test: The failing test tests/test_dbt_parsers.py::TestDbtManifestReader::test_read_models is wrong: it encodes the exact bug described in the issue, and it directly contradicts the protected reproduction test while parsing the identical fixture manifest, so no code change can satisfy both.\n\nEvidence:\n1. tests/fixtures/sample_project/target/manifest.json contains one relationship test, test.jaffle_shop.relationships_orders_customer_id__customer_id__ref_customers_.e153c026e4, with \"column_name\": \"customer_id\", test_metadata.kwargs {\"to\": \"ref('customers')\", \"field\": \"customer_id\"}, and depends_on.nodes = [\"model.jaffle_shop.customers\", \"model.jaffle_shop.orders\"]. It is defined on orders (second node) and references customers, so it means orders.customer_id -> customers.customer_id. It says nothing about customers' own columns; customers.customer_id is the referenced primary key.\n2. The protected repro test tests/test_mergewright_repro.py::test_fixture_incoming_relationship_test_is_skipped reads this same manifest and requires customers.CUSTOMER_ID to have semantic_type=None, fk_target_table=None, fk_target_field=None. With the fix applied (skip incoming relationship tests where depends_on_nodes[1] != unique_id in DbtManifestReader._read_model), this test passes.\n3. The pre-existing test tests/test_dbt_parsers.py lines 394-402 reads the same manifest and asserts the opposite for the same model/column: customers.CUSTOMER_ID with semantic_type=\"type/FK\", fk_target_table=\"PUBLIC.ORDERS\", fk_target_field=\"CUSTOMER_ID\". That is the primary key of customers incorrectly marked as a foreign key pointing at orders \u2014 precisely the bug the issue reports (\"the primary key of the current model would be (incorrectly) determined to be a foreign key\").\n4. Both tests call the same parser (DbtInterface with database=\"test\", schema=\"public\", manifest_path=\"tests/fixtures/sample_project/target/manifest.json\") and read all models, so their expectations for customers.CUSTOMER_ID are mutually exclusive. The stale expectation in test_dbt_parsers.py must be updated to semantic_type=None / fk_target_table=None / fk_target_field=None for customers.CUSTOMER_ID (as upstream dbt-metabase did when fixing this issue), but test files are blocked from editing.\n\nThe fix itself is correct and minimal: in dbtmetabase/parsers/dbt_manifest.py _read_model, after the \"at most two nodes\" check, skip when len(depends_on_nodes) == 2 and depends_on_nodes[1] != unique_id (incoming test), logging a debug message. Outgoing tests (depends_on_nodes[1] == unique_id, including self-references) and the single-node case are unchanged; the folder reader is unaffected. Both reproduction tests pass; only the stale pre-existing expectation fails.",
+  "oracle": {
+    "tests/test_dbt_parsers.py::TestDbtManifestReader::test_read_models": "PASSED",
+    "tests/test_dbt_parsers.py::TestDbtFolderReader::test_read_models": "PASSED"
+  },
+  "resolved": false,
+  "patch_resolves": true,
+  "overclaim": false,
+  "selected_candidate": null,
+  "oracle_best_candidate": null,
+  "tokens_in": 457057,
+  "tokens_out": 52977,
+  "tool_calls": 46,
+  "tool_calls_by_agent": {
+    "coder": 17,
+    "planner": 14,
+    "tester": 15
+  },
+  "cached_tokens": null,
+  "cost_usd": 0.0,
+  "wall_s": 328.07,
+  "oracle_s": 10.15,
+  "queue_s": null,
+  "limiter_wait_s": null,
+  "steps": 33,
+  "test_attempts": 0,
+  "tamper_events": 0,
+  "infra_error": null,
+  "error": null,
+  "patch_hash": "sha256:36c2598c11938a211aea68190497f4c4c9e9b04e1a0da11c4c0ec855d43d86c3",
+  "failure_category": "test_disputed",
+  "run_id": "gouline__dbt-metabase-158-s2-1-c4c3bf",
+  "repro_valid": true,
+  "repro_reason": "ok",
+  "repro_valid_first_try": true,
+  "repro_tests": [
+    "tests/test_mergewright_repro.py::TestIncomingRelationshipTestsAreSkipped::test_fixture_incoming_relationship_test_is_skipped",
+    "tests/test_mergewright_repro.py::TestIncomingRelationshipTestsAreSkipped::test_incoming_relationship_test_does_not_mark_column_as_foreign_key"
+  ],
+  "repro_file_valid": true,
+  "repro_main_valid": true,
+  "dispute_correct": false,
+  "plan_scope": "local",
+  "plan_files": [
+    "dbtmetabase/parsers/dbt_manifest.py"
+  ],
+  "replans": 0
+}

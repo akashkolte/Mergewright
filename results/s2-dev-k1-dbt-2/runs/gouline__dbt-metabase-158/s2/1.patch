@@ -1,0 +1,82 @@
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..4165d64
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,76 @@
++"""Reproduction test: incoming relationship tests are read incorrectly.
++
++When the manifest parser reads a model (say ``customers``), it walks *all*
++relationship tests among that model's children.  That includes relationship
++tests declared on *other* models which merely reference the model currently
++being read (incoming tests, where the ``fk_target_table`` is the model being
++read).  Those incoming tests must be skipped: otherwise the primary key of the
++model being read is wrongly determined to be a foreign key, whenever a field
++with the same name exists in both tables.
++
++Fixture layout (tests/fixtures/sample_project):
++
++* ``orders.customer_id`` has an outgoing relationship test to
++  ``customers.customer_id`` (orders is the child/FK side).
++* ``customers`` is therefore listed in the ``child_map`` of that very test, so
++  while reading ``customers`` the parser sees the test as well and, because
++  ``customers`` also has a ``customer_id`` column, marks that primary key as a
++  foreign key pointing at ``orders``.
++"""
++
++import unittest
++
++from dbtmetabase.models.interface import DbtInterface
++
++
++class TestManifestRelationshipDirection(unittest.TestCase):
++    def setUp(self):
++        """Must specify dbt manifest path"""
++        self.interface = DbtInterface(
++            database="test",
++            schema="public",
++            manifest_path="tests/fixtures/sample_project/target/manifest.json",
++        )
++
++    def _read_column(self, model_name: str, column_name: str):
++        models, _ = self.interface.parser.read_models()
++        model = next(m for m in models if m.name == model_name)
++        return next(c for c in model.columns if c.name == column_name)
++
++    def test_incoming_relationship_test_is_not_treated_as_foreign_key(self):
++        """The primary key of the model being read must not become a foreign key.
++
++        Table A (``customers``) is the model currently being read.  The only
++        relationship test in the project is declared on table B (``orders``)
++        and refers to table A, i.e. it is an *incoming* relationship test for
++        A.  It must be skipped, so ``customers.customer_id`` -- the primary key
++        of A -- must not be marked as a foreign key towards ``orders``.
++        """
++        column = self._read_column("customers", "CUSTOMER_ID")
++
++        self.assertIsNone(
++            column.semantic_type,
++            "Primary key of the model being read must not be marked as type/FK "
++            "due to an incoming relationship test declared on another model",
++        )
++        self.assertIsNone(
++            column.fk_target_table,
++            "Primary key of the model being read must not get a fk_target_table "
++            "from an incoming relationship test declared on another model",
++        )
++        self.assertIsNone(
++            column.fk_target_field,
++            "Primary key of the model being read must not get a fk_target_field "
++            "from an incoming relationship test declared on another model",
++        )
++
++        # The outgoing relationship test (declared on orders, pointing at
++        # customers) must still be honoured after the fix.
++        outgoing = self._read_column("orders", "CUSTOMER_ID")
++        self.assertEqual(outgoing.semantic_type, "type/FK")
++        self.assertEqual(outgoing.fk_target_table, "PUBLIC.CUSTOMERS")
++        self.assertEqual(outgoing.fk_target_field, "CUSTOMER_ID")
++
++
++if __name__ == "__main__":
++    unittest.main()

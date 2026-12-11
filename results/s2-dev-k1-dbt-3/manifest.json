@@ -1,0 +1,79 @@
+{
+  "eval_id": "s2-dev-k1-dbt-3",
+  "split": "dev",
+  "system": "s2",
+  "fixes": true,
+  "runtime": "R0",
+  "k": 1,
+  "n": 1,
+  "seed": null,
+  "temperature": 0,
+  "model": {
+    "requested": "zai-org/GLM-5.3-Flash",
+    "served": [
+      "zai-org/GLM-5.3-Flash"
+    ]
+  },
+  "price": {
+    "input_per_mtok": 0.0,
+    "output_per_mtok": 0.0
+  },
+  "started_at": "2026-12-11T18:12:59Z",
+  "finished_at": "2026-12-11T18:18:48Z",
+  "git": {
+    "sha": "3a6d5fd4e8bb33763d088d15c5f4b1405e566794",
+    "dirty": true
+  },
+  "versions": {
+    "python": "3.12.16",
+    "mergewright": "0.1.0",
+    "langgraph": "1.2.20",
+    "openai": "3.49.0",
+    "pydantic": "2.14.3"
+  },
+  "prompt_hash": "sha256:a0dc3c1545c7d70e692e99af9b43b65aa4c2ebc8ec9f119d248c6b298b643609",
+  "caps": {
+    "max_steps": 50,
+    "max_test_attempts": 3,
+    "tool_timeout_s": 900.0,
+    "llm_timeout_s": 120.0,
+    "wall_clock_s": 5400.0,
+    "tester_max_steps": 20,
+    "repro_tries": 2,
+    "repro_runs": 3,
+    "repo_map_chars": 8000,
+    "max_plan_files": 4,
+    "rules_chars": 4000,
+    "planner_max_steps": 10,
+    "max_replans": 1,
+    "replan_diff_chars": 4000,
+    "max_same_calls": 3,
+    "ledger_chars": 2000,
+    "max_diff_lines": 156,
+    "lint_timeout_s": 120.0
+  },
+  "tasks": {
+    "gouline__dbt-metabase-158": {
+      "image": "swerebench/sweb.eval.x86_64.gouline_1776_dbt-metabase-158@sha256:f6b02562c5526b4f8928b5f5b6507c5086526e6774adf09bad3a056d06be5b29",
+      "image_id": "sha256:f6b02562c5526b4f8928b5f5b6507c5086526e6774adf09bad3a056d06be5b29",
+      "fingerprint": "sha256:befa5897c1fe7b34d4f16b6ed283d25b0726e1e0b71f1b161e7c2c873b02c365",
+      "resources": {
+        "cpus": 2.0,
+        "mem_floor_mb": 1024,
+        "mem_ceiling_mb": 4096,
+        "pids": 512
+      },
+      "timeout_s": 1800
+    }
+  },
+  "invocations": [
+    {
+      "started_at": "2026-12-11T18:12:59Z",
+      "finished_at": "2026-12-11T18:18:48Z",
+      "jobs": 1,
+      "tasks": [
+        "gouline__dbt-metabase-158"
+      ]
+    }
+  ]
+}

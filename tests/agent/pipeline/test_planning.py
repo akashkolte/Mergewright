@@ -34,7 +34,21 @@ from tests.agent.pipeline.helpers import (
 from tests.fakes import LocalSandbox
 
 
-def run_planner(repo: Path, replies: list[LLMResponse], limits: Limits | None = None):
+class RecordingLLM(ScriptedLLM):
+    """A ScriptedLLM that keeps the names of the tools offered at each call, and its messages."""
+
+    def __init__(self, replies: list[LLMResponse]):
+        super().__init__(replies)
+        self.offered: list[list[str]] = []
+        self.last_messages: list[dict] = []
+
+    def complete(self, messages, tools):
+        self.offered.append([tool["function"]["name"] for tool in tools])
+        self.last_messages = messages
+        return super().complete(messages, tools)
+
+
+def run_planner(repo: Path, replies: list[LLMResponse], limits: Limits | None = None, llm=None):
     """Run the Planner part on a valid Tester result, node by node as the edges route it.
 
     Stops at END or where a local plan goes to the Coder. Returns the state and the log events.
@@ -43,8 +57,8 @@ def run_planner(repo: Path, replies: list[LLMResponse], limits: Limits | None = 
     (repo / "AGENTS.md").write_text("Keep functions short.\n")
     log = RunLog(repo.parent / "run.jsonl", echo=None)
     deps = AgentDeps(
-        llm=ScriptedLLM(replies), workspace=Workspace(repo), log=log, sandbox=LocalSandbox(repo),
-        limits=limits, test_command=COMMAND,
+        llm=llm or ScriptedLLM(replies), workspace=Workspace(repo), log=log,
+        sandbox=LocalSandbox(repo), limits=limits, test_command=COMMAND,
     )  # fmt: skip
     planner, started = planner_deps(deps), deps.clock()
     state = initial_planner_state("add ignores its second argument", repo, limits)
@@ -145,6 +159,25 @@ def test_two_invalid_or_missing_plans_end_failed_error(repo: Path):
     assert final["reason"] == (
         "no valid plan after 2 tries: the Planner's reply did not call submit_plan"
     )
+
+
+def test_the_planner_is_told_its_step_budget(repo: Path):
+    final, _ = run_planner(repo, [submit_plan()], Limits(planner_max_steps=7))
+
+    assert "You have 7 steps" in final["messages"][1]["content"]
+
+
+def test_on_its_last_step_the_planner_is_offered_only_submit_plan(repo: Path):
+    read = call("read_file", path="pkg/__init__.py")
+    llm = RecordingLLM([read, submit_plan()])
+
+    final, _ = run_planner(repo, [], Limits(planner_max_steps=2), llm=llm)
+
+    assert (final["status"], final["scope"]) == ("RUNNING", "local")
+    assert llm.offered[0] == ["read_file", "search_code", "submit_plan"]
+    assert llm.offered[1] == ["submit_plan"]
+    assert "last step" in llm.last_messages[-1]["content"]
+    assert llm.last_messages[-1]["role"] == "user"
 
 
 def test_at_its_step_cap_the_planner_ends_failed_error_with_no_retry(repo: Path):

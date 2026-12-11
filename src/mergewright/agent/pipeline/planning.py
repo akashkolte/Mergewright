@@ -41,6 +41,7 @@ from mergewright.agent.prompts import (
     coder_plan_message,
     new_plan_message,
     plan_retry_message,
+    planner_last_step_message,
     planner_message,
     replan_message,
     s0_coder_message,
@@ -126,7 +127,7 @@ def start_planner_step(state: PlannerState, deps: AgentDeps) -> dict[str, Any]:
         deps.log.event("canary_leaked", agent="planner", repo_map=map_leaked, rules=rules_leaked)
     message = planner_message(
         state["issue"], state["repro_path"], state["repro_test_ids"], state["repro_output"],
-        repo, rules,
+        repo, rules, deps.limits.planner_max_steps,
     )  # fmt: skip
     system = PLANNER_SYSTEM_PROMPT if state["repro_path"] else S0_PLANNER_SYSTEM_PROMPT
     return {
@@ -140,16 +141,21 @@ def start_planner_step(state: PlannerState, deps: AgentDeps) -> dict[str, Any]:
 
 
 def planner_step(state: PlannerState, planner: AgentDeps, started: float) -> dict[str, Any]:
-    """One Planner LLM call: the shared agent node, except at the Planner's own step cap.
+    """One Planner LLM call: the shared agent node, except near the Planner's own step cap.
 
-    At that cap the plan check ends the run, with no retry. The run's other caps (the wall
-    clock, max_steps) still end the run as FAILED_BUDGET.
+    On its last step the Planner is told so and offered only submit_plan, so that it plans from
+    what it has read instead of reading on. At the cap the plan check ends the run, with no
+    retry. The run's other caps (the wall clock, max_steps) still end the run as FAILED_BUDGET.
     """
     within_clock = planner.clock() - started <= planner.limits.wall_clock_s
     used = state["steps"] - state["planner_first_step"]
     if used >= planner.limits.planner_max_steps and within_clock:
         planner.log.event("planner_step_cap", steps=state["steps"])
         return {"planner_out_of_steps": True}
+    if used == planner.limits.planner_max_steps - 1:
+        last = {"role": "user", "content": planner_last_step_message()}
+        state = {**state, "messages": [*state["messages"], last]}
+        return coder_step(state, replace(planner, tools=("submit_plan",)), started)
     return coder_step(state, planner, started)
 
 

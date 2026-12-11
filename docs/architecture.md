@@ -229,7 +229,7 @@ missing), MINIMUM (no result, but the user is told why and where to go), and REF
 | `DONE` | Tests pass, the Tester's test passes, the checks pass | The diff in a comment; a draft PR after `/approve` | FULL (after a human approves) |
 | `PLAN_ONLY` | The fix is too big for a run without a human | The plan (files, cause, change) in a comment | PARTIAL |
 | `NOT_REPRODUCED` | No test could show the bug | A comment with the check's reason | REFUSAL (abstains, writes no fix) |
-| `TEST_DISPUTED` | The Coder says the reproduction test is wrong | A comment with the Coder's reason | REFUSAL (abstains) |
+| `TEST_DISPUTED` | The Coder says the reproduction test is wrong | A comment with the Coder's reason and its change, for information only (it cannot be approved) | REFUSAL (abstains) |
 | `FAILED_POLICY` | A safety rule fired: tampering or a leak | A comment with the rule that fired | REFUSAL (blocked) |
 | `FAILED_NO_FIX` | Attempts or the replan were used up | A comment: what was tried, why it stopped | MINIMUM |
 | `FAILED_BUDGET` | Step cap (50) or wall clock (90 min) reached | A comment with the cap that was hit | MINIMUM |
@@ -237,7 +237,9 @@ missing), MINIMUM (no result, but the user is told why and where to go), and REF
 | `FAILED_ERROR` | Any other error, or no valid plan | A comment with the error | MINIMUM |
 
 In `mergewright serve`, only `DONE` goes on to the approval gate. Every other end state ends the
-service run at once with one status comment (`GitHubService` in `github/service.py`).
+service run at once with one status comment (`GitHubService` in `github/service.py`). A
+`TEST_DISPUTED` comment also shows the Coder's change, which a maintainer can use after fixing
+the test; the canary check on the diff still applies.
 
 ### The service run: approval gate states
 
@@ -275,7 +277,7 @@ an agent cannot call a tool of another agent, even if the model asks for it.
 | Agent | Job | Tools it may call | Step cap |
 | --- | --- | --- | --- |
 | Tester | Write one test file that fails because of the bug | `read_file`, `search_code`, `run_tests`, `write_repro_test`, `submit_test` | 20 (`tester_max_steps`) |
-| Planner | Find the cause, submit a plan | `read_file`, `search_code`, `submit_plan` | 6 per plan (`planner_max_steps`) |
+| Planner | Find the cause, submit a plan | `read_file`, `search_code`, `submit_plan` | 10 per plan (`planner_max_steps`; 6 in the committed evals); the last step offers only `submit_plan` |
 | Coder | Change the code until the tests pass | `read_file`, `search_code`, `edit_file`, `run_tests`, `finish`, `dispute_test`, `plan_wrong` | the rest of the run's 50 |
 
 All agents share one step budget of 50 LLM calls per run (`max_steps`). The count is never reset
@@ -292,7 +294,7 @@ agent's list, and arguments that fail the schema (the message lists the valid ar
 | Tool | Input | Output | Error cases (returned as `ok: false`) |
 | --- | --- | --- | --- |
 | `read_file` | `path`; optional `start`, `end` (1-based lines) | The lines with numbers; at most 400 lines and 200 KB, with a note when cut | Absolute path or path outside the repository (symlinks too); file not found; binary file; `start` past the end |
-| `search_code` | `pattern` (Python regex); `glob` (default `*.py`); optional `path` | JSON: up to 50 matches with `path`, `line` and `text` (at most 300 characters each), with a note when cut | Invalid regex; path not found or outside the repository |
+| `search_code` | `pattern` (Python regex); `glob` (default `*.py`); optional `path` | JSON: up to 50 matches with `path`, `line` and `text` (at most 300 characters each); a long line gives one hit per match, so a one-line file (minified JSON) shows all its matches; a note when cut | Invalid regex; path not found or outside the repository |
 | `edit_file` | `path`; `old` (exact text, must occur once); `new` | `edited <path>: replaced N line(s)` | Protected path (tests, pytest config, `.git`, `.github`); file not found (it cannot create files); empty `old`; `old` not found (with a whitespace hint); `old` found more than once |
 | `write_repro_test` | `path` (must end in `test_mergewright_repro.py`); `content` | `wrote <path> (N lines)` | `..` in the path; another file name; a second file in another folder; a folder that holds no tests; content over 200 KB |
 | `run_tests` | `test_ids`: test files or node ids (empty: the whole suite) | Passed and failed counts, up to 20 failing ids, the log tail | Not a test file or node id. A timeout is `ok: true` with "timed out; run fewer tests" |
@@ -376,7 +378,7 @@ to a person. No limit in Mergewright lives only in a prompt.
 | LLM calls per run | 50 | `Limits.max_steps`, checked in `coder_step` (`graph.py`) | Hard |
 | Wall clock per run | 5,400 s | `Limits.wall_clock_s`, checked in `coder_step` | Hard |
 | Validator attempts | 3 | `Limits.max_test_attempts`, `reject_attempt` | Hard |
-| Tester / Planner steps | 20 / 6 | `tester_max_steps`, `planner_max_steps` | Hard |
+| Tester / Planner steps | 20 / 10 (6 in the committed evals) | `tester_max_steps`, `planner_max_steps` | Hard |
 | Tester tries, Planner tries, replans | 2, 2, 1 | `repro_tries`, `PLAN_TRIES`, `max_replans` | Hard |
 | One test run / one LLM call | 900 s / 120 s | `tool_timeout_s`, `llm_timeout_s` | Hard |
 | Files in a plan | 4 | `max_plan_files`, `scope_reasons` | Hard (ends `PLAN_ONLY`) |

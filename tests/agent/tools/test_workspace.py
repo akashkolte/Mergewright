@@ -150,6 +150,25 @@ def test_search_code_cut_shows_the_start_of_a_match_over_the_limit(buggy_calc: P
     assert hit["text"].startswith("[truncated] needlen")
 
 
+def test_search_code_shows_every_match_in_a_long_line(buggy_calc: Path):
+    # Minified JSON is one line: each match needs its own hit, not only the first.
+    items = ", ".join(f'"key{i}": "' + "v" * 400 + '"' for i in range(3))
+    (buggy_calc / "data.json").write_text("{" + items + "}\n")
+
+    hits = search_code(Workspace(buggy_calc), r'"key\d"', glob="*.json")
+
+    assert [h["line"] for h in hits] == [1, 1, 1]
+    assert [f'"key{i}"' in h["text"] for i, h in enumerate(hits)] == [True, True, True]
+
+
+def test_search_code_shows_a_match_inside_an_earlier_window_once(buggy_calc: Path):
+    (buggy_calc / "table.py").write_text("a" * 1_000 + "needle needle" + "b" * 1_000 + "\n")
+
+    (hit,) = search_code(Workspace(buggy_calc), "needle")
+
+    assert "needle needle" in hit["text"]
+
+
 @pytest.mark.parametrize("extra", [0, 1])
 def test_search_code_says_when_matches_are_left_out(buggy_calc: Path, extra: int):
     (buggy_calc / "many.py").write_text("needle\n" * (MAX_SEARCH_HITS + extra))

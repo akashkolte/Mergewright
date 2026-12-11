@@ -53,7 +53,7 @@ from mergewright.llm import LLMClient
 from mergewright.sandbox.docker import GIT
 
 RUNNING, APPROVED, REJECTED, PR_OPENED = "RUNNING", "APPROVED", "REJECTED", "PR_OPENED"
-FAILED, FAILED_POLICY = "FAILED", "FAILED_POLICY"
+FAILED, FAILED_POLICY, TEST_DISPUTED = "FAILED", "FAILED_POLICY", "TEST_DISPUTED"
 ACTIVE = frozenset({RUNNING, AWAITING_APPROVAL, APPROVED})
 BOT_IDENTITY = [
     "-c",
@@ -212,7 +212,9 @@ class DemoService:
             run_id=run.run_id,
             echo=self._log,
         )
-        if result.status != "DONE":
+        if result.status == TEST_DISPUTED and result.diff.strip():
+            self._finish_disputed(run, result.reason, result.diff)
+        elif result.status != "DONE":
             self._finish(run, result.status, result.reason)
         elif not result.diff.strip():
             self._finish(run, FAILED, "The agent finished without changing any file.")
@@ -324,10 +326,23 @@ class DemoService:
         body = status_body(run.run_id, status, reason, diff, pr_url)
         self._github.post_comment(run.trigger.repo, run.trigger.issue, run.run_id, body)
 
-    def _finish(self, run: Run, status: str, reason: str) -> None:
+    def _finish(self, run: Run, status: str, reason: str, diff: str = "") -> None:
         run.state = status
-        self._post(run, status, reason)
+        self._post(run, status, reason, diff)
         self._log(f"{run.trigger.repo}#{run.trigger.issue}: run {run.run_id} {status}: {reason}")
+
+    def _finish_disputed(self, run: Run, reason: str, diff: str) -> None:
+        """TEST_DISPUTED: show the Coder's change for information, so a maintainer who fixes the
+        test does not have to find the fix again. It cannot be approved: the run never waits, and
+        the change did not pass the Validator. The runner has already withheld a diff with the
+        canary in it."""
+        note = (
+            "The change below is for information only and cannot be approved: it did not pass "
+            "the checks, because a test must change first. Fix the test, then run again."
+        )
+        if len(status_body(run.run_id, TEST_DISPUTED, f"{reason}\n\n{note}", diff)) > COMMENT_LIMIT:
+            diff, note = "", "The change is not shown: it is over GitHub's comment size limit."
+        self._finish(run, TEST_DISPUTED, f"{reason}\n\n{note}", diff)
 
     def _guarded(self, run: Run, step: Callable[[Run], None]) -> None:
         """Run a step; on any error, end the run as FAILED and say so on the issue."""

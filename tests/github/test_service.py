@@ -203,6 +203,29 @@ def test_failed_run_reports_its_status_and_asks_for_no_approval(world):
     assert git.pushes() == [] and fake.pulls == []
 
 
+def test_a_disputed_run_shows_its_diff_but_cannot_be_approved(world):
+    service, fake, git, agent = world
+    agent.status = "TEST_DISPUTED"
+
+    service.handle("issues", "d1", LABELED)
+    service.handle("issue_comment", "d2", said("alice", "/approve"))
+
+    body = status_comment(fake)
+    assert "TEST_DISPUTED" in body and DIFF.strip() in body
+    assert "for information" in body and "Reply `/approve`" not in body
+    assert git.pushes() == [] and fake.pulls == []
+
+
+@pytest.mark.parametrize("status", ["NOT_REPRODUCED", "PLAN_ONLY", "FAILED_BUDGET"])
+def test_other_end_states_show_no_diff(world, status):
+    service, fake, _, agent = world
+    agent.status = status
+
+    service.handle("issues", "d1", LABELED)
+
+    assert DIFF.strip() not in status_comment(fake)
+
+
 def test_approve_counts_only_after_the_diff_comment_is_written(world, monkeypatch):
     service, fake, git, _ = world
     post = service._github.post_comment
