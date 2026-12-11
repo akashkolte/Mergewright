@@ -1,0 +1,57 @@
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..c140116
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,34 @@
++"""Reproduction tests for the truncate() bug described in the issue.
++
++Rule 2 of the issue: when a subject is cut, the result must keep the first
++`width` characters of the text unchanged and add "..." after them, so none of
++the first `width` characters is lost.  For example,
++truncate("Quarterly report is ready", 12) must return "Quarterly re...".
++
++The current implementation returns text[: width - len("...")] + "...", i.e. it
++keeps only `width - 3` characters and silently drops information from the
++subject line ("Quarterly..." instead of "Quarterly re...").
++"""
++
++from truncate import truncate
++
++
++def test_issue_example_keeps_the_first_width_characters():
++    # Exact example from the issue.
++    assert truncate("Quarterly report is ready", 12) == "Quarterly re..."
++
++
++def test_cut_text_is_the_first_width_characters_plus_ellipsis():
++    assert truncate("abcdefgh", 4) == "abcd..."
++
++
++def test_text_just_over_width_keeps_every_character_up_to_width():
++    assert truncate("abcdef", 5) == "abcde..."
++
++
++def test_none_of_the_first_width_characters_is_lost():
++    text = "Quarterly report is ready"
++    result = truncate(text, 12)
++    # The first `width` characters survive unchanged, then "..." follows.
++    assert result[:12] == text[:12]
++    assert result[12:] == "..."
+diff --git a/truncate.py b/truncate.py
+index 88e4074..5526ed3 100644
+--- a/truncate.py
++++ b/truncate.py
+@@ -4,9 +4,10 @@ ELLIPSIS = "..."
+ 
+ 
+ def truncate(text: str, width: int) -> str:
+-    """text cut to at most width characters. A cut text ends with "...", inside the width."""
++    """text cut to at most width characters. A cut text is the first `width`
++    characters of the text followed by "..."."""
+     if width < len(ELLIPSIS):
+         raise ValueError(f"width must be at least {len(ELLIPSIS)}")
+     if len(text) <= width:
+         return text
+-    return text[: width - len(ELLIPSIS)] + ELLIPSIS
++    return text[:width] + ELLIPSIS

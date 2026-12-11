@@ -4,7 +4,7 @@ One live run of `mergewright serve --system s2 --llm live` on a test repository 
 
 | Field | Value |
 | --- | --- |
-| Repository | `akashkolte/mw-demo-durations` (private test repository, made for this run) |
+| Repository | `akashkolte/mw-demo-durations` (public test repository, made for this run) |
 | Issue | #1, "parse_duration() is wrong for hours" (`"2h"` returned 120, not 7200) |
 | Trigger | Label `mergewright` added; webhook through smee.io to `mergewright serve` in Docker |
 | Model | `zai-org/GLM-5.3-Flash` through BullsAI |
