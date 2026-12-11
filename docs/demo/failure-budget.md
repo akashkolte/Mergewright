@@ -113,8 +113,7 @@ different task sets, so never quote one without its task set.
 as a small trial.**
 
 - **How they use it.** A maintainer subscribes their repository. In the demo, the subscription is
-  a repository webhook to our server (`mergewright serve`, see `docs/guides/github-demo.md`); a
-  GitHub App is planned (spec Section 7.1). The maintainer labels an issue `mergewright`. `s2`
+  a repository webhook to our server (`mergewright serve`, see `docs/guides/github-demo.md`). The maintainer labels an issue `mergewright`. `s2`
   writes a test that shows the bug, plans the fix, writes it, and posts the diff in one status
   comment. After a maintainer replies `/approve`, it opens a draft PR from branch
   `mergewright/<run-id>`. The maintainer reviews and merges. The agent never merges.

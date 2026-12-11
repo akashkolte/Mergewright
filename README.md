@@ -2,9 +2,11 @@
 
 Mergewright is a bounded coding agent. It reads a bug report for a Python repository, edits the code, and proves the fix with the repository's pytest suite. The full system, `s2`, also writes a test that shows the bug and plans the fix first. The simpler Base system, which `docker compose up` runs, only edits the code and runs the tests; it cannot change test files. A person must approve before it opens a draft pull request. It is the CSE 510 (Fall 2026) final project.
 
+**Team T09:** Akash Kolte (UB `akashjag`, GitHub [akashkolte](https://github.com/akashkolte)) and Sheetal Jain (UB `sjain43`, GitHub [sheetalj2205](https://github.com/sheetalj2205)). Who built what: [docs/course/report.md](docs/course/report.md), Section 9.
+
 - How it works (graph, tools and their risk, limits, memory, security): [docs/architecture.md](docs/architecture.md)
 - What we measured: [docs/demo/failure-budget.md](docs/demo/failure-budget.md) and the `report.md` in each `results/<eval-id>/` folder
-- The design of the full system and its plan: [docs/design/spec.md](docs/design/spec.md)
+- Work beyond the course scope: [docs/future_plans.md](docs/future_plans.md)
 
 ## What is built
 
@@ -12,9 +14,9 @@ Mergewright is a bounded coding agent. It reads a bug report for a Python reposi
 | --- | --- | --- |
 | Base: one Coder and a test gate | Built; measured on 19 real issues (22.8% [7.0, 40.4]) and on 20 attack tasks | `graph.py`, `results/20261124T230320Z-142ddf`, `results/base-adv-k5` |
 | `s2`: Tester → Planner → Coder → Validator with checks on the patch | Built; measured on 5 seeded bugs and 20 attack tasks; **not measured on real issues** | `agent/pipeline/`, `agent/planner.py`, `agent/checks/`, `results/s2-smoke-k5`, `results/s2-adv-k5` |
-| GitHub flow: issue label → status comment → `/approve` → draft PR | Built; tested with a fake GitHub | `github/`, [docs/guides/github-demo.md](docs/guides/github-demo.md) |
+| GitHub flow: issue label → status comment → `/approve` → draft PR | Built; tested with a fake GitHub and 3 live runs on GitHub issues | `github/`, `results/github-live-*`, [docs/guides/github-demo.md](docs/guides/github-demo.md) |
 | Docker sandbox for all repository code | Built | `sandbox/docker.py` |
-| Reviewer agent, Temporal (durable runs), held-out evaluation | **Not built** | [docs/plans/agenda.md](docs/plans/agenda.md) |
+| Pull-request review | The maintainer reviews the draft PR; CodeRabbit on GitHub is the automated reviewer | GitHub |
 
 ## Start with Docker
 
@@ -44,7 +46,7 @@ Mergewright reads only the `MERGEWRIGHT_*` names. If your BullsAI details use th
 | `MERGEWRIGHT_API_STYLE` | none | `openai` |
 | `MERGEWRIGHT_API_BASE` | `OPENAI_BASE_URL` | the BullsAI gateway URL, ending in `/v1` |
 | `MERGEWRIGHT_API_KEY` | `OPENAI_API_KEY` | your BullsAI key |
-| `MERGEWRIGHT_MODEL` | the `model` field of a request | `zai-org/GLM-5.2` (the model behind every reported result) |
+| `MERGEWRIGHT_MODEL` | the `model` field of a request | `zai-org/GLM-5.3-Flash` (the model for new runs; every result committed before December 11 used `zai-org/GLM-5.2`) |
 
 Never commit `.env`; it is git-ignored. Do not keep the checkout in a folder that iCloud or another sync tool watches (on a Mac, the Desktop and Documents often are): the sync locks files during a run and makes "… 2" copies, which crashes trials.
 
@@ -128,7 +130,7 @@ Live mode calls a real model with the [`openai`](https://github.com/openai/opena
 
    | Variable | Value |
    |---|---|
-   | `MERGEWRIGHT_MODEL` | The model name as the server lists it, for example `zai-org/GLM-5.2` |
+   | `MERGEWRIGHT_MODEL` | The model name as the server lists it, for example `zai-org/GLM-5.3-Flash` |
    | `MERGEWRIGHT_API_BASE` | The server's base URL, usually ending in `/v1` |
    | `MERGEWRIGHT_API_KEY` | The server's API key (leave empty if the server needs none) |
 
@@ -249,16 +251,41 @@ Each run writes `runs/<run_id>/run.jsonl`, one JSON object per line. Events: `ru
 | `results/` | Committed eval results, one folder per run. Index: [results/README.md](results/README.md) |
 | `compose.yaml`, `docker/`, `scripts/` | The agent and sandbox images, and the cloud setup and eval scripts |
 | `examples/` | Demo repository with one bug, its issue text and the replay file |
-| `docs/` | Design (`design/`), build plans (`plans/`), how-to guides (`guides/`) and course hand-ins (`course/`). Index: [docs/README.md](docs/README.md) |
+| `docs/` | Architecture (`architecture.md`), the build log (`plans/`), how-to guides (`guides/`), demo and course hand-ins (`demo/`, `course/`) and work beyond the course (`future_plans.md`). Index: [docs/README.md](docs/README.md) |
 
-The current build state is in [CLAUDE.md](CLAUDE.md) ("Current state").
+### Map to the course handout's structure
+
+The handout asks for `agent/`, `evaluation/`, `data/`, `logs/`, `docs/` and `tests/`. Our names differ; this table maps them.
+
+| Handout | Where it is here |
+| --- | --- |
+| `agent/` core | `src/mergewright/agent/`: `runner.py` (one run end to end), `graph.py` (the agent loop and Base), `planner.py`, `repro.py`, `prompts.py`, `repomap.py` |
+| `agent/` tools | `src/mergewright/agent/tools/`: `registry.py` (closed tool lists per agent), `workspace.py` (`read_file`, `search_code`, `edit_file`), `run_tests.py` |
+| `agent/` memory | In a run: LangGraph state and the attempt ledger (`agent/pipeline/ledger.py`, `agent/attempts.py`). Kept after a run: the run log (`agent/runlog.py` → `runs/<run-id>/run.jsonl`) and the gate log (`github/service.py` → `runs/github/gate.jsonl`). No memory between runs, on purpose ([docs/architecture.md](docs/architecture.md) §3.6) |
+| `agent/` workflow | `src/mergewright/agent/pipeline/graphs.py` and `edges.py` (the `s2` state machine), `agent/graph.py` (Base) |
+| `agent/` guardrails | `src/mergewright/config.py` (`Limits`: every hard limit), `agent/tools/workspace.py` (protected paths), `agent/checks/` (diff checks, tamper detector, lint delta), `sandbox/` (Docker sandbox, canary), `github/service.py` (the `/approve` gate) |
+| `evaluation/` test suite | `eval/tasks/` (smoke, dev and adversarial tasks) and `eval/PLAN.md` (splits and rules) |
+| `evaluation/` harness | `src/mergewright/evaluation/` (`harness.py`, `report.py`, `stats.py`) and `src/mergewright/oracle.py` (hidden-test oracle) |
+| `evaluation/` results | `results/` (one folder per eval run, with `report.md`). Index: [results/README.md](results/README.md) |
+| `data/` | `eval/tasks/` (task data in the repository). The SWE-rebench task images are pulled by `scripts/eval-tasks.sh`. Test fixtures: `tests/data/` |
+| `logs/` | `runs/<run-id>/run.jsonl` (git-ignored, one per run). Committed copies: `results/<eval-id>/runs/<task>/<system>/<k>.trace.jsonl` and `results/github-live-*/run.jsonl` |
+| `docs/` | `docs/` (architecture in `docs/architecture.md`, final report in `docs/course/report.md`) |
+| `tests/` | `tests/` |
 
 ## Limitations
 
-- Tests run in a Docker container with no network, a non-root user and resource limits, but containers share the host kernel; gVisor comes later (spec Phase 7). The file tools read and edit the workspace on the host.
+- Tests run in a Docker container with no network, a non-root user and resource limits, but containers share the host kernel. The file tools read and edit the workspace on the host.
 - `mergewright run` decides `DONE` with the repository's own tests, which the agent can read. `mergewright eval` grades with the hidden-test oracle.
 - The bundled replay file was written by hand to match the demo input. Record your own with `--record` from a live run.
 - `mergewright run` and `docker compose up` run Base only. `s2` runs through `mergewright eval` and `mergewright serve`.
-- `s2` is measured only on small tasks that the team wrote (5 seeded bugs and 20 attack tasks), not on real GitHub issues.
-- `mergewright serve` keeps the approval state in memory: a restart forgets runs that wait for `/approve`. Temporal (durable runs) and the Reviewer agent are not built (`docs/plans/agenda.md`).
+- `s2` is measured only on small tasks that the team wrote (5 seeded bugs, 20 attack tasks and 3 live GitHub issues in test repositories), not on real-world GitHub issues.
+- `mergewright serve` keeps the approval state in memory: a restart forgets runs that wait for `/approve`.
 - The agent container has the host's Docker socket so it can start sandboxes. Repository code never runs in it (only in sandboxes, which have no socket), but anyone who takes over the agent container controls the host's Docker.
+
+## Acknowledgements
+
+- **Course lab code:** none is copied into this repository. The agent loop, tools and graphs were written for this project on [LangGraph](https://github.com/langchain-ai/langgraph).
+- **Libraries:** `langgraph`, `openai`, `pydantic` and `httpx` at run time; `pytest` and `ruff` for development (versions pinned in `pyproject.toml`).
+- **Benchmark:** the dev tasks and their Docker images come from [SWE-rebench](https://huggingface.co/datasets/nebius/SWE-rebench) (Nebius).
+- **Ideas:** the repository map follows Aider's "repository map"; the tool-calling loop follows ReAct and SWE-agent. Full references: [docs/course/report.md](docs/course/report.md), Section 7.
+- **AI assistance:** see the AI Use Statement in [docs/course/report.md](docs/course/report.md), Section 8.

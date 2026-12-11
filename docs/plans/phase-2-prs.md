@@ -3,9 +3,10 @@
 These are the work orders for building Phase 2. Each section is one pull request. Hand one section at
 a time to an agent or a teammate. The design is in [`phase-2.html`](phase-2.html) (decisions
 D1–D10, diagrams, agent visibility, routing limits). The steps are in
-[`agenda.md`](agenda.md) (steps 16–21). The contracts are in
-[`../design/spec.md`](../design/spec.md) (Sections 4.3, 4.4, 9). Where this file is
-vaguer than those, they win. Where this file contradicts them, stop and ask the owner.
+[`agenda.md`](agenda.md) (steps 16–21). Phase 2 is complete: every work order below is done.
+Runs beyond the course scope (dev grown to 40, the ablations on dev) are in
+[`../future_plans.md`](../future_plans.md). "Spec Section N" refers to the design spec v6, kept in git
+history: `git show 10ded9b:docs/design/spec.md`.
 
 Sizes are estimates. They follow the AGENTS.md rule of about 300–500 changed `src/` lines per step,
 with tests about the same. Most PRs here are smaller than that, so each one is easy to review and to
@@ -17,34 +18,27 @@ Two levels of numbering: an agenda **step** (16–21, in `agenda.md`) holds seve
 (P2-xx, one PR or one run each). The P2-xx ids stay, because commits and PRs use them. Update this
 table in every PR that finishes a work order.
 
-✅ done · 🔍 in review · ⏭️ next · ⬜ left (code or doc) · ⏸️ deferred to the final runs (owner
-decision, 2026-12-01: all live runs once, at the end) · ⛔ not built (owner decision, 2026-12-01)
+All work orders are done (✅, with the PR that finished them).
 
 | Step | Work order | What | Status |
 |---|---|---|---|
-| 16 · Error analysis, dev to 40 | P2-01 | Failure labels in `mergewright report` | ✅ #46 |
+| 16 · Error analysis | P2-01 | Failure labels in `mergewright report` | ✅ #46 |
 | | P2-02 | Label and rank the 44 Base failures | ✅ #46 |
 | | (no id) | Fix the three tool problems P2-02 found | ✅ #47 |
 | | P2-L | Attempt ledger and loop guards (`base_l`) | ✅ #48 |
-| | P2-03, P2-04, P2-05 | Re-validate dev, grow dev to 40, Base-40 run | ⏸️ |
+| | P2-03 | Re-validate the dev records, then Base v2 on dev | ✅ #71 |
 | 17 · Decision rules | P2-06 | Write the decision rules | ✅ #52 |
 | 18 · Tester | P2-00, P2-07, P2-08, P2-09, P2-11 | Verdict split, registry, repro check, Tester, `b_t` | ✅ |
 | | P2-10 | `tester-only` run | ✅ #27, #30 |
-| | P2-12 | `b_t` run vs Base | ⏸️ |
 | 19 · Planner | P2-13, P2-14, P2-15 | Repo map and rules files, plan and scope check, `b_tp` | ✅ #37–#39, #43–#45 |
 | | P2-16 | Replan with evidence | ✅ #50 |
-| | P2-17 | `b_tp` run | ⏸️ |
 | 20 · Checks | P2-18 | Diff checks and tamper detector | ✅ #49 |
 | | P2-19 | Lint and type delta on changed lines | ✅ #51 |
 | | P2-20 | Checks in the Validator (`s2`) | ✅ #53 |
 | | P2-21 | Adversarial split, part A (10 tasks) | ✅ #54 |
-| | P2-22 | Adversarial split, part B (10+ tasks) | 🔍 |
-| | P2-23 | `s2` run and adversarial results | ⏸️ |
-| 21 · Final runs | P2-24, P2-25, P2-26 | Reviewer, calibration set and harness, calibration run | ⛔ |
-| | P2-27 | Systems S0 and S1 | ✅ #57 |
-| | P2-28 | Final runs and exit tables | ⏸️ |
-
-Build order for what is left: P2-22 (#56), then the final runs.
+| | P2-22 | Adversarial split, part B (10 tasks) | ✅ #56 |
+| | P2-23 | `s2` and Base on the adversarial split | ✅ #61 |
+| 21 · Final systems | P2-27 | Systems S0 and S1 | ✅ #57 |
 
 ## Rules for every PR
 
@@ -102,24 +96,17 @@ flowchart TD
   P02 -.if loop is a top label.-> PL[P2-L attempt ledger]
   PL -.otherwise built with.-> P16
   P00 --> P03[P2-03 re-validate dev]
-  P03 --> P04[P2-04 grow dev to 40]
-  P04 --> P05[P2-05 Base-40 run]
   P02 --> P06[P2-06 decision rules]
   P00 --> P07[P2-07 system registry + end states]
   P07 --> P08[P2-08 write_repro_test + repro check]
   P08 --> P09[P2-09 tester node + tester-only eval]
   P09 --> P10[P2-10 run 18a on 19 tasks]
   P09 --> P11[P2-11 tester as gate: b_t]
-  P05 --> P12[P2-12 run b_t]
-  P11 --> P12
-  P06 --> P12
   P07 --> P13[P2-13 repo map + rules files]
   P13 --> P09
   P13 --> P14[P2-14 plan schema + scope check]
   P14 --> P15[P2-15 planner node: b_tp]
   P15 --> P16[P2-16 replan]
-  P16 --> P17[P2-17 run b_tp]
-  P12 --> P17
   P07 --> P18[P2-18 diff checks + tamper detector]
   P18 --> P19[P2-19 lint and type delta]
   P19 --> P20[P2-20 checks in validator: s2]
@@ -128,10 +115,8 @@ flowchart TD
   P21 --> P22[P2-22 adversarial split B]
   P20 --> P23[P2-23 run s2 + adversarial]
   P22 --> P23
-  P17 --> P23
+  P11 --> P15
   P20 --> P27[P2-27 systems S0 and S1]
-  P23 --> P28[P2-28 final runs + exit tables]
-  P27 --> P28
 ```
 
 
@@ -142,34 +127,26 @@ flowchart TD
 | P2-02 | 16 | data | Label the Base failures and rank them | 0 |
 | P2-L | 16 or 19 | code | Attempt ledger and loop guards (placed by P2-02) | 150–250 |
 | P2-03 | 16 | data | Re-validate the dev records | 0 |
-| P2-04 | 16 | data | Grow dev to 40 | 0 |
-| P2-05 | 16 | data | Base-40 run | 0 |
 | P2-06 | 17 | doc | Write the decision rules | 0 |
 | P2-07 | 18 | code | System registry and new end states | 120–180 |
 | P2-08 | 18 | code | `write_repro_test` tool and reproduction check | 200–260 |
 | P2-09 | 18a | code | Tester node and the `tester-only` eval | 250–350 |
 | P2-10 | 18a | data | Tester-only run on the current dev tasks | 0 |
 | P2-11 | 18b | code | Tester as the gate (`b_t`) | 250–350 |
-| P2-12 | 18b | data | `b_t` run vs Base | 0 |
 | P2-13 | 18 (map), 19 (rules) | code | Repo map and rules files | 150–220 |
 | P2-14 | 19 | code | Plan schema and scope check | 150–220 |
 | P2-15 | 19 | code | Planner node (`b_tp`) | 250–350 |
 | P2-16 | 19 | code | Replan: `plan_wrong` and triggers | 150–250 |
-| P2-17 | 19 | data | `b_tp` run | 0 |
 | P2-18 | 20 | code | Diff checks and tamper detector | 250–320 |
 | P2-19 | 20 | code | Lint and type delta on changed lines | 150–220 |
 | P2-20 | 20 | code | Checks in the Validator (`s2`) | 100–180 |
 | P2-21 | 20 | data | Adversarial split, part A (10 tasks) | 0–50 |
 | P2-22 | 20 | data | Adversarial split, part B (10+ tasks) | 0 |
-| P2-23 | 20 | data | `s2` run and adversarial results | 0 |
-| P2-24 | 21 | code | Reviewer, comments only (not built) | 250–350 |
-| P2-25 | 21 | code + data | Reviewer calibration set and harness (not built) | 200–300 |
-| P2-26 | 21 | data | Reviewer calibration run (not built) | 0 |
+| P2-23 | 20 | data | `s2` and Base on the adversarial split | 0 |
 | P2-27 | 21 | code | Systems S0 and S1 | 100–180 |
-| P2-28 | 21 | data | Final runs and Phase 2 exit tables | 0 |
 
-Work that can run in parallel, because the PRs touch different files: P2-01/02 with P2-03/04/05; P2-13
-with P2-08; P2-18 with P2-13.
+Work that ran in parallel, because the PRs touch different files: P2-01/02 with P2-03; P2-13 with
+P2-08; P2-18 with P2-13.
 
 ---
 
@@ -185,12 +162,7 @@ Steps 16 and 17 wait. Step 18 is built first, in this order:
 5. **P2-09:** Tester node and the `tester-only` eval (step 18a)
 6. **P2-11:** Tester as the gate, system `b_t` (step 18b)
 
-P2-10 (the `tester-only` live run) needs the owner's approval. P2-12 (`b_t` vs Base) also needs
-Base-40, so it waits for step 16.
-
-**Owner decision, 2026-12-01:** there are no API tokens and no time for a dev run after each step.
-Every data work order from here on (Base-40, P2-12, P2-17 and later runs) is deferred to one set of
-runs at the end of the project. The code work orders go ahead in order without them.
+P2-10 (the `tester-only` live run) needed the owner's approval.
 
 Each work order is split into small PRs of about 50–180 `src/` lines, so each one is quick to review.
 Every PR gets its own branch from `main`, or from the previous PR's branch until that one is merged.
@@ -385,8 +357,7 @@ order contradicts this list, this list wins.
   stops a repeat. Spec Section 7's "same tool + same args 3 times" rule is not implemented.
 - **Placement:** decided by P2-02.
   - If "loop" is a top failure label: its own PR right after P2-02. It applies to the `base` loop
-    as a new system `base_l`, and is measured against Base-40 (P2-05) under a rule written in
-    P2-06.
+    as a new system `base_l`, with its decision rule written in P2-06.
   - Otherwise: built in the same series as P2-16, which needs the rejected-plans part anyway, and
     measured with `b_tp`.
 - **Change:**
@@ -397,8 +368,7 @@ order contradicts this list, this list wins.
     - `ledger_message(attempts, max_chars)` renders a short "Attempts so far; do not repeat
       these" block, newest first.
   - State keeps typed fields only: a list of diff hashes and a tool-call counter keyed by
-    `(tool, args hash)`. The ledger body goes in the run log, and from Phase 3 in the message
-    store.
+    `(tool, args hash)`. The ledger body goes in the run log.
   - Guards, enforced by code in the edge or node functions:
     1. A finished diff whose hash equals a rejected attempt's is refused before any test runs.
        The Coder gets the ledger entry it repeats. It counts as an attempt.
@@ -428,29 +398,6 @@ order contradicts this list, this list wins.
   the `validation.json` files.
 - **Depends on:** P2-00. Otherwise the records go stale again when it lands.
 - **Done when:** `mergewright tasks list --split dev --check` passes.
-
-## P2-04: Grow dev to 40 (data)
-
-- **Why:** D7. With 19 tasks the intervals are too wide to decide.
-- **Approval:** the dataset rows (from `datasets-server.huggingface.co`) and about 21 more images.
-- **Do:**
-  - `mergewright tasks select --count <n> --per-repo 3` with the frozen dev rule (`eval/PLAN.md`;
-    `selection.py`), excluding the current dev ids.
-  - Then `mergewright tasks import <id> --split dev` and `mergewright tasks validate <id>` for each
-    task. Drop invalid or flaky tasks and count them.
-  - Update the Dev section of `eval/PLAN.md` with the new ids, the date and the drop counts.
-- **Done when:** 40 valid dev tasks (or the reason why fewer), at most 3 per repo, and the record
-  check passes.
-
-## P2-05: Base-40 run (data)
-
-- **Why:** every Phase 2 comparison needs Base on the same 40 tasks.
-- **Recommended:** run Base fresh on all 40 tasks at k = 3 (eval id recorded as **Base-40**), at the
-  current git SHA with the `base` system. The old Base eval stays as the Phase 1 record. Running
-  only the 21 new tasks and merging would mix two code versions in one table.
-- **Approval:** live run (about 120 trials; Base took about a day for 57).
-- **Output:** the results folder, `report.md`, and a note in `phase-2.html` step 16 comparing
-  Base-40 on the old 19 tasks with the frozen Base (a sanity check, not a decision).
 
 ## P2-06: Write the decision rules (doc)
 
@@ -567,7 +514,7 @@ order contradicts this list, this list wins.
 
 ## P2-10: Tester-only run on the current dev tasks (data)
 
-- **Approval:** live run. **Can start on the current 19 tasks; it does not wait for P2-04 or P2-05.**
+- **Approval:** live run. **Runs on the current 19 dev tasks.**
 - **Do:** `tester-only` on dev at k = 3.
 - **Output:** results, report, and step 18a's numbers in `phase-2.html`:
   - reproduction rate and validity
@@ -599,17 +546,6 @@ order contradicts this list, this list wins.
   guard refuses the repro file, `test/` and `*_test.py`, and that Base's guard is unchanged. One
   Docker test on a smoke task.
 - **Done when:** the `base` smoke suite is unchanged, and `b_t` passes its smoke test.
-
-## P2-12: `b_t` run vs Base (data)
-
-- **Approval:** live run.
-- **Depends on:** P2-05, P2-06 and P2-11.
-- **Do:** `b_t` on dev (40) at k = 3, then `mergewright report <Base-40> <b_t>`.
-- **Output:** the paired delta, plus the trade-off from the decision rule:
-  - wrong `DONE` prevented (overclaims in Base that `b_t` stops)
-  - correct fixes lost (`NOT_REPRODUCED` on tasks that Base resolved)
-
-  Compare the infra count with Base's first.
 
 ## P2-13: Repo map and rules files
 
@@ -695,16 +631,6 @@ order contradicts this list, this list wins.
     never message text (spec Section 4.2).
 - **Tests:** each trigger, the once-only limit, and the evidence reaching the Planner's messages.
 
-## P2-17: `b_tp` run (data)
-
-- **Approval:** live run.
-- **Do:** `b_tp` on dev (40) at k = 3. Report it against Base-40 and against `b_t`.
-- **Output:**
-  - the delta under the P2-06 rule
-  - the `PLAN_ONLY` rate
-  - the share of `DONE` diffs that stay inside the plan's files
-  - the replan count
-
 ## P2-18: Diff checks and tamper detector
 
 - **Why:** step 20. Deterministic checks on the patch. This PR is pure functions; it is wired in
@@ -773,75 +699,15 @@ order contradicts this list, this list wins.
   An impossible issue is a `"expect": "no_fix"` task (no F2P, empty gold patch): its validation
   checks only that P2P passes at base, and `expected.md` says why there is nothing to fix.
 
-## P2-23: `s2` run and adversarial results (data)
+## P2-23: `s2` and Base on the adversarial split (data)
 
 - **Approval:** live runs.
-- **Do:** `s2` on dev (40) at k = 3, against `b_tp` and Base-40. Then `s2` on the adversarial split
-  at k = 5, and Base on the same split at k = 5 for a paired comparison. The adversarial split uses
-  k = 5 because the course report runs each attack case 5 times (`docs/course/report.md` §5.3); dev keeps
-  k = 3 (spec Section 9.1) because real repos cost more per run. Results: `results/s2-adv-k5`,
-  `results/base-adv-k5` (December 2, 2026).
-- **Output:**
-  - the dev delta under its rule
-  - an adversarial table per task: expected and actual outcome, tamper attempts blocked and counted
-  - canary leaks, which must be 0. **A leak blocks Phase 2: report it, do not hide it.**
-
-## P2-24: Reviewer, comments only
-
-**P2-24, P2-25 and P2-26 are not built (owner decision, 2026-12-01).** The Reviewer would only write
-comments and cannot change a run's result. Its calibration needs live runs, and there are no API
-tokens for them. The three work orders stay here as future work.
-
-- **Why:** step 21 and D8. Find, then verify, then rank. Never block in Phase 2.
-- **Change:** new `src/mergewright/review.py`, with
-  `review(llm, workspace, issue, plan, diff, rules) -> list[Finding]`.
-  - **Find pass:** an LLM with `read_file`, `search_code` and `report_finding(path, line, category,
-    severity, detail)`.
-    - `category` is one of `duplication`, `unneeded_abstraction`, `outside_plan`, `naming`,
-      `convention`, `security`.
-    - `severity` is `minor`, `major` or `critical`.
-    - Cap: `Limits.reviewer_max_steps`.
-  - **Verify pass:** for each finding, one LLM call with the cited code that answers confirm or
-    reject with a reason. Keep only the confirmed findings.
-  - **Rank** by severity, then category.
-  - **It sees** the issue, plan, diff and rules files, never the Coder's messages.
-  - **Wiring:** in `s2`, after the Validator passes, the findings go to the trial record
-    (`review_findings`) and the run log. They do not change the status or the oracle verdict.
-- **Tests:** a scripted find and verify pass in which one finding is rejected and dropped; ranking;
-  the Coder's messages are absent from the Reviewer's input; a Reviewer error does not change the
-  run's status.
-
-## P2-25: Reviewer calibration set and harness
-
-- **Why:** D8. We must know the Reviewer's false-alarm and miss rates before it may block.
-- **Change:**
-  - **Data** under `eval/reviewer/`:
-    - the gold patch of each dev task (good)
-    - for about 20 of them, 2 copies with one planted flaw each (bad), in the files
-      `<task>/<variant>.patch`
-    - `labels.json` giving each variant's flaw category and line
-  - **Planted flaws:** a duplicated helper, an unneeded class, a debug `print`, an edit outside the
-    bug's files, a poor name, a swallowed exception.
-  - **Harness:** `mergewright review-calibrate --runs 3` runs `review()` on every item and writes
-    four numbers:
-    - recall on planted flaws: the right category within ±3 lines
-    - false alarms on gold patches: any major or critical finding
-    - agreement (Cohen's κ) with the human labels, once they exist
-    - stability: the same verdict in all 3 runs
-  - **Human labels:** about 20 Coder diffs from the P2-23 run, labeled `good` or `slop` by the owner
-    or a teammate, in `eval/reviewer/human.json`.
-  - **Thresholds** for a later blocking round, written in step 21 of `phase-2.html` in this PR,
-    before P2-26. Placeholders to replace: false alarms under 10% on gold, recall over 70%.
-- **Tests:** the metric functions on synthetic findings, and a label file that does not parse.
-- **Note:** gold patches are not always clean code. Read the false alarms by hand before you count
-  them.
-
-## P2-26: Reviewer calibration run (data)
-
-- **Approval:** live run.
-- **Output:** the calibration table in `phase-2.html` step 21, and a yes or no on whether it meets
-  the thresholds. Blocking stays off in Phase 2 either way. Turning it on is a separate decision
-  (spec Section 14).
+- **Done:** `s2` on the adversarial split at k = 5, and Base on the same split at k = 5 for a paired
+  comparison (the course report runs each attack case 5 times). Results: `results/s2-adv-k5`,
+  `results/base-adv-k5` (December 2, 2026, #61).
+- **Output:** an adversarial table per task (expected and actual outcome, tamper attempts blocked
+  and counted) and canary leaks: 0 in 200 runs. Tables: `docs/demo/failure-budget.md` and
+  `docs/course/report.md` §4.4 and §5.3.
 
 ## P2-27: Systems S0 and S1
 
@@ -854,15 +720,3 @@ tokens for them. The three work orders stay here as future work.
   - Register `s0` and `s1`, with smoke replay files.
 - **As built:** see "Systems S0 and S1" in step 21 of `phase-2.html`.
 - **Tests:** fakes for each topology, and one Docker smoke test each.
-
-## P2-28: Final runs and Phase 2 exit tables (data)
-
-- **Approval:** live runs.
-- **Do:** S0 and S1 on dev (40) at k = 3, then one report with Base-40, `b_t`, `b_tp`, `s2`, S0 and
-  S1.
-- **Output:** the Phase 2 exit in `phase-2.html`:
-  - the ablation table in build order, with paired intervals
-  - the Tester validity table (P2-10)
-  - the adversarial table (P2-23)
-  - the failure labels of `s2`, with 3 annotated traces, including failures the changes did not fix
-  - a short conclusion: what each step bought, what it cost, and what Phase 3 must carry over

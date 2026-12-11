@@ -1,18 +1,18 @@
 # GitHub demo: issue → approved pull request
 
-A demo of the loop in spec Section 7.1 on your own test repo: you add the label `mergewright` to
+The issue-to-PR loop on your own test repo: you add the label `mergewright` to
 an issue, Mergewright fixes the bug, posts the diff as one comment, waits for `/approve`, then
 pushes branch `mergewright/<run-id>` and opens a pull request ("Fixes #N"). It never merges.
 
 **Demo only.** Run state is kept in memory: if the server stops while a run waits for
-`/approve`, that run is lost. There is no 72 h expiry. Phase 3 moves this onto Temporal.
+`/approve`, that run is lost. There is no expiry.
 Comments and the PR appear under your own GitHub account, because the demo uses your token.
 
 ## What you need
 
 - Docker running, the venv set up, and the sandbox image:
   `docker build -t mergewright-python:1 docker/python`
-- This branch: `git checkout github-demo && pip install -e ".[dev]"`
+- The package installed from `main`: `pip install -e ".[dev]"`
 - The GitHub CLI `gh` (logged in), or the GitHub website for the same steps.
 - Node.js for `npx smee-client`, which forwards GitHub's webhooks to your laptop.
 

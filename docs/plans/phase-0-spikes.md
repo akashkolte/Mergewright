@@ -7,9 +7,9 @@ Agenda steps 2–5. Each spike: setup, commands, results, verdict, effect on the
 **Phase 0 is done. No spike failed. Runtime confirmed: LangGraph on `temporalio-langgraph`;
 the fallback is not needed.**
 
-| Spike | Verdict | Key numbers | Decision for later phases |
+| Spike | Verdict | Key numbers | Decision |
 |---|---|---|---|
-| 1. Runtime gate | PASS, 5/5 criteria | 0 completed nodes re-run after `kill -9`; 29–53 events per segment, flat across attempts | Build R2 on the plugin (Phase 3). Spec Section 4.2 updated with findings F1–F4 |
+| 1. Runtime gate | PASS, 5/5 criteria | 0 completed nodes re-run after `kill -9`; 29–53 events per segment, flat across attempts | The graph can run on the plugin without rework; durable runs are in `../future_plans.md` |
 | 2. SWE-rebench on x86 | PASS | `spectree-64`: 89 s pull, 4 s start, 4.2 s / 1.5 s tests | Use published images; only 7,500 of 21,336 tasks have one. Warm image reuse matters most (pull ≈ 90 % of a cold task) |
 | 3. Hosted endpoint | Usable; limits not found | No rate-limit headers; no 429 up to concurrency 8 (945 RPM achieved); context ≥ 131k tokens; 5/5 `buggy_calc`, 0 malformed tool calls | Limiter starts conservative, AIMD on 429 (spec Section 11 updated). Re-measure tool-call quality on the smoke split. Runs vary at `temperature=0`, so keep k ≥ 3 |
 | 4. Temporal Cloud | Done | 9 actions per run, same as local (about 303,000 runs per $150); +1.2 s per run over the network | Credits are not the constraint (spec Section 11 updated). Keep Cloud keys out of sandbox workers in the real system |
@@ -103,8 +103,8 @@ Other observations:
 
 ### Not covered by this spike
 
-- Real LLM calls and real Docker sandboxes (Phase 1); workflow-history replay tests in CI
-  (Phase 3); behavior under load; Temporal Cloud (spike 4).
+- Real LLM calls and real Docker sandboxes (covered in Phase 1); workflow-history replay tests
+  and behavior under load (`../future_plans.md`); Temporal Cloud (spike 4).
 
 ## Spike 2: SWE-rebench image on an x86 VM (agenda step 3)
 
