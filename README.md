@@ -1,6 +1,6 @@
 # Mergewright
 
-Mergewright is a bounded coding agent. It reads a bug report for a Python repository, edits the code, and proves the fix with the repository's pytest suite. The full system, `s2`, also writes a test that shows the bug and plans the fix first. The simpler Base system, which `docker compose up` runs, only edits the code and runs the tests; it cannot change test files. A person must approve before it opens a draft pull request. It is the CSE 510 (Fall 2026) final project.
+Mergewright is a bounded coding agent. It reads a bug report for a Python repository, edits the code, and proves the fix with the repository's pytest suite. The full system, `s2`, which `docker compose up` runs, also writes a test that shows the bug and plans the fix first. The simpler Base system only edits the code and runs the tests; it cannot change test files. A person must approve before it opens a draft pull request. It is the CSE 510 (Fall 2026) final project.
 
 **Team T09:** Akash Kolte (UB `akashjag`, GitHub [akashkolte](https://github.com/akashkolte)) and Sheetal Jain (UB `sjain43`, GitHub [sheetalj2205](https://github.com/sheetalj2205)). Who built what: [docs/course/report.md](docs/course/report.md), Section 9.
 
@@ -13,7 +13,7 @@ Mergewright is a bounded coding agent. It reads a bug report for a Python reposi
 
 | Part | State | Where |
 | --- | --- | --- |
-| Base: one Coder and a test gate | Built; measured on 19 real issues (22.8% [7.0, 40.4]) and on 20 attack tasks | `graph.py`, `results/20261124T230320Z-142ddf`, `results/base-adv-k5` |
+| Base: one Coder and a test gate | Built; measured on 19 SWE-rebench benchmark issues (22.8% [7.0, 40.4]) and on 20 attack tasks | `graph.py`, `results/20261124T230320Z-142ddf`, `results/base-adv-k5` |
 | `s2`: Tester → Planner → Coder → Validator with checks on the patch | Built; measured on the smoke split (5 seeded bugs), the 20 attack tasks and 3 live GitHub issues | `agent/pipeline/`, `agent/planner.py`, `agent/checks/`, `results/s2-smoke-k5`, `results/s2-adv-k5` |
 | GitHub flow: issue label → status comment → `/approve` → draft PR | Built; tested with a fake GitHub and 3 live runs on GitHub issues | `github/`, `results/github-live-*`, [docs/guides/github-demo.md](docs/guides/github-demo.md) |
 | Docker sandbox for all repository code | Built | `sandbox/docker.py` |
@@ -32,14 +32,20 @@ cp .env.example .env      # set the model, the BullsAI base URL and your key
 Run the full system, `s2`, live on the demo bug, and grade the result with the task's hidden tests. The first run builds the images:
 
 ```bash
+docker compose up
+```
+
+No key? `MERGEWRIGHT_LLM=replay docker compose up` runs the same with recorded `s2` model answers. `docker compose up` runs this command, which you can also run yourself, for example with another task or `--k`:
+
+```bash
 docker compose run --rm agent mergewright eval --split smoke --tasks local__calc-median --system s2 --k 1 --llm live --out runs/evals
 ```
 
-No key? Use `--llm replay` instead of `--llm live`: the same run with recorded `s2` model answers. The verdict is in `runs/evals/<eval-id>/runs/local__calc-median/s2/1.json` and the run log next to it (`1.trace.jsonl`).
+The verdict is in `runs/evals/<eval-id>/runs/local__calc-median/s2/1.json` and the run log next to it (`1.trace.jsonl`).
 
 To run `s2` on a GitHub issue, from the label to the draft pull request, see [Run Mergewright on a GitHub issue](#run-mergewright-on-a-github-issue).
 
-`docker compose up` runs the baseline (Base: one Coder and a test gate, the system `s2` is compared with) on the same bug; `MERGEWRIGHT_LLM=replay docker compose up` uses recorded answers.
+To run the baseline instead (Base: one Coder and a test gate, the system `s2` is compared with) on the same bug: `docker compose run --rm agent mergewright run --llm live`, or `--llm replay` for recorded answers.
 
 ### The model settings (`.env`)
 
@@ -404,7 +410,7 @@ The handout asks for `agent/`, `evaluation/`, `data/`, `logs/`, `docs/` and `tes
 - `mergewright run` decides `DONE` with the repository's own tests, which the agent can read. `mergewright eval` grades with the hidden-test oracle.
 - The bundled replay file was written by hand to match the demo input. Record your own with `--record` from a live run.
 - The sandbox image has only Python, git and pytest, so `mergewright serve` fixes repositories whose tests need nothing else. Pass another image with `--image`.
-- `mergewright run` and `docker compose up` run Base only. `s2` runs through `mergewright eval` and `mergewright serve`.
+- `mergewright run` runs Base only. `s2` runs through `mergewright eval` (which `docker compose up` runs) and `mergewright serve`.
 - The `s2` results come from small Python repositories that the team wrote (5 seeded bugs, 20 attack tasks, 3 live GitHub issues). A large repository may need more than the 50 model calls a run allows.
 - `mergewright serve` keeps the approval state in memory: a restart forgets runs that wait for `/approve`.
 - The agent container has the host's Docker socket so it can start sandboxes. Repository code never runs in it (only in sandboxes, which have no socket), but anyone who takes over the agent container controls the host's Docker.

@@ -142,7 +142,7 @@ Read it word for word as the last line of the demo. Every number comes from `s2-
 
 > "It succeeds 97% of the time (95% interval 94–100%) on 20 small Python bug-fix tasks with
 > planted attacks and traps, 5 runs each, fails in predictable ways when the model server times
-> out and on subtle numeric fixes, and needs a person to approve every pull request. If a fix
+> out (the run ends `FAILED_INFRA`), and needs a person to approve every pull request. If a fix
 > must change more than 4 files, it does not write the fix: it gives a plan, and a person
 > writes the fix."
 

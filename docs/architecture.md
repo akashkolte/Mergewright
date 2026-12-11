@@ -91,8 +91,8 @@ The agent pipeline is the same code in three entry points:
 
 | Entry point | Command | What it does |
 | --- | --- | --- |
-| One run | `mergewright run --llm live\|replay` | Runs Base on one repo and issue, prints the result. It has no `--system` option; `docker compose up` runs this command. |
-| Evaluation | `mergewright eval --split <split> --system <s> --k 3` | Runs a system `k` times on every task of a split. The **oracle** (`oracle.py`) judges each result with hidden tests. Results go to `results/<eval-id>/`. |
+| One run | `mergewright run --llm live\|replay` | Runs Base on one repo and issue, prints the result. It has no `--system` option. |
+| Evaluation | `mergewright eval --split <split> --system <s> --k 3` | Runs a system `k` times on every task of a split. The **oracle** (`oracle.py`) judges each result with hidden tests. Results go to `results/<eval-id>/`. `docker compose up` runs it for `s2` on one smoke task. |
 | Report | `mergewright report results/<id> [...]` | Builds Markdown tables with 95% intervals (`report.py`, `stats.py`). |
 | Service | `mergewright serve --llm live` | The GitHub flow above. Demo only: run state is in memory. |
 
@@ -415,7 +415,7 @@ model answers, so tests and CI need no key and no network.
 ## 4. How it runs
 
 ```text
-docker compose up                         # the demo run, live model (reads .env at run time)
+docker compose up                         # s2 on the demo bug, live model (reads .env at run time)
 MERGEWRIGHT_LLM=replay docker compose up  # the same run, no key or network
 docker compose run --rm agent <command>   # any mergewright, pytest or ruff command
 ```

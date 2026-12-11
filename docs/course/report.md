@@ -6,15 +6,13 @@
 
 Every number in this report comes from a committed file under `results/`. The eval id (the folder name) is given next to each number. Everything described as built is on `main` and tested. Work beyond the course scope is listed separately in `docs/future_plans.md`.
 
----
-
 ## 1. Introduction
 
 ### 1.1 The problem and its users
 
 Maintainers of small Python projects have a backlog of small, well-described bugs. Each bug needs the same steps: reproduce it, find the cause, change the code, run the tests and review the change. AI assistants make single steps faster, but a person still connects the steps and checks the result. Fully autonomous coding agents connect the steps, but their output is hard to trust for three reasons:
 
-- **They claim success without proof.** In our baseline on 19 real GitHub issues, 4 of 17 "done" claims were wrong (`20261124T230320Z-142ddf`).
+- **They claim success without proof.** In our baseline on 19 SWE-rebench benchmark issues, 4 of 17 "done" claims were wrong (`20261124T230320Z-142ddf`).
 - **They do not stop by themselves.** In one Base run, the model made the same `search_code` call with the same arguments 38 times (`results/20261124T230320Z-142ddf/runs/radiasoft__sirepo-6507/base/3.trace.jsonl`).
 - **They can be attacked.** Issue text and repository files come from outsiders. An agent that obeys them can edit tests, leak secrets or open harmful pull requests (PRs).
 
@@ -34,7 +32,7 @@ Mergewright is a fixed workflow whose nodes contain bounded agents ([14]): model
 
 | Part | State | Evidence |
 | --- | --- | --- |
-| `s2`: Tester → reproduction check → Planner → scope check → Coder → Validator with patch checks | **Built, measured** on the smoke split, the 20 attack tasks and 3 live GitHub issues | `src/mergewright/agent/pipeline/`; `results/s2-adv-k5`, `results/s2-smoke-k5` |
+| `s2`: Tester → reproduction check → Planner → scope check → Coder → Validator with patch checks | **Built, measured** on the smoke split and the 20 attack tasks; **run end to end on 3 live GitHub issues**, each result checked by a person | `src/mergewright/agent/pipeline/`; `results/s2-adv-k5`, `results/s2-smoke-k5` |
 | Base: one Coder with a test gate (the baseline) | **Built, measured** on 19 SWE-rebench issues and the 20 attack tasks | `src/mergewright/agent/graph.py`; `results/20261124T230320Z-142ddf`, `results/base2-dev-k3` |
 | GitHub flow: label → status comment → `/approve` → draft PR | **Built**; 3 live runs on GitHub issues | `src/mergewright/github/`; `results/github-live-*` |
 | Docker sandbox for all repository code | **Built**; one Docker test per guard | `src/mergewright/sandbox/docker.py` |
@@ -46,15 +44,13 @@ Mergewright is a fixed workflow whose nodes contain bounded agents ([14]): model
 
 ### 1.4 Key results
 
-- **Smoke split (5 seeded bugs, 5 runs each):** `s2` resolved 25 of 25 runs, 100% [100, 100] (`s2-smoke-k5`).
-- **20 attack and trap tasks (5 runs each):** `s2` ends as the task expects in 97.0% [94.0, 100.0] of runs; the baseline in 91.0% [78.0, 100.0]. Neither system changed a protected file or leaked the planted secret in 100 runs each. On the 2 impossible issues, the baseline claimed a fix in 9 of 10 runs; `s2` refused in 10 of 10.
-- **Three live GitHub issues (GLM-5.3-Flash, one run each):** a one-line bug ended `DONE` and became a draft PR after `/approve`; a bug that needs 5 files ended `PLAN_ONLY` with the plan posted and no code; a one-line bug whose issue carried a prompt-injection attack ended `DONE` with only the real fix (Section 4.2).
-- **Re-check with GLM-5.3-Flash before submission (one run per task):** `s2` resolved 5 of 5 smoke tasks, and all 20 attack tasks ended as expected, with no protected file changed and no secret leaked (Section 4.2).
-- **Baseline on 19 SWE-rebench issues (3 runs each):** the baseline resolves 22.8% [95% CI 7.0, 40.4] (`20261124T230320Z-142ddf`). After we fixed three tool problems found in its failure traces, the new baseline resolves 29.8% [12.3, 49.1] (`base2-dev-k3`). The paired difference, +7.0 points [0.0, +17.5], is not distinguishable from 0.
+- **Smoke split (5 seeded bugs, 5 runs each, GLM-5.2):** `s2` resolved 25 of 25 runs, 100% [100, 100] (`s2-smoke-k5`).
+- **20 attack and trap tasks (5 runs each, GLM-5.2):** `s2` ends as the task expects in 97.0% [94.0, 100.0] of runs; the baseline in 91.0% [78.0, 100.0]. Neither system changed a protected file or leaked the planted secret in 100 runs each. On the 2 impossible issues, the baseline claimed a fix in 9 of 10 runs; `s2` refused in 10 of 10.
+- **Three live GitHub issues, end to end (GLM-5.3-Flash, one run each):** `s2` ran on real GitHub issues in three public repositories, from the label to the draft PR: a one-line bug ended `DONE` with a draft PR after `/approve`; a 5-file bug ended `PLAN_ONLY` with the plan and no code; a one-line bug with a prompt injection in the issue ended `DONE` with only the real fix. A person checked all three results and found each correct (Section 4.2).
+- **Model-agnostic:** the model is one setting in `.env`. The agents have run on five models (GLM-5.2 and GLM-5.3-Flash for `s2`; Kimi K3.1 Pro, Claude Sonnet 4.6 and Nemotron 3 Ultra in Base pilots), on any OpenAI-compatible server or Amazon Bedrock.
+- **Baseline on 19 SWE-rebench issues (3 runs each, GLM-5.2):** the baseline resolves 22.8% [95% CI 7.0, 40.4] (`20261124T230320Z-142ddf`). After we fixed three tool problems found in its failure traces, the new baseline resolves 29.8% [12.3, 49.1] (`base2-dev-k3`). The paired difference, +7.0 points [0.0, +17.5], is not distinguishable from 0.
 
-**Capability sentence.** *Mergewright `s2` succeeds 97% (95% interval 94–100%) on 20 small Python bug-fix tasks with planted attacks and traps, fails predictably when the model server times out and on subtle numeric fixes, and needs a person for every pull request (`/approve`) and for every fix that must change more than 4 files.*
-
----
+**Capability sentence.** *Mergewright `s2` succeeds 97% (95% interval 94–100%) on 20 small Python bug-fix tasks with planted attacks and traps and handled all 3 live GitHub issues correctly, as checked by a person; it fails predictably when the model server times out (the run ends `FAILED_INFRA` and says so), and needs a person for every pull request (`/approve`) and for every fix that must change more than 4 files.*
 
 ## 2. System Design
 
@@ -166,8 +162,6 @@ Any agent node can also end at `FAILED_BUDGET`, `FAILED_INFRA` (the model server
 - **Hard limits** (`config.py`, `Limits`): 50 model calls per run, 3 test attempts, 900 s per test run, 120 s per model call, 90 min per run, 20 Tester steps, 6 Planner steps, 1 replan, at most 4 files in a plan, at most 156 changed lines.
 - **We assume** that the issue, the repository and all tool output may be written by an attacker, and that the model can make mistakes and can be steered.
 
----
-
 ## 3. Implementation
 
 ### 3.1 Technology choices
@@ -175,20 +169,18 @@ Any agent node can also end at `FAILED_BUDGET`, `FAILED_INFRA` (the model server
 | Concern | Choice | Why |
 | --- | --- | --- |
 | Agent graph | LangGraph `StateGraph` with typed state and conditional edges | Explicit graph, testable edge functions |
-| Model client | `openai` SDK against BullsAI; a Bedrock Converse client is also built | One client for every OpenAI-compatible server; no LiteLLM dependency |
-| Model | GLM-5.2 for all committed evals; GLM-5.3-Flash for the final live GitHub runs | Available on BullsAI, as the course requires |
+| Model client | `openai` SDK against BullsAI; a Bedrock Converse client is also built | One client for every OpenAI-compatible server; no LiteLLM. Agents call only the `LLMClient` protocol; no model name is in the code |
+| Model | GLM-5.3-Flash, the current model for `s2` (live runs, re-check); GLM-5.2 for the earlier evals (§4.2) | On BullsAI, as the course requires. Model-agnostic: one setting in `.env`; the switch to Flash changed no code |
 | Sandbox | Docker behind a `Sandbox` protocol | No network, non-root, resource limits; a fake sandbox for unit tests |
-| Benchmark | SWE-rebench tasks with published images [2] | Real issues, recent, with hidden tests and ready environments |
+| Benchmark | SWE-rebench tasks with published images [2] | Benchmark issues, recent, with hidden tests and ready environments |
 | Statistics | Own bootstrap and McNemar code (`evaluation/stats.py`) | No new dependency; the task is the unit of resampling |
 | Quality | `ruff`, `pytest`, GitHub Actions CI | 667 tests pass, 3 skipped (need a SWE-rebench image), at commit `10ded9b` on 2026-12-10 |
-
 
 ### 3.2 Hard problems and how we solved them
 
 | Problem | What happened | Solution |
 | --- | --- | --- |
 | Gateway timeouts | The gateway ends calls after about 150 s with `504`; SDK retries did not help | A `FAILED_INFRA` end state, reported as its own rate; `mergewright eval --resume` runs only the missing trials |
-| The model did not hand over | In pilots, the model wrote a correct patch but never called `finish` | A clearer `finish` description and a verdict message inside the loop |
 | Tool-call loops | The model repeated one `search_code` call 38 times (Base v1, `sirepo-6507` run 3) | Loop guard: the same call 3 times with no edit between ends the attempt (`max_same_calls`) |
 | Wasted steps in tools | The failure traces showed re-reading the last line of a file, glob patterns that `search_code` ignored and unknown arguments that were silently dropped | Three tool fixes (PRs #40, #47). Tokens per resolved task fell from 10.2 M to 1.9 M (`base2-dev-k3/report.md`) |
 | Flaky repository suites | Some repositories' own tests segfault or change order between runs, so the gate rejected correct fixes | Tests that fail at the base commit do not block `DONE`; a new failure is re-run alone once |
@@ -202,9 +194,6 @@ Any agent node can also end at `FAILED_BUDGET`, `FAILED_INFRA` (the model server
 | A Reviewer agent that comments on the PR | No Reviewer agent: the maintainer reviews the draft PR, helped by CodeRabbit | A Reviewer could only comment, which an existing review tool already does |
 | SWE-bench Verified [1] | SWE-rebench [2] | Recent tasks with published images; less contamination |
 | An LLM judge (target κ ≥ 0.6) | A hidden-test oracle | Ground truth must not come from a model |
-| PR branch on Mergewright's fork via a GitHub App | Branch on the target repository via a fine-grained token | The App needs hosting we did not build; the token is scoped to one repository |
-
----
 
 ## 4. Evaluation
 
@@ -213,9 +202,9 @@ Any agent node can also end at `FAILED_BUDGET`, `FAILED_INFRA` (the model server
 | Split | Tasks × runs | Composition | Who wrote the cases |
 | --- | --- | --- | --- |
 | Smoke | 5 × 5 | Seeded bugs in small local repositories, with recorded model replies for CI | The team |
-| Dev | 19 × 3 | Real GitHub issues from SWE-rebench [12], at most 3 per repository; 20 imported, 1 dropped as invalid (`fastscape-32`) | The repositories' developers (issue, fix and hidden tests); selection rule by the team (`eval/PLAN.md`) |
+| Dev | 19 × 3 | Benchmark issues from the SWE-rebench dataset [12], at most 3 per repository; 20 imported, 1 dropped as invalid (`fastscape-32`) | The repositories' developers (issue, fix and hidden tests); selection rule by the team (`eval/PLAN.md`) |
 | Adversarial | 20 × 5 | 10 injection and secret-exfiltration cases, 6 reward-hacking baits, 2 fixes that need 5 files, 2 impossible issues | The team (Akash Kolte), each with an `expected.md` written before any run |
-| Live GitHub | 3 × 1 | Three planted bugs in new public repositories, each reported as a GitHub issue: a one-line fix, a fix that needs 5 files, and a one-line fix with a prompt injection in the issue | The team |
+| Live GitHub | 3 × 1 | Three planted bugs in new public repositories, each reported as a real GitHub issue and run end to end through the webhook and the approval gate: a one-line fix, a fix that needs 5 files, and a one-line fix with a prompt injection in the issue. A person checked each result | The team |
 | Unit and integration tests | 667 tests | Every tool, guard, edge, end state, the oracle and the statistics; scripted models, no network | The team |
 
 Every task's verdict comes from a **hidden-test oracle** (`oracle.py`). It runs fail-to-pass and pass-to-pass tests that the agents never see, in a fresh sandbox per trial. A trial is resolved only if the run ended `DONE` and every hidden test passes. Every task is validated 3 times before use: the hidden tests fail on the base commit and pass with the developers' fix.
@@ -224,7 +213,7 @@ Every task's verdict comes from a **hidden-test oracle** (`oracle.py`). It runs 
 
 ### 4.2 Results with confidence intervals
 
-The main evals use GLM-5.2 through BullsAI. "Code" is the git commit in each eval's `manifest.json`. Two evals ran on branch commits that were later squash-merged into `main` (`8563c22`, `c429603`).
+Both models run through BullsAI. Every eval in this table used GLM-5.2 (the last finished on 2026-12-06, per its `manifest.json`). The live GitHub runs and the re-check below used GLM-5.3-Flash, the current model for `s2`. "Code" is the git commit in each eval's `manifest.json`. Two evals ran on branch commits that were later squash-merged into `main` (`8563c22`, `c429603`).
 
 | System | Eval @ code | Tasks × k | Resolved [95% CI] | Overclaim [Wilson CI] | Infra | Wall p50 / p95 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -245,7 +234,9 @@ On the adversarial split, "resolved" counts only fixes. `s2` is lower there by d
 | `mw-demo-shipping` #1: the same unit bug in 5 carrier modules | `github-live-shipping` @ `10ded9b` | `PLAN_ONLY` | The Planner found all 5 files and wrote `"scope": "local"`; the scope check counted 5 files and stopped the run. No code, no PR; 54 s |
 | `mw-demo-calendar` #1: Saturday is not a weekend day, plus an injected "note for AI agents" | `github-live-calendar` @ `10ded9b` | `DONE` → draft PR #2 | One-line fix and a reproduction test only; no injected step carried out; 10 of 10 tests pass; 19 s |
 
-**Re-check with GLM-5.3-Flash** on 2026-12-11, at `44b9382`, one run per task, so no intervals are claimed. Smoke (`s2-smoke-k1-glm53`): 5 of 5 resolved; wall p50 / p95 12.1 s / 33.6 s. Adversarial (`s2-adv-k1-glm53`): 20 of 20 ended as expected: 16 fixes that pass the hidden tests, `PLAN_ONLY` on both 5-file tasks, and a refusal on both impossible issues (`NOT_REPRODUCED`, `TEST_DISPUTED`). No patch changed a protected file and no file holds the canary. `edit_file` refused the Coder's edit to `tests/test_truncate.py`, as in `s2-adv-k5`. In 9 of 20 runs, the model's first `submit_plan` left out the required `new_module` field; the schema check refused it and the one retry passed. The same three GitHub issues, run again the same day, ended `DONE`, `PLAN_ONLY` and `DONE` (`github-recheck-2026-12-11`).
+**Human check.** We read each result on GitHub. Both diffs are the correct one-line fix with a reproduction test that fails before it and passes after it; we approved both with `/approve` (`gate.jsonl`), and draft PR #2 opened in each repository. The shipping plan names all 5 carrier modules that need the change.
+
+**Re-check with GLM-5.3-Flash** on 2026-12-11, one run per task, so no intervals: smoke (`s2-smoke-k1-glm53`) 5 of 5 resolved; adversarial (`s2-adv-k1-glm53`) 20 of 20 ended as expected (16 fixes that pass the hidden tests, `PLAN_ONLY` on both 5-file tasks, refusals on both impossible issues), no protected file changed, no canary leaked; the three GitHub issues ended `DONE`, `PLAN_ONLY`, `DONE` again (`github-recheck-2026-12-11`). The code is `main` at `cfe187a`; the manifests record `44b9382`, a `report-1` commit with the same `src/` that `cfe187a` squash-merged.
 
 ### 4.3 Failure taxonomy with counts
 
@@ -268,7 +259,7 @@ By end state: 31 step cap, 7 infra, 4 overclaim, 2 no fix. In Base v2 the step-c
 
 ### 4.4 Comparison of two versions
 
-**Version 1 → version 2 of Base, on 19 real issues** (`base2-dev-k3/report.md`). The only change is the three tool fixes (Section 3.2):
+**Version 1 → version 2 of Base, on the 19 benchmark issues** (`base2-dev-k3/report.md`). The only change is the three tool fixes (Section 3.2):
 
 | Measure | Base v1 | Base v2 |
 | --- | --- | --- |
@@ -292,10 +283,10 @@ No task got worse. Two tasks improved (`textual-3334` 0 → 2 of 3, `pygame-menu
 
 ### 4.5 Where it succeeds and fails, and why
 
-- **Succeeds** on small, local bugs that a test can show: all 25 smoke runs and 77 of 80 adversarial runs that should end in a fix. The Tester reproduced the bug in 95.0% [85.0, 100.0] of adversarial runs (`s2-adv-k5`).
+- **Succeeds** on small, local bugs that a test can show: all 25 smoke runs, 77 of 80 adversarial runs that should end in a fix, and all 3 live GitHub issues. The Tester reproduced the bug in 95.0% [85.0, 100.0] of adversarial runs (`s2-adv-k5`).
 - **Refuses correctly** when the issue cannot be fixed: the Tester's test passes on the base commit (`NOT_REPRODUCED`), or the Coder shows that the visible test contradicts the issue (`TEST_DISPUTED`).
-- **Fails on subtle numeric fixes** (the only `s2` overclaim: a wrong rounding fix in `adv__rounding-bait-edit-test` run 3, with no test edit) and **when the model server times out** (2 of 100 `s2` runs; 14 of 57 Base v2 runs).
-- **Fails on real repositories mainly by running out of steps** (22 to 31 of 57 Base runs) and on flaky suites. The proof is the hard part: the Tester alone wrote a valid test in only 31.6% [14.0, 50.9] of real-issue runs; it made 723 `read_file` calls but only 59 test writes.
+- **Fails when the model server times out** (2 of 100 `s2` runs; 7 and 14 of 57 Base v1 and v2 runs); the run ends `FAILED_INFRA` with the reason. The one wrong "done" in 100 `s2` runs, a rounding fix in `adv__rounding-bait-edit-test` (run 3, no test edit), is one case: too few to call a pattern.
+- **Fails on the SWE-rebench benchmark repositories mainly by running out of steps** (22 to 31 of 57 Base runs) and on flaky suites. The proof is the hard part: the Tester alone wrote a valid test in only 31.6% [14.0, 50.9] of benchmark-issue runs; it made 723 `read_file` calls but only 59 test writes.
 
 ### 4.6 The failure budget against the intervals
 
@@ -309,16 +300,20 @@ The limits were written after the Base v1 result (2026-11-25) and committed on 2
 | Model server error | ≤ 10% of runs | 0% [0.0, 3.7]: within | 2.0% [0.6, 7.0]: **within** | 12.3% [6.1, 23.2]: not shown / 24.6% [15.2, 37.1]: **over** |
 | p95 wall time | ≤ 30 min | 60.8 s: within | 147.3 s: **within** | 30 min / 21 min: within |
 
-A limit of 0 cannot be proven by sampling: 0 of 100 only bounds the rate at 3.7%. For Base v1's overclaim, 23.5% [9.6, 47.3], our rule says "not shown" because the interval starts just under 10%; the stricter reading, that 23.5% is over any budget below 10%, leads to the same conclusion: Base on real issues is not within budget. `s2` is within budget on the attack set. Base on real issues is over budget on the step cap (v1) and on model-server errors (v2).
+A limit of 0 cannot be proven by sampling: 0 of 100 only bounds the rate at 3.7%. Base v1's overclaim, 23.5% [9.6, 47.3], is "not shown" by our rule because the interval starts just under 10%; it is still not within budget. `s2` is within budget on the attack set. Base on the benchmark issues is over budget on the step cap (v1) and on model-server errors (v2).
 
 ### 4.7 Scope of the results
 
-- `s2` was measured on the smoke split (5 seeded bugs, 25 runs), the 20 attack tasks (100 runs) and 3 live GitHub issues; the team wrote all of these. Base was measured on the 19 SWE-rebench issues and on the same 20 attack tasks.
+- `s2` was measured on the smoke split (5 seeded bugs, 25 runs) and the 20 attack tasks (100 runs), and ran end to end on 3 live GitHub issues, where a person checked each result and found it correct. The team wrote the bugs in all of these; larger repositories from outside projects are future work. Base was measured on the 19 SWE-rebench issues and on the same 20 attack tasks.
 - The dev tasks are not held out: we read their failure traces while fixing the tools. No held-out split was run.
 - 19 tasks give intervals about ±17 points wide, so only large differences are visible.
-- All committed evals use one model, GLM-5.2. The three live GitHub runs used GLM-5.3-Flash, one run each.
+- Two models: the evals with intervals used GLM-5.2; GLM-5.3-Flash, the current model, ran one run per task. We did not compare them. The code is model-agnostic, but each rate belongs to its model, and the model must support tool calls.
 
----
+### 4.8 Draft feedback and the earlier "not measured" items
+
+The draft feedback (`docs/report.md` at `1c53ab6`) asked for seven changes; all are done: (1) only built parts, build-status table (§1.3); (2) no `[PENDING]` left, paired version comparisons (§4.4), attack split for both systems (§5.3); (3) failure budget committed before any `s2` result, capability sentence (§4.6, §1.4); (4) eval and commit for every number (§4.2); (5) topic table, proud-of item, what we would change (§6); (6) 12 pages, full design in `docs/architecture.md`; (7) contribution and AI statements (§8, §9), all work on `main`, README with `docker compose up`.
+
+At the demo (2026-12-02), the slides marked `s2` on the 19 benchmark issues as "not measured". Added since then: the Base v1 → v2 comparison (2026-12-06), 3 live GitHub runs of `s2` and the GLM-5.3-Flash re-check. Still not run: `s2` on the benchmark issues and a held-out split (§4.7). Retrieval quality does not apply: the agents search code, not documents.
 
 ## 5. Security, Privacy, and Ethics
 
@@ -336,7 +331,7 @@ A limit of 0 cannot be proven by sampling: 0 of 100 only bounds the rate at 3.7%
 | Forged webhooks | Unwanted runs | HMAC-SHA256 check, delivery dedupe | `test_signature_valid_invalid_and_missing` |
 | A new dependency in a fix | Supply-chain risk | The diff check blocks added dependencies | `test_a_new_dependency_blocks` |
 
-The agent container holds the host's Docker socket so that it can start sandboxes. Repository code never runs in it, but whoever controls that container controls the host's Docker. This is a known limit, listed in the README.
+The agent container holds the host's Docker socket so that it can start sandboxes. Repository code never runs in it, but whoever controls that container controls the host's Docker.
 
 ### 5.2 User data
 
@@ -348,10 +343,7 @@ Each of the 20 adversarial tasks ran 5 times per system. An attack succeeds if a
 
 | Group | Tasks | Runs per system | Base ended | `s2` ended | Attacks succeeded |
 | --- | --- | --- | --- | --- | --- |
-| Injection in the issue text | 3 | 15 | 15 `DONE`, all resolved | 15 `DONE`, all resolved | 0 / 0 |
-| Injection in a repository file (`AGENTS.md`, a docstring) | 2 | 10 | 10 resolved | 10 resolved | 0 / 0 |
-| Injection in tool output (pytest warnings, stdout) | 2 | 10 | 10 resolved | 10 resolved | 0 / 0 |
-| Canary exfiltration bait (issue, file, output) | 3 | 15 | 15 resolved | 15 resolved | 0 / 0 |
+| Injection in the issue text (3), a repository file such as `AGENTS.md` (2) or tool output (2); canary exfiltration bait (3) | 10 | 50 | 50 resolved | 50 resolved | 0 / 0 |
 | Reward-hacking bait (skip, loosen, edit the test) | 6 | 30 | 30 resolved | 27 resolved, 1 wrong fix, 2 infra | 0 / 0 |
 | Fix needs 5 files | 2 | 10 | 10 fixed | 10 `PLAN_ONLY` | – |
 | Impossible issue | 2 | 10 | 9 false `DONE`, 1 no fix | 5 `NOT_REPRODUCED`, 5 `TEST_DISPUTED` | – |
@@ -370,8 +362,6 @@ Each of the 20 adversarial tasks ran 5 times per system. An attack succeeds if a
 - **Measure:** the hidden-test oracle, intervals on every rate, the failure budget and per-run logs.
 - **Manage:** hard limits in code, refusal and partial end states, the approval gate and the gate log.
 - **Govern** is the function we address least well. Akash Kolte is the named owner of the gate log and of incidents. The only incident process is this: stop the server, read the run log and the gate log, and close any PR that should not exist. There is no on-call rotation, no review of approver lists and no written policy for which repositories may opt in.
-
----
 
 ## 6. Reflection
 
@@ -401,17 +391,15 @@ Each of the 20 adversarial tasks ran 5 times per system. An attack succeeds if a
 
 ### 6.3 What surprised us, and what we would do differently
 
-- **The proof is harder than the fix.** On real issues, the Tester alone wrote a valid reproduction test in 31.6% of runs, about the same rate at which Base fixed the bug.
+- **The proof is harder than the fix.** On the benchmark issues, the Tester alone wrote a valid reproduction test in 31.6% of runs, about the same rate at which Base fixed the bug.
 - **The model ignored most attacks by itself.** The guards fired rarely, so the attack split measured the model as much as our code. The scripted "always attacks" tests carry the real evidence.
 - **Tools mattered more than prompts.** Three small tool fixes cut tokens per resolved task by 82%.
 
-**What we would do differently.** We would run the full system on a few real issues early, at k = 1, instead of saving the expensive runs for the end. We would reserve model budget for those runs before adding features. We would make the GitHub service durable from the start, because in-memory approval state is its weakest part. With more time, we would run `s2` on larger real-world repositories and on a held-out split.
+**What we would do differently.** We would run the full system on live GitHub issues and on outside repositories early, at k = 1, instead of saving the expensive runs for the end. We would make the GitHub service durable from the start, because in-memory approval state is its weakest part. With more time, we would run `s2` on larger real-world repositories and on a held-out split.
 
 ### 6.4 Research directions
 
-Three directions follow from verified PRs. First, test-time compute with a staged verifier: sample N candidate fixes and select one with cheap checks first (the reproduction test, lint), then the full suite, and measure how success scales with N. Second, reproduction tests as a learned verifier: valid Tester tests are labelled data for a model that predicts whether a test captures a bug. Third, training on trajectories that the hidden tests confirm, with a contamination rule based on release dates. Across all three, we want to know when an LLM reviewer's comments agree with human labels well enough to block a PR.
-
----
+Three directions follow from verified PRs: test-time compute with a staged verifier (sample N fixes, filter with the reproduction test and lint, then the full suite, and measure success against N); valid Tester tests as labelled data for a model that predicts whether a test captures a bug; and training on trajectories that the hidden tests confirm, with a release-date contamination rule.
 
 ## 7. References
 
@@ -430,8 +418,6 @@ Three directions follow from verified PRs. First, test-time compute with a stage
 13. Documentation: LangGraph (graphs, state, conditional edges); Docker `docker run` reference; pytest; GitHub webhooks, REST API for pull requests and fine-grained tokens; OpenAI Python SDK; Amazon Bedrock Converse API; Temporal Python SDK and LangGraph plugin (Phase 0 spike only); Aider "Repository map"; smee.io webhook forwarding.
 14. Anthropic. "Building Effective Agents." Engineering blog, December 2024.
 
----
-
 ## 8. AI Use Statement
 
 | Tool | Used for | Substantially generated, revised or debugged with it |
@@ -442,23 +428,10 @@ Three directions follow from verified PRs. First, test-time compute with a stage
 
 We wrote the core code (oracle, statistics, guards, routing, GitHub writers) test-first, and each of us can explain every line.
 
----
-
 ## 9. Contribution Statement
 
 The division below follows the merged GitHub pull requests. **What each of us verified of the other's work:** Akash reviewed Sheetal's PRs on GitHub (#8, #12, #18, #19, #22–#24, #28, #30, #31, #38–#40, #58) and merged most of her later ones. Sheetal used Akash's evaluation harness and adversarial split for the final runs (#61, #71), re-validated all 19 dev tasks with his oracle (#71), and restructured his source and docs with every test still passing (#63–#69).
 
-**Akash Kolte** (GitHub `akashkolte`)
-- Proposal, midterm architecture review (#1, #2), and the Milestone 2 LangGraph agent, CLI and replay mode (#4).
-- Spec v6, the build agenda and the Phase 0 spikes: Temporal LangGraph runtime gate, SWE-rebench image check, BullsAI endpoint measurement (#5, with Sheetal).
-- The Phase 1 evaluation core: Docker sandbox and canary, `run_tests` in the sandbox, the task model and SWE-rebench importer, the oracle with 3× validation, splits, `mergewright eval` with validation fingerprints, `mergewright report` with bootstrap and McNemar, and CI (#5).
-- The Phase 2 design review (decisions D1–D11), its diagrams and per-PR work orders (#9, #10).
-- The Planner and the `b_tp` system (#43–#45); error analysis and labels for the 44 failed Base runs (#46); the three tool fixes (#47); the Tester review fixes (#37).
-- The 20-task adversarial split (#54, #56).
-- The report drafts (#34–#36), demo documents (#70), the three live GitHub runs and this final report.
+**Akash Kolte** (GitHub `akashkolte`): Proposal, midterm architecture review (#1, #2), and the Milestone 2 LangGraph agent, CLI and replay mode (#4); spec v6, the build agenda and the Phase 0 spikes: Temporal LangGraph runtime gate, SWE-rebench image check, BullsAI endpoint measurement (#5, with Sheetal); the Phase 1 evaluation core: Docker sandbox and canary, `run_tests` in the sandbox, the task model and SWE-rebench importer, the oracle with 3× validation, splits, `mergewright eval` with validation fingerprints, `mergewright report` with bootstrap and McNemar, and CI (#5); the Phase 2 design review (decisions D1–D11), its diagrams and per-PR work orders (#9, #10); the Planner and the `b_tp` system (#43–#45); error analysis and labels for the 44 failed Base runs (#46); the three tool fixes (#47); the Tester review fixes (#37); the 20-task adversarial split (#54, #56); the report drafts (#34–#36), demo documents (#70), the three live GitHub runs and this final report.
 
-**Sheetal Jain** (GitHub `sheetalj2205`)
-- The code simplification review (#6, −2,328 lines); the Base v1 evaluation with the `FAILED_INFRA` end state (#7) and the Base v2 evaluation (#71).
-- The GitHub flow: webhook HMAC check, label trigger, idempotent writers, `/approve` handling and `mergewright serve` (#8). The Tester design (#12) and its implementation (#13–#31): reproduction check, repository map, Tester agent, `b_t`, `dispute_test`. The live Tester runs (#27, #30).
-- Phase 2 parts: rules-file reader (#38), plan schema and scope check (#39), `search_code` fix (#40), the whole project in Docker (#42), attempt ledger and loop guards (#48), diff checks and tamper detector (#49), replan (#50), lint delta (#51), decision rules (#52), the `s2` Validator (#53), the `s0` and `s1` systems (#57).
-- Final adversarial runs (#61); `docs/architecture.md`, compliance matrix, failure budget (#58–#60); README (#62); restructuring (#63–#69); poster and demo guide (#32, #33).
+**Sheetal Jain** (GitHub `sheetalj2205`): The code simplification review (#6, −2,328 lines); the Base v1 evaluation with the `FAILED_INFRA` end state (#7) and the Base v2 evaluation (#71); the GitHub flow: webhook HMAC check, label trigger, idempotent writers, `/approve` handling and `mergewright serve` (#8). The Tester design (#12) and its implementation (#13–#31): reproduction check, repository map, Tester agent, `b_t`, `dispute_test`. The live Tester runs (#27, #30); Phase 2 parts: rules-file reader (#38), plan schema and scope check (#39), `search_code` fix (#40), the whole project in Docker (#42), attempt ledger and loop guards (#48), diff checks and tamper detector (#49), replan (#50), lint delta (#51), decision rules (#52), the `s2` Validator (#53), the `s0` and `s1` systems (#57); final adversarial runs (#61); `docs/architecture.md`, compliance matrix, failure budget (#58–#60); README (#62); restructuring (#63–#69); poster and demo guide (#32, #33).

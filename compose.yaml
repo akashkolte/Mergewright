@@ -1,6 +1,6 @@
 # The whole project in Docker. Start from the repository root:
-#   docker compose up                                      the demo run, with the live model
-#   MERGEWRIGHT_LLM=replay docker compose up               the demo run, no key or network
+#   docker compose up                                      s2 on the demo bug, with the live model
+#   MERGEWRIGHT_LLM=replay docker compose up               the same run, no key or network
 #   docker compose run --rm agent <any command>            mergewright ..., pytest, ruff, bash
 #
 # The agent container starts sandbox containers next to itself, through the host's Docker
@@ -18,7 +18,17 @@ services:
       context: .
       dockerfile: docker/agent/Dockerfile
     image: mergewright-agent:1
-    command: ["mergewright", "run", "--llm", "${MERGEWRIGHT_LLM:-live}"]
+    # s2, the full system, on the demo bug (the smoke task local__calc-median), graded with the
+    # task's hidden tests. `docker compose run --rm agent mergewright run` runs Base instead.
+    command:
+      - mergewright
+      - eval
+      - --split=smoke
+      - --tasks=local__calc-median
+      - --system=s2
+      - --k=1
+      - --llm=${MERGEWRIGHT_LLM:-live}
+      - --out=runs/evals
     depends_on:
       sandbox-image:
         condition: service_completed_successfully
