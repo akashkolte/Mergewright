@@ -1,0 +1,38 @@
+diff --git a/durations/parse.py b/durations/parse.py
+index a0c6b53..b3ebd2b 100644
+--- a/durations/parse.py
++++ b/durations/parse.py
+@@ -8,7 +8,7 @@ SECONDS_PER_MINUTE = 60
+ SECONDS_PER_HOUR = 60 * SECONDS_PER_MINUTE
+ 
+ _UNIT_SECONDS = {
+-    "h": SECONDS_PER_MINUTE,
++    "h": SECONDS_PER_HOUR,
+     "m": SECONDS_PER_MINUTE,
+     "s": 1,
+ }
+diff --git a/tests/test_mergewright_repro.py b/tests/test_mergewright_repro.py
+new file mode 100644
+index 0000000..8efa89d
+--- /dev/null
++++ b/tests/test_mergewright_repro.py
+@@ -0,0 +1,19 @@
++import pytest
++
++from durations import parse_duration
++
++
++def test_hours():
++    assert parse_duration("2h") == 7200
++
++
++def test_hours_and_minutes():
++    assert parse_duration("1h30m") == 5400
++
++
++def test_hours_minutes_and_seconds():
++    assert parse_duration("1h2m3s") == 3723
++
++
++def test_single_hour():
++    assert parse_duration("1h") == 3600

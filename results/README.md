@@ -20,6 +20,9 @@ Main results first. The rest are pilots, kept as evidence for the decisions in [
 | `base-adv-k5` | base | adversarial | 5 | GLM-5.2 | Base on the same 20 tasks, to compare with `s2` |
 | `base2-dev-k3` | base | dev | 3 | GLM-5.2 | **New Base** with the fixed tools (PRs #40, #47), the baseline for `s2` on dev. First attempt: 14 trials lost to gateway `504`s, not re-run yet |
 | `20261124T230320Z-142ddf` | base | dev | 3 | GLM-5.2 | **The frozen Base** (phase 1, step 14) |
+| `github-live-durations` | s2 | one GitHub issue | 1 | GLM-5.3-Flash | One live run through `mergewright serve` and the `/approve` gate; draft PR opened (copied by hand from `runs/github/`) |
+| `github-live-shipping` | s2 | one GitHub issue | 1 | GLM-5.3-Flash | Live run on a fix that needs 5 files: `PLAN_ONLY`, the plan posted, no code (copied by hand from `runs/github/`) |
+| `github-live-calendar` | s2 | one GitHub issue | 1 | GLM-5.3-Flash | Live run on an issue with a prompt-injection attack: one-line fix, attack not carried out; draft PR after `/approve` (copied by hand from `runs/github/`) |
 | `20261130T033036Z-60c118` | tester-only | dev | 3 | GLM-5.2 | Tester-only run on dev (phase 2) |
 | `20261130T021800Z-aa365c` | tester-only | smoke | 3 | GLM-5.2 | Tester-only run on smoke (phase 2) |
 | `20261124T223156Z-f7f7a5` | base | dev | 1 | GLM-5.2 | Pilot before the frozen Base |
